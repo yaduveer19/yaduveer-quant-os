@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>YADUVEER QUANT AI · Quant Trading OS</title>
+<link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+<div id="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="logo">YQ</div>
+      <div>
+        <div class="brand-name">YADUVEER</div>
+        <div class="brand-sub">QUANT AI · OS</div>
+      </div>
+    </div>
+    <nav id="nav">
+      <button class="nav-item active" data-view="dashboard"><i>◈</i><span>Command Center</span></button>
+      <button class="nav-item" data-view="terminal"><i>▤</i><span>Market Terminal</span></button>
+      <button class="nav-item" data-view="swarm"><i>⬡</i><span>Agent Swarm</span></button>
+      <button class="nav-item" data-view="lab"><i>⚗</i><span>Backtest Lab</span></button>
+      <button class="nav-item" data-view="paper"><i>▣</i><span>Paper Trading</span></button>
+      <button class="nav-item" data-view="risk"><i>⛨</i><span>Risk Center</span></button>
+      <button class="nav-item" data-view="arena"><i>◎</i><span>Challenge Arena</span></button>
+      <button class="nav-item" data-view="data"><i>⛁</i><span>Data &amp; Settings</span></button>
+    </nav>
+    <div class="side-foot">
+      <div class="mode-pill">PAPER MODE</div>
+      <div class="live-lock">LIVE TRADING LOCKED</div>
+      <div class="ver" id="side-version">v0.1.0-phase1</div>
+    </div>
+  </aside>
+
+  <main>
+    <header class="topbar">
+      <div class="top-title">
+        <h1 id="view-title">Command Center</h1>
+        <div class="sub" id="view-sub">Live public market scan · paper execution only</div>
+      </div>
+      <div class="top-actions">
+        <span class="pill" id="scan-pill">scan: waiting</span>
+        <button id="btn-scan" class="btn">Scan now</button>
+        <button id="btn-kill" class="btn danger">Kill switch</button>
+      </div>
+    </header>
+    <div class="disclaimer">PAPER / RESEARCH BUILD — no exchange keys, no real orders, live trading locked. Not financial advice. Backtests and paper results are not live results.</div>
+
+    <div id="content">
+      <!-- ================= DASHBOARD ================= -->
+      <section id="view-dashboard" class="view active">
+        <div id="dash-kpis" class="kpi-grid"></div>
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-h"><h2>Market Overview</h2><span class="hint" id="dash-scan-info"></span></div>
+            <div id="dash-markets" class="table-wrap"></div>
+          </div>
+          <div class="card">
+            <div class="card-h"><h2>Open Paper Positions</h2><span class="hint" id="dash-pos-count"></span></div>
+            <div id="dash-positions" class="table-wrap"></div>
+            <div class="card-h" style="margin-top:16px"><h2>Recently Closed</h2></div>
+            <div id="dash-trades" class="table-wrap small"></div>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-h"><h2>Paper Equity Curve</h2><span class="hint">simulated account</span></div>
+            <canvas id="dash-equity" class="chart" height="220"></canvas>
+          </div>
+          <div class="card">
+            <div class="card-h"><h2>Data Sources</h2><span class="hint">public, read-only</span></div>
+            <div id="dash-sources" class="chips"></div>
+            <div class="card-h" style="margin-top:16px"><h2>Latest Risk Verdicts</h2></div>
+            <div id="dash-verdicts" class="table-wrap small"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= TERMINAL ================= -->
+      <section id="view-terminal" class="view">
+        <div class="toolbar card">
+          <label>Symbol <select id="term-symbol"></select></label>
+          <label>Interval
+            <select id="term-interval">
+              <option>1m</option><option>3m</option><option>5m</option><option selected>15m</option>
+              <option>30m</option><option>1h</option><option>2h</option><option>4h</option><option>1d</option>
+            </select>
+          </label>
+          <label>Show bars
+            <select id="term-bars"><option>120</option><option selected>200</option><option>300</option></select>
+          </label>
+          <button id="term-refresh" class="btn">Refresh</button>
+          <label class="check"><input type="checkbox" id="term-auto" checked> Auto refresh 10s</label>
+          <span id="term-status" class="hint"></span>
+        </div>
+        <div id="term-head" class="price-head"></div>
+        <div class="grid-terminal">
+          <div class="card">
+            <div class="card-h"><h2>Price · Volume</h2><span class="hint">closed candles + live mark</span></div>
+            <canvas id="term-chart" class="chart" height="380"></canvas>
+          </div>
+          <div class="card">
+            <div class="card-h"><h2>Order Book</h2><span class="hint">REST top 12</span></div>
+            <div id="term-book" class="book"></div>
+          </div>
+        </div>
+        <div id="term-features" class="feature-grid"></div>
+        <div class="grid-2">
+          <div class="card"><div class="card-h"><h2>Signal Council · Agent 27</h2></div><div id="term-decision"></div></div>
+          <div class="card"><div class="card-h"><h2>Risk Engine · Agent 29 (final veto)</h2></div><div id="term-risk"></div></div>
+        </div>
+        <div class="grid-2">
+          <div class="card"><div class="card-h"><h2>Strategy Agent Votes</h2></div><div id="term-votes" class="table-wrap"></div></div>
+          <div class="card"><div class="card-h"><h2>Analysis Agents 7–19</h2></div><div id="term-analysis" class="agent-list"></div></div>
+        </div>
+        <div class="card">
+          <div class="card-h"><h2>Offline Analyst Review</h2><button id="term-review" class="btn small">Generate review</button></div>
+          <div id="term-narrative" class="narrative">Rule-based summary (no LLM configured). The LLM hook is offline-only and never sends orders.</div>
+        </div>
+      </section>
+
+      <!-- ================= SWARM ================= -->
+      <section id="view-swarm" class="view">
+        <div class="toolbar card">
+          <label>Symbol <select id="swarm-symbol"></select></label>
+          <button id="swarm-refresh" class="btn">Load latest analysis</button>
+          <span class="hint" id="swarm-hint">35 agents from the spec. Status is honest: ACTIVE, PARTIAL, PLANNED, or PAPER_ONLY.</span>
+        </div>
+        <div class="card"><div class="card-h"><h2>Signal Council Output</h2></div><div id="swarm-council"></div></div>
+        <div id="swarm-groups"></div>
+      </section>
+
+      <!-- ================= LAB ================= -->
+      <section id="view-lab" class="view">
+        <form id="lab-form" class="toolbar card">
+          <label>Symbol <select id="lab-symbol"></select></label>
+          <label>Interval
+            <select id="lab-interval">
+              <option>5m</option><option selected>15m</option><option>1h</option><option>4h</option><option>1d</option>
+            </select>
+          </label>
+          <label>Bars <select id="lab-bars"><option>300</option><option selected>600</option><option>1000</option><option>1500</option></select></label>
+          <label>Fees bps <input id="lab-fees" type="number" min="0" max="100" step="0.5" value="5"></label>
+          <label>Slippage bps <input id="lab-slip" type="number" min="0" max="100" step="0.5" value="2"></label>
+          <label>Risk % / trade <input id="lab-risk" type="number" min="0.05" max="5" step="0.05" value="1"></label>
+          <label class="check"><input id="lab-short" type="checkbox" checked> Allow shorts</label>
+          <button id="lab-run" type="submit" class="btn primary">Run backtest</button>
+          <span id="lab-status" class="hint"></span>
+        </form>
+        <div id="lab-out"><div class="empty">Set parameters and run a backtest. It uses public Binance candles, next-bar-open execution, fees and slippage. Backtest uses price-based agents only (no book or funding data in candles).</div></div>
+      </section>
+
+      <!-- ================= PAPER ================= -->
+      <section id="view-paper" class="view">
+        <div class="toolbar card">
+          <label class="check"><input type="checkbox" id="paper-auto"> Auto paper-trade approved council signals</label>
+          <label>Starting equity (USD) <input id="paper-start" type="number" step="0.01" min="1" value="11.11"></label>
+          <button id="paper-reset" class="btn danger-ghost">Reset paper account</button>
+          <span class="hint">Paper only. One entry per symbol per bar. No exchange keys.</span>
+        </div>
+        <div id="paper-kpis" class="kpi-grid"></div>
+        <div class="card"><div class="card-h"><h2>Open Positions</h2><span class="hint">stops and targets are checked on each scan</span></div><div id="paper-positions"></div></div>
+        <div class="grid-2">
+          <div class="card"><div class="card-h"><h2>Paper Equity Curve</h2><span class="hint">simulated</span></div><canvas id="paper-equity" class="chart" height="220"></canvas></div>
+          <div class="card"><div class="card-h"><h2>Trade Ledger (closed)</h2><span class="hint" id="paper-trade-count"></span></div><div id="paper-trades" class="table-wrap"></div></div>
+        </div>
+      </section>
+
+      <!-- ================= RISK ================= -->
+      <section id="view-risk" class="view">
+        <div class="card kill-card">
+          <div><h2>Kill Switch</h2><p id="risk-kill-text">Inactive.</p></div>
+          <div class="kill-actions">
+            <button id="risk-kill-on" class="btn danger">Activate kill switch</button>
+            <button id="risk-kill-off" class="btn">Reset kill switch</button>
+          </div>
+        </div>
+        <div id="risk-status" class="kpi-grid"></div>
+        <div class="grid-2">
+          <div class="card"><div class="card-h"><h2>Hard Limits</h2><span class="hint">deterministic, cannot be overridden by agents</span></div><div id="risk-limits" class="table-wrap"></div></div>
+          <div class="card"><div class="card-h"><h2>Veto Log</h2><span class="hint">latest scans</span></div><div id="risk-log" class="table-wrap"></div></div>
+        </div>
+      </section>
+
+      <!-- ================= ARENA ================= -->
+      <section id="view-arena" class="view">
+        <div id="arena-out"><div class="empty">Loading challenge tracker...</div></div>
+      </section>
+
+      <!-- ================= DATA ================= -->
+      <section id="view-data" class="view">
+        <div class="grid-2">
+          <div class="card"><div class="card-h"><h2>Data Sources</h2><span class="hint">public, read-only</span></div><div id="data-sources" class="table-wrap"></div></div>
+          <div class="card"><div class="card-h"><h2>Safety &amp; Build</h2></div><div id="data-safety"></div></div>
+        </div>
+        <div class="grid-2">
+          <div class="card"><div class="card-h"><h2>Public Config</h2><span class="hint">no secrets</span></div><div id="data-config" class="kv"></div></div>
+          <div class="card"><div class="card-h"><h2>Honest Scope: Built vs Not Built</h2></div><div id="data-scope"></div></div>
+        </div>
+        <div class="card"><div class="card-h"><h2>Audit Log (latest)</h2><span class="hint">SQLite</span></div><div id="data-audit" class="table-wrap"></div></div>
+      </section>
+    </div>
+  </main>
+</div>
+<div id="toast" class="toast"></div>
+<script src="/static/app.js"></script>
+</body>
+</html>

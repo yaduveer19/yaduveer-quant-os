@@ -1,0 +1,8 @@
+[package]
+name = "yq-quant"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+description = "YADUVEER QUANT AI formula library (Rust reference), Phase 1 subset with tests."
+
+[dependencies]

@@ -1,0 +1,46 @@
+# Secrets and local environment (NEVER commit)
+.env
+.env.*
+*.key
+*.pem
+*.p12
+secrets/
+credentials*
+config/local.json
+config/secrets*
+
+# Runtime data (databases, parquet, paper state, caches)
+data/
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.db
+*.parquet
+*.log
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+dist/
+build/
+
+# Node / desktop
+node_modules/
+desktop/dist/
+*.tsbuildinfo
+
+# Rust
+target/
+**/target/
+Cargo.lock.bak
+
+# OS / editors
+Thumbs.db
+.DS_Store
+.idea/
+.vscode/

@@ -1,0 +1,8 @@
+[package]
+name = "yq-core"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+description = "YADUVEER QUANT AI core types: event envelope, quality, side. Phase 1 skeleton."
+
+[dependencies]

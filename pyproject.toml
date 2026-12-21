@@ -1,0 +1,10 @@
+[project]
+name = "yaduveer-quant-ai"
+version = "0.1.0"
+description = "YADUVEER QUANT AI - multi-exchange crypto quant research and paper-trading OS (Phase 1, live locked)"
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["python"]
+addopts = "-q"

@@ -1,0 +1,10 @@
+# YADUVEER QUANT AI - Phase 1 Python runtime
+# Installed in .venv with --system-site-packages on this machine (2026-12-21).
+# Versions below are the verified installed versions.
+fastapi==0.139.0
+uvicorn==0.48.0
+httpx==0.28.1
+numpy==2.4.6
+pandas==2.3.3
+pytest==9.1.1
+pywebview>=6.0

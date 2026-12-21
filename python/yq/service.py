@@ -1,0 +1,491 @@
+"""QuantOS orchestrator: live public-data scan -> features -> agents -> council ->
+risk engine -> paper execution -> audit/ledger.
+
+Live trading is hard-locked in Phase 1. Only public read-only exchange data is used.
+"""
+from __future__ import annotations
+
+import math
+import os
+import re
+import subprocess
+import threading
+import time
+from concurrent.futures import ThreadPoolExecutor
+
+from . import __version__
+from . import challenge as ch
+from .agents import (AGENT_REGISTRY, build_features, council_decision,
+                     evaluate_strategies, registry_with_status, run_analysis_agents)
+from .backtest import run_backtest
+from .core import (APP_NAME, APP_VERSION, now_ms, load_config, log)
+from .exchange import MarketDataClient, closed_candles, mark_price
+from .paper import PaperBroker
+from .risk import evaluate_risk, risk_limits_for_ui
+from .store import Store
+
+SYMBOL_RE = re.compile(r"^[A-Z0-9]{2,20}$")
+INTERVALS = ("1m", "3m", "5m", "15m", "30m", "1h", "2h", "4h", "6h", "12h", "1d")
+
+
+def json_safe(obj):
+    if isinstance(obj, float):
+        return obj if math.isfinite(obj) else None
+    if isinstance(obj, dict):
+        return {k: json_safe(v) for k, v in obj.items()}
+    if isinstance(obj, (list, tuple)):
+        return [json_safe(v) for v in obj]
+    return obj
+
+
+def _condense_analysis(a: dict) -> dict:
+    """Small per-symbol summary for the command center."""
+    feats = a.get("features") or {}
+    dec = a.get("decision") or {}
+    verdict = a.get("risk") or {}
+    book = feats.get("book") or {}
+    deriv = feats.get("derivatives") or {}
+    return {
+        "symbol": a["symbol"],
+        "venue": "BINANCE", "market_type": "PERP_USDT",
+        "price": feats.get("price"),
+        "change_pct": (a.get("ticker") or {}).get("change_pct"),
+        "regime": dec.get("regime") or feats.get("regime_label"),
+        "atr_pct": feats.get("atr_pct"),
+        "rsi": feats.get("rsi"),
+        "funding_apr_pct": deriv.get("funding_apr_pct"),
+        "oi_change_pct": deriv.get("oi_change_pct"),
+        "spread_bps": book.get("spread_bps"),
+        "qw": None,
+        "obi5": book.get("obi5"),
+        "cvd_slope": feats.get("cvd_slope"),
+        "dq_status": (feats.get("dq") or {}).get("status", "INVALID"),
+        "dq_flags": (feats.get("dq") or {}).get("flags", []),
+        "side": dec.get("side", "NO_TRADE"),
+        "confidence": dec.get("confidence", 0.0),
+        "council_codes": dec.get("rationale_codes", []),
+        "risk_action": verdict.get("action", "REJECT"),
+        "risk_rejects": verdict.get("rejects", []),
+        "entry": verdict.get("entry") or dec.get("entry"),
+        "stop": verdict.get("stop") or dec.get("stop"),
+        "target": verdict.get("target") or dec.get("target"),
+        "qty": verdict.get("qty"),
+        "notional_usd": verdict.get("notional_usd"),
+        "rr_net": verdict.get("rr_net"),
+        "ev_r": verdict.get("ev_r"),
+        "error": a.get("error"),
+    }
+
+
+class QuantOS:
+    def __init__(self, cfg: dict | None = None, *, start_loop: bool = True,
+                 client: MarketDataClient | None = None, store: Store | None = None,
+                 broker: PaperBroker | None = None) -> None:
+        self.cfg = cfg or load_config()
+        self.client = client or MarketDataClient()
+        self.store = store or Store()
+        self.broker = broker or PaperBroker(self.cfg, self.store)
+        self.started_at_ms = now_ms()
+        self._scan_lock = threading.Lock()
+        self._state_lock = threading.RLock()
+        self.last_scan: dict | None = None
+        self.last_scan_started_ms: int | None = None
+        self.scan_count = 0
+        self.scan_errors: list[str] = []
+        self.recent_verdicts: list[dict] = []
+        self.opened_log: list[dict] = []
+        self._stop = threading.Event()
+        self._loop_thread: threading.Thread | None = None
+        self._scan_thread: threading.Thread | None = None
+        if start_loop:
+            self._loop_thread = threading.Thread(target=self._loop, name="yq-scan-loop", daemon=True)
+            self._loop_thread.start()
+
+    # ------------------------------------------------------------- single symbol
+    def analyze_symbol(self, symbol: str, interval: str | None = None, bars: int | None = None, *,
+                       execute: bool = False, snapshot: dict | None = None,
+                       cfg: dict | None = None) -> dict:
+        cfg = cfg or self.cfg
+        symbol = symbol.upper().strip()
+        market = cfg.get("market", {})
+        interval = interval or market.get("interval", "5m")
+        bars = int(bars or market.get("bars", 300))
+        t0 = time.perf_counter()
+        snap = snapshot or self.client.snapshot(symbol, interval, bars)
+        out: dict = {"symbol": symbol, "interval": interval, "analyzed_at_ms": now_ms(), "error": None}
+        try:
+            feats = build_features(snap, cfg)
+            analysis_agents = run_analysis_agents(feats)
+            proposals = evaluate_strategies(feats) if feats.get("ok") else []
+            decision = council_decision(feats, cfg, proposals)
+            decision["symbol"] = symbol
+            dq = dict(feats.get("dq") or {"status": "INVALID", "flags": ["NO_FEATURES"], "confidence": 0.0, "age_ms": None})
+            dq["spread_bps"] = (feats.get("book") or {}).get("spread_bps")
+            account = self.broker.account_snapshot()
+            verdict = evaluate_risk(decision, account, dq, cfg)
+            ticks = snap.get("candles") or []
+            out.update({
+                "snapshot_ts_ms": snap.get("fetched_at_ms"),
+                "fetch_latency_ms": snap.get("fetch_latency_ms"),
+                "candles": ticks[-bars:],
+                "ticker": snap.get("ticker"),
+                "book_view": self._book_view(snap.get("book")),
+                "book_ticker": snap.get("book_ticker"),
+                "derivatives": feats.get("derivatives"),
+                "cross": feats.get("cross"),
+                "features": feats,
+                "analysis_agents": analysis_agents,
+                "proposals": proposals,
+                "decision": decision,
+                "risk": verdict,
+                "agents": registry_with_status(feats, proposals),
+                "errors": snap.get("errors", []),
+                "optional_errors": snap.get("optional_errors", []),
+                "latency_ms": round((time.perf_counter() - t0) * 1000.0, 1),
+            })
+            opened_pos = None
+            if execute:
+                opened_pos = self._maybe_execute(out, feats, cfg)
+            out["executed_position"] = opened_pos
+        except Exception as exc:  # never crash a scan because of one symbol
+            out["error"] = f"{type(exc).__name__}: {exc}"
+            out["features"] = {"ok": False, "dq": {"status": "INVALID", "flags": ["ANALYSIS_ERROR"], "confidence": 0.0}}
+            out["decision"] = {"side": "NO_TRADE", "action": "FLAT", "confidence": 0.0, "rationale_codes": ["ANALYSIS_ERROR"],
+                               "votes": [], "weights": {}, "regime": "UNKNOWN", "supporters": 0, "opponents": 0}
+            out["risk"] = {"approved": False, "action": "REJECT", "rejects": ["ANALYSIS_ERROR"], "qty": 0.0,
+                           "notional_usd": 0.0, "rr_net": None, "ev_r": None}
+            out["proposals"] = []
+            out["agents"] = registry_with_status(None, [])
+            out["analysis_agents"] = []
+            log(f"analyze {symbol} failed: {exc}")
+        return out
+
+    def _book_view(self, book: dict | None) -> dict | None:
+        if not book:
+            return None
+        return {"bids": book.get("bids", [])[:12], "asks": book.get("asks", [])[:12],
+                "time_ms": book.get("time_ms"), "last_update_id": book.get("last_update_id")}
+
+    def _maybe_execute(self, analysis: dict, feats: dict, cfg: dict) -> dict | None:
+        if not cfg.get("paper", {}).get("auto_trade", False):
+            return None
+        verdict = analysis.get("risk") or {}
+        decision = analysis.get("decision") or {}
+        if not verdict.get("approved"):
+            return None
+        symbol = analysis["symbol"]
+        bar_ts = feats.get("last_bar_close_ts") or feats.get("last_bar_ts") or now_ms()
+        pos = self.broker.open_position(verdict, decision, symbol, int(bar_ts))
+        if pos:
+            self.opened_log.insert(0, {
+                "ts_ms": now_ms(), "symbol": symbol, "side": pos["side"], "qty": pos["qty"],
+                "entry": pos["entry"], "stop": pos["stop"], "target": pos["target"],
+                "notional": pos["notional"], "confidence": pos["confidence"],
+            })
+            self.opened_log = self.opened_log[:50]
+            self.store.record_audit("PAPER_AUTO_ENTRY", self.opened_log[0])
+        return pos
+
+    # ------------------------------------------------------------- scan
+    def scan_once(self, execute_paper: bool | None = None, wait: bool = True) -> dict | None:
+        locked = self._scan_lock.acquire(blocking=wait)
+        if not locked:
+            return self.last_scan
+        try:
+            t0 = time.perf_counter()
+            cfg = self.cfg
+            market = cfg.get("market", {})
+            watchlist = [s.upper() for s in market.get("watchlist", ["BTCUSDT"])]
+            interval = market.get("interval", "5m")
+            bars = int(market.get("bars", 300))
+            self.last_scan_started_ms = now_ms()
+            if execute_paper is None:
+                execute_paper = bool(cfg.get("paper", {}).get("auto_trade", True))
+            # fetch snapshots in parallel (bounded to protect 5.8 GB RAM machine)
+            snaps: dict[str, dict | None] = {}
+            errors: list[str] = []
+
+            def fetch(sym: str):
+                return sym, self.client.snapshot(sym, interval, bars)
+
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                for sym, snap in pool.map(fetch, watchlist):
+                    snaps[sym] = snap
+            marks = {}
+            for sym, snap in snaps.items():
+                if snap:
+                    mp = mark_price(snap)
+                    if mp:
+                        marks[sym] = mp
+            closed = self.broker.mark_prices(marks) if marks else []
+            # analyze each symbol, execute paper sequentially (single-writer risk state)
+            analyses = []
+            for sym in watchlist:
+                snap = snaps.get(sym)
+                if not snap or not snap.get("candles"):
+                    err = {"symbol": sym, "interval": interval, "error": "no market data (all sources failed)",
+                           "features": {"ok": False, "dq": {"status": "INVALID", "flags": ["NO_DATA"], "confidence": 0.0}},
+                           "decision": {"side": "NO_TRADE", "action": "FLAT", "confidence": 0.0,
+                                        "rationale_codes": ["NO_DATA"], "regime": "UNKNOWN", "votes": [], "weights": {}},
+                           "risk": {"approved": False, "action": "REJECT", "rejects": ["NO_DATA"], "qty": 0.0,
+                                    "notional_usd": 0.0},
+                           "proposals": [], "analysis_agents": [], "agents": registry_with_status(None, []),
+                           "candles": [], "ticker": None, "features_raw": None, "latency_ms": 0.0}
+                    analyses.append(err)
+                    errors.append(f"{sym}: no market data")
+                    continue
+                a = self.analyze_symbol(sym, interval, bars, execute=execute_paper and not self.broker.state.get("kill_switch"),
+                                        snapshot=snap)
+                analyses.append(a)
+                if a.get("error"):
+                    errors.append(f"{sym}: {a['error']}")
+                dec = a.get("decision") or {}
+                verdict = a.get("risk") or {}
+                with self._state_lock:
+                    self.recent_verdicts.insert(0, {
+                        "ts_ms": now_ms(), "symbol": sym, "side": dec.get("side", "NO_TRADE"),
+                        "confidence": dec.get("confidence", 0.0), "regime": dec.get("regime"),
+                        "action": verdict.get("action", "REJECT"),
+                        "rejects": verdict.get("rejects", []),
+                        "council_codes": dec.get("rationale_codes", []),
+                        "entry": verdict.get("entry"), "stop": verdict.get("stop"), "target": verdict.get("target"),
+                        "qty": verdict.get("qty"), "rr_net": verdict.get("rr_net"), "ev_r": verdict.get("ev_r"),
+                        "price": (a.get("features") or {}).get("price"),
+                    })
+                    self.recent_verdicts = self.recent_verdicts[:120]
+            account = self.broker.account_snapshot()
+            duration = round((time.perf_counter() - t0) * 1000.0, 1)
+            scan = {
+                "ts_ms": now_ms(),
+                "interval": interval,
+                "duration_ms": duration,
+                "symbols": watchlist,
+                "analyses": analyses,
+                "summary": [_condense_analysis(a) for a in analyses],
+                "account": account,
+                "closed_trades": closed,
+                "opened_positions": [a.get("executed_position") for a in analyses if a.get("executed_position")],
+                "errors": errors,
+                "data_sources": self.client.source_status(),
+                "mode": "PAPER",
+                "live_locked": True,
+            }
+            with self._state_lock:
+                self.last_scan = scan
+                self.scan_count += 1
+                self.scan_errors = errors
+            try:
+                self.store.record_equity(account)
+                self.store.record_scan({
+                    "ts_ms": scan["ts_ms"], "duration_ms": duration, "symbols": watchlist,
+                    "decisions": {c["symbol"]: {"side": c["side"], "confidence": c["confidence"],
+                                                 "risk": c["risk_action"], "rejects": c["risk_rejects"]}
+                                  for c in scan["summary"]},
+                    "opened": len(scan["opened_positions"]), "closed": len(closed),
+                    "errors": errors,
+                })
+            except Exception as exc:
+                log(f"store write failed: {exc}")
+            return scan
+        except Exception as exc:
+            log(f"scan failed: {exc}")
+            self.scan_errors = [f"scan: {exc}"]
+            return self.last_scan
+        finally:
+            self._scan_lock.release()
+
+    def _loop(self) -> None:
+        # small delay so a request can observe startup, then scan and repeat
+        interval_sec = float(self.cfg.get("market", {}).get("scan_interval_sec", 20))
+        first = True
+        while not self._stop.is_set():
+            try:
+                self.scan_once()
+            except Exception as exc:
+                log(f"scan loop error: {exc}")
+            if first:
+                first = False
+            self._stop.wait(interval_sec)
+
+    # ------------------------------------------------------------- API payloads
+    def state(self) -> dict:
+        with self._state_lock:
+            scan = self.last_scan
+        account = self.broker.account_snapshot()
+        risk_cfg = self.cfg.get("risk", {})
+        return json_safe({
+            "app": {"name": APP_NAME, "version": APP_VERSION, "package_version": __version__,
+                    "mode": "PAPER", "live_locked": True, "started_at_ms": self.started_at_ms,
+                    "uptime_sec": round((now_ms() - self.started_at_ms) / 1000.0, 1)},
+            "scan": {
+                "running": bool(self._scan_lock.locked()),
+                "count": self.scan_count,
+                "last_ts_ms": scan["ts_ms"] if scan else None,
+                "last_duration_ms": scan["duration_ms"] if scan else None,
+                "interval_sec": self.cfg.get("market", {}).get("scan_interval_sec", 20),
+                "scan_interval": self.cfg.get("market", {}).get("interval", "5m"),
+                "errors": self.scan_errors,
+                "started_at_ms": self.last_scan_started_ms,
+            },
+            "watchlist": self.cfg.get("market", {}).get("watchlist", []),
+            "auto_trade_paper": bool(self.cfg.get("paper", {}).get("auto_trade", False)),
+            "summary": scan["summary"] if scan else [],
+            "account": account,
+            "positions": self.broker.positions_list(),
+            "trades": self.broker.trades_list(100),
+            "recent_verdicts": self.recent_verdicts[:40],
+            "opened_log": self.opened_log[:30],
+            "data_sources": self.client.source_status(),
+            "agents_registry": AGENT_REGISTRY,
+            "risk_limits": risk_limits_for_ui(self.cfg),
+            "challenge": ch.tracker(account, self.cfg),
+            "equity_curve": self.store.equity_curve(300),
+            "recent_audits": self.store.recent_audits(30),
+            "safety": {
+                "live_locked": True,
+                "exchange_keys_loaded": False,
+                "order_placement_enabled": False,
+                "paper_only": True,
+                "disclaimer": ("Paper/research build. No exchange keys. No real orders. "
+                               "Not financial advice. Backtests and paper results are not live results."),
+            },
+            "config_public": {"risk": risk_cfg, "paper": self.cfg.get("paper", {}),
+                              "market": self.cfg.get("market", {}), "challenge": self.cfg.get("challenge", {}),
+                              "backtest": self.cfg.get("backtest", {})},
+        })
+
+    def cached_analysis(self, symbol: str) -> dict:
+        """Return the latest full analysis for a symbol from the last scan (no extra network calls)."""
+        symbol = symbol.upper()
+        with self._state_lock:
+            scan = self.last_scan
+        if not scan:
+            return {"ok": False, "symbol": symbol, "error": "No scan completed yet. Wait a few seconds or press Scan."}
+        for a in scan.get("analyses", []):
+            if a.get("symbol") == symbol:
+                out = dict(a)
+                out.pop("candles", None)
+                out.pop("book_view", None)
+                out["ok"] = True
+                out["scan_ts_ms"] = scan.get("ts_ms")
+                return json_safe(out)
+        return {"ok": False, "symbol": symbol, "error": "Symbol is not in the watchlist."}
+
+    def market(self, symbol: str = "BTCUSDT", interval: str = "5m", bars: int = 300) -> dict:
+        symbol = symbol.upper()
+        interval = interval if interval in INTERVALS else "5m"
+        bars = max(60, min(1500, int(bars)))
+        a = self.analyze_symbol(symbol, interval, bars, execute=False)
+        a.pop("agents", None)
+        return json_safe(a)
+
+    def backtest(self, symbol: str = "BTCUSDT", interval: str = "5m", bars: int = 800,
+                 fees_bps: float | None = None, slippage_bps: float | None = None,
+                 risk_pct: float | None = None, allow_short: bool = True) -> dict:
+        symbol = symbol.upper()
+        interval = interval if interval in INTERVALS else "5m"
+        bars = max(150, min(1500, int(bars)))
+        candles = self.client.binance_klines(symbol, interval, bars, ttl=30.0)
+        if not candles:
+            return json_safe({"ok": False, "error": "Could not load historical candles for this symbol.", "label": "BACKTEST - NOT LIVE"})
+        candles = closed_candles(candles)
+        result = run_backtest(candles, self.cfg, symbol=symbol, interval=interval,
+                              fees_bps=fees_bps, slippage_bps=slippage_bps, risk_pct=risk_pct,
+                              allow_short=allow_short)
+        self.store.record_audit("BACKTEST_RUN", {
+            "symbol": symbol, "interval": interval, "bars": len(candles),
+            "fees_bps": fees_bps, "slippage_bps": slippage_bps, "risk_pct": risk_pct,
+            "return_pct": result.get("total_return_pct"), "trades": result.get("trades"),
+        })
+        return json_safe(result)
+
+    def paper_reset(self, starting_equity: float | None = None) -> dict:
+        snap = self.broker.reset(starting_equity)
+        self.recent_verdicts = []
+        return json_safe(snap)
+
+    def close_position(self, position_id: str) -> dict:
+        positions = {p["id"]: p for p in self.broker.positions_list()}
+        pos = positions.get(position_id)
+        if not pos:
+            return {"ok": False, "error": "position not found"}
+        price = pos.get("mark") or pos["entry"]
+        trade = self.broker.close_manual(position_id, price, "MANUAL")
+        return json_safe({"ok": True, "trade": trade})
+
+    def kill_switch(self, active: bool) -> dict:
+        if active:
+            marks = {}
+            with self._state_lock:
+                scan = self.last_scan
+            if scan:
+                for a in scan.get("analyses", []):
+                    mp = (a.get("features") or {}).get("price")
+                    if mp:
+                        marks[a["symbol"]] = mp
+            if not marks:
+                marks = {p["symbol"]: (p.get("mark") or p["entry"]) for p in self.broker.positions_list()}
+            res = self.broker.activate_kill_switch(marks)
+            self.store.record_audit("KILL_SWITCH", {"active": True, "closed": len(res["closed_trades"])})
+            return json_safe({"ok": True, "kill_switch": True, "closed_trades": res["closed_trades"],
+                              "account": self.broker.account_snapshot()})
+        snap = self.broker.reset_kill_switch()
+        return json_safe({"ok": True, "kill_switch": False, "account": snap})
+
+    def set_auto_trade(self, enabled: bool) -> dict:
+        self.cfg.setdefault("paper", {})["auto_trade"] = bool(enabled)
+        self.store.record_audit("CONFIG_CHANGE", {"auto_trade_paper": bool(enabled), "ts": now_ms()})
+        return {"ok": True, "auto_trade_paper": bool(enabled)}
+
+    def challenge_payload(self) -> dict:
+        return json_safe(ch.full_payload(self.cfg, self.broker.account_snapshot()))
+
+    def llm_review(self, symbol: str | None = None) -> dict:
+        """Offline narrative review. Uses YQ_LLM_CMD if set; never runs in the hot path."""
+        with self._state_lock:
+            scan = self.last_scan
+        if not scan:
+            return {"ok": False, "error": "No scan yet."}
+        analysis = None
+        if symbol:
+            for a in scan["analyses"]:
+                if a["symbol"] == symbol.upper():
+                    analysis = a
+                    break
+        analysis = analysis or scan["analyses"][0]
+        feats = analysis.get("features") or {}
+        dec = analysis.get("decision") or {}
+        verdict = analysis.get("risk") or {}
+        book = feats.get("book") or {}
+        deriv = feats.get("derivatives") or {}
+        lines = [
+            f"{analysis['symbol']} ({scan.get('interval', '5m')}): price {feats.get('price')}, regime {dec.get('regime')}, "
+            f"trend {feats.get('trend')}, RSI {feats.get('rsi')}, ATR {feats.get('atr_pct')}%.",
+            f"Book: spread {book.get('spread_bps')} bps, OBI(5) {book.get('obi5')}, microprice dev {book.get('micro_dev_bps')} bps. "
+            f"Flow: CVD slope {feats.get('cvd_slope')}. Funding APR {deriv.get('funding_apr_pct')}%, OI change {deriv.get('oi_change_pct')}%.",
+            f"Signal Council: {dec.get('side')} confidence {dec.get('confidence')} ({', '.join(dec.get('rationale_codes') or [])}).",
+            f"Risk Engine: {verdict.get('action')} {verdict.get('rejects') or verdict.get('rationale_codes') or ''}.",
+            "This is a rule-based summary. It is not advice and it cannot guarantee any result.",
+        ]
+        narrative = " ".join(lines)
+        source = "rule_based"
+        cmd = os.environ.get("YQ_LLM_CMD")
+        if cmd:
+            try:
+                prompt = ("Review this paper-trading analysis in 4 short sentences. Do not give financial advice "
+                          "or predict prices. Data:\n" + narrative)
+                proc = subprocess.run(cmd, input=prompt, capture_output=True, text=True, timeout=25, shell=True)
+                if proc.returncode == 0 and proc.stdout.strip():
+                    narrative = proc.stdout.strip()[:2000]
+                    source = "external_llm_command"
+            except Exception as exc:
+                narrative += f" [LLM hook failed: {type(exc).__name__}]"
+        return {"ok": True, "source": source, "symbol": analysis["symbol"], "narrative": narrative,
+                "note": "LLM review is offline-only and never sends orders."}
+
+    def shutdown(self) -> None:
+        self._stop.set()
+        try:
+            self.store.record_audit("APP_SHUTDOWN", {"ts": now_ms()})
+        except Exception:
+            pass

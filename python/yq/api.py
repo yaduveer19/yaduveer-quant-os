@@ -1,0 +1,163 @@
+"""FastAPI backend for the YADUVEER QUANT AI desktop app (local only).
+
+Binds to 127.0.0.1. Serves the dashboard from desktop/ and JSON APIs under /api.
+No authentication is needed because the server is local-only and read/paper-only.
+Live trading endpoints do not exist in Phase 1.
+"""
+from __future__ import annotations
+
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI, HTTPException, Query
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field
+
+from .agents import AGENT_REGISTRY
+from .core import APP_NAME, APP_VERSION, DESKTOP_DIR, now_ms
+from .service import INTERVALS, SYMBOL_RE, QuantOS
+
+_os_instance: QuantOS | None = None
+
+
+def get_os() -> QuantOS:
+    global _os_instance
+    if _os_instance is None:
+        _os_instance = QuantOS(start_loop=True)
+    return _os_instance
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    get_os()  # starts the background scan loop
+    yield
+    if _os_instance is not None:
+        _os_instance.shutdown()
+
+
+app = FastAPI(title=APP_NAME, version=APP_VERSION, lifespan=lifespan, docs_url="/api/docs", redoc_url=None)
+
+if DESKTOP_DIR.is_dir():
+    app.mount("/static", StaticFiles(directory=str(DESKTOP_DIR)), name="static")
+
+
+def _symbol(symbol: str) -> str:
+    s = (symbol or "").upper().strip()
+    if not SYMBOL_RE.match(s):
+        raise HTTPException(status_code=400, detail="Invalid symbol. Use uppercase letters and digits, e.g. BTCUSDT.")
+    return s
+
+
+def _interval(interval: str) -> str:
+    if interval not in INTERVALS:
+        raise HTTPException(status_code=400, detail=f"Invalid interval. Allowed: {', '.join(INTERVALS)}")
+    return interval
+
+
+class BacktestRequest(BaseModel):
+    symbol: str = "BTCUSDT"
+    interval: str = "5m"
+    bars: int = Field(default=800, ge=150, le=1500)
+    fees_bps: float | None = Field(default=None, ge=0, le=100)
+    slippage_bps: float | None = Field(default=None, ge=0, le=100)
+    risk_pct: float | None = Field(default=None, ge=0.05, le=5.0)
+    allow_short: bool = True
+
+
+class KillSwitchRequest(BaseModel):
+    active: bool
+
+
+class AutoTradeRequest(BaseModel):
+    enabled: bool
+
+
+class ResetRequest(BaseModel):
+    starting_equity: float | None = Field(default=None, gt=0.5, le=10_000_000)
+
+
+class CloseRequest(BaseModel):
+    position_id: str = Field(min_length=3, max_length=64)
+
+
+class ReviewRequest(BaseModel):
+    symbol: str | None = None
+
+
+@app.get("/api/health")
+def health():
+    return {"ok": True, "name": APP_NAME, "version": APP_VERSION, "mode": "PAPER", "live_locked": True, "time_ms": now_ms()}
+
+
+@app.get("/api/state")
+def state():
+    return get_os().state()
+
+
+@app.get("/api/market")
+def market(symbol: str = Query(default="BTCUSDT"), interval: str = Query(default="5m"), bars: int = Query(default=300, ge=60, le=1500)):
+    return get_os().market(_symbol(symbol), _interval(interval), bars)
+
+
+@app.get("/api/analysis")
+def cached_analysis(symbol: str = Query(default="BTCUSDT")):
+    return get_os().cached_analysis(_symbol(symbol))
+
+
+@app.post("/api/scan")
+def scan():
+    quant = get_os()
+    result = quant.scan_once(wait=True)
+    if result is None:
+        raise HTTPException(status_code=503, detail="Scan did not finish.")
+    return {"ok": True, "ts_ms": result["ts_ms"], "duration_ms": result["duration_ms"],
+            "summary": result["summary"], "errors": result["errors"]}
+
+
+@app.post("/api/backtest")
+def backtest(req: BacktestRequest):
+    return get_os().backtest(_symbol(req.symbol), _interval(req.interval), req.bars,
+                             req.fees_bps, req.slippage_bps, req.risk_pct, req.allow_short)
+
+
+@app.get("/api/challenge")
+def challenge():
+    return get_os().challenge_payload()
+
+
+@app.get("/api/agents")
+def agents():
+    return {"agents": AGENT_REGISTRY, "note": "Status is honest: ACTIVE means implemented for REST snapshots/paper; PLANNED means not built yet."}
+
+
+@app.post("/api/kill-switch")
+def kill_switch(req: KillSwitchRequest):
+    return get_os().kill_switch(req.active)
+
+
+@app.post("/api/auto-trade")
+def auto_trade(req: AutoTradeRequest):
+    return get_os().set_auto_trade(req.enabled)
+
+
+@app.post("/api/paper/reset")
+def paper_reset(req: ResetRequest):
+    return {"ok": True, "account": get_os().paper_reset(req.starting_equity)}
+
+
+@app.post("/api/paper/close")
+def paper_close(req: CloseRequest):
+    return get_os().close_position(req.position_id)
+
+
+@app.post("/api/review")
+def review(req: ReviewRequest):
+    return get_os().llm_review(req.symbol)
+
+
+@app.get("/")
+def index():
+    index_path = DESKTOP_DIR / "index.html"
+    if not index_path.exists():
+        raise HTTPException(status_code=404, detail="Desktop UI not found.")
+    return FileResponse(str(index_path), media_type="text/html")

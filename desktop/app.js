@@ -1,0 +1,1044 @@
+/* YADUVEER QUANT AI - desktop dashboard (vanilla JS, no external libraries). */
+"use strict";
+
+const $ = (sel, root = document) => root.querySelector(sel);
+const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const isNum = (n) => n !== null && n !== undefined && n !== "" && Number.isFinite(Number(n));
+const fmt = (n, d = 2) => (isNum(n) ? Number(n).toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d }) : "—");
+const fmtPct = (n, d = 2) => (isNum(n) ? `${Number(n) > 0 ? "+" : ""}${fmt(n, d)}%` : "—");
+const fmtUsd = (n, d = 2) => (isNum(n) ? `${Number(n) < 0 ? "-" : ""}$${fmt(Math.abs(Number(n)), d)}` : "—");
+const fmtSignUsd = (n, d = 2) => (isNum(n) ? `${Number(n) > 0 ? "+" : Number(n) < 0 ? "-" : ""}$${fmt(Math.abs(Number(n)), d)}` : "—");
+const fmtPrice = (n) => {
+  if (!isNum(n)) return "—";
+  const v = Number(n);
+  const d = Math.abs(v) >= 1000 ? 2 : Math.abs(v) >= 10 ? 4 : Math.abs(v) >= 1 ? 5 : 7;
+  return v.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
+};
+const fmtCompact = (n) => {
+  if (!isNum(n)) return "—";
+  const v = Number(n);
+  const a = Math.abs(v);
+  if (a >= 1e12) return (v / 1e12).toFixed(2) + "T";
+  if (a >= 1e9) return (v / 1e9).toFixed(2) + "B";
+  if (a >= 1e6) return (v / 1e6).toFixed(2) + "M";
+  if (a >= 1e3) return (v / 1e3).toFixed(2) + "K";
+  return fmt(v, 2);
+};
+const timeStr = (ms) => (isNum(ms) ? new Date(Number(ms)).toLocaleTimeString([], { hour12: false }) : "—");
+const dateTimeStr = (ms) => (isNum(ms) ? new Date(Number(ms)).toLocaleString([], { month: "short", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false }) : "—");
+const hexA = (hex, a) => {
+  const h = hex.replace("#", "");
+  const n = parseInt(h.length === 3 ? h.split("").map((c) => c + c).join("") : h, 16);
+  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
+};
+const sideBadge = (side) => {
+  const s = String(side || "NO_TRADE").toUpperCase();
+  if (s === "BUY" || s === "LONG") return '<span class="badge green">BUY</span>';
+  if (s === "SELL" || s === "SHORT") return '<span class="badge red">SELL</span>';
+  return `<span class="badge gray">${esc(s.replace("_", " "))}</span>`;
+};
+const badgeKind = (text) => {
+  const t = String(text || "").toUpperCase();
+  if (["ACTIVE", "OK", "APPROVE", "APPROVED", "TARGET", "TARGETS", "BUY", "LONG", "HOOK_ONLY"].includes(t)) return "green";
+  if (["REJECT", "REJECTED", "INVALID", "STALE", "STOP", "SELL", "SHORT", "STOPPED", "HALT"].includes(t)) return "red";
+  if (["DEGRADED", "PARTIAL", "PAPER_ONLY"].includes(t)) return "amber";
+  if (["FORMULAS_ONLY", "CODE_READY_UNREACHABLE", "NO_TRADE", "NOT_APPLICABLE_PAPER"].includes(t)) return "blue";
+  if (["PLANNED"].includes(t)) return "gray";
+  return "cyan";
+};
+const badge = (text, kind) => `<span class="badge ${kind || badgeKind(text)}">${esc(String(text ?? "—").replace(/_/g, " "))}</span>`;
+const chips = (items, kind) => (items && items.length ? `<div class="chips">${items.map((c) => `<span class="chip ${kind || ""}">${esc(c)}</span>`).join("")}</div>` : '<span class="muted">—</span>');
+
+const VIEWS = {
+  dashboard: ["Command Center", "Live public market scan · paper execution only"],
+  terminal: ["Market Terminal", "Live public data, features, agent votes and the risk verdict"],
+  swarm: ["Agent Swarm", "35 agents · deterministic specialists + Signal Council"],
+  lab: ["Backtest Lab", "Historical simulation with costs — not live results"],
+  paper: ["Paper Trading", "Simulated account · no exchange keys · no real orders"],
+  risk: ["Risk Center", "Deterministic limits, veto log and kill switch"],
+  arena: ["Challenge Arena", "INR 1,000 → USD 1,000,000 target: honest math and paper tracker"],
+  data: ["Data & Settings", "Sources, safety state, public config and audit log"],
+};
+
+const S = {
+  state: null,
+  view: "dashboard",
+  cached: null,
+  cachedScan: null,
+  challenge: null,
+  backtest: null,
+  terminalBusy: false,
+  labBusy: false,
+  timers: [],
+};
+
+let toastTimer = null;
+function showToast(msg, kind = "") {
+  const el = $("#toast");
+  el.textContent = msg;
+  el.className = `toast show ${kind}`;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { el.className = "toast"; }, 4200);
+}
+
+async function api(path, opts = {}) {
+  const res = await fetch(path, {
+    headers: { "Content-Type": "application/json" },
+    ...opts,
+    body: opts.body && typeof opts.body !== "string" ? JSON.stringify(opts.body) : opts.body,
+  });
+  let data = null;
+  try { data = await res.json(); } catch (e) { data = null; }
+  if (!res.ok) {
+    const detail = data && (data.detail || data.error) ? (typeof data.detail === "string" ? data.detail : JSON.stringify(data.detail)) : `HTTP ${res.status}`;
+    throw new Error(detail);
+  }
+  return data;
+}
+
+/* ------------------------------------------------------------------ charts */
+function setupCanvas(cv, h) {
+  const dpr = window.devicePixelRatio || 1;
+  const w = Math.max(280, cv.clientWidth || 760);
+  cv.width = Math.round(w * dpr);
+  cv.height = Math.round(h * dpr);
+  cv.style.height = `${h}px`;
+  const ctx = cv.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  ctx.font = "11px Segoe UI, sans-serif";
+  return { ctx, w, h };
+}
+
+function drawEquity(cv, points, { height = 220, color = "#22d3ee", baseline = null } = {}) {
+  const { ctx, w, h } = setupCanvas(cv, height);
+  ctx.fillStyle = "#08101c";
+  ctx.fillRect(0, 0, w, h);
+  if (!points || points.length < 2) {
+    ctx.fillStyle = "#7d8aa3";
+    ctx.font = "12.5px Segoe UI, sans-serif";
+    ctx.fillText("Equity curve appears after a few scans / trades.", 16, h / 2);
+    return;
+  }
+  const vals = points.map((p) => (typeof p === "number" ? p : Number(p.equity)));
+  const pad = { l: 8, r: 72, t: 14, b: 20 };
+  let lo = Math.min(...vals), hi = Math.max(...vals);
+  if (baseline !== null && baseline > 0) { lo = Math.min(lo, baseline); hi = Math.max(hi, baseline); }
+  const span = hi - lo || Math.max(1e-9, Math.abs(hi) * 0.01);
+  lo -= span * 0.08; hi += span * 0.08;
+  const X = (i) => pad.l + (i / (points.length - 1)) * (w - pad.l - pad.r);
+  const Y = (v) => pad.t + (1 - (v - lo) / (hi - lo)) * (h - pad.t - pad.b);
+  ctx.strokeStyle = "#152238";
+  ctx.lineWidth = 1;
+  ctx.fillStyle = "#7d8aa3";
+  ctx.textAlign = "left";
+  for (let g = 0; g <= 4; g++) {
+    const v = lo + ((hi - lo) * g) / 4;
+    const y = Y(v);
+    ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(w - pad.r, y); ctx.stroke();
+    ctx.fillText(fmt(v, Math.abs(v) >= 1000 ? 0 : 2), w - pad.r + 6, y + 4);
+  }
+  if (baseline !== null && baseline > 0) {
+    ctx.strokeStyle = "rgba(130,148,173,0.5)";
+    ctx.setLineDash([4, 4]);
+    ctx.beginPath(); ctx.moveTo(pad.l, Y(baseline)); ctx.lineTo(w - pad.r, Y(baseline)); ctx.stroke();
+    ctx.setLineDash([]);
+  }
+  const grad = ctx.createLinearGradient(0, pad.t, 0, h - pad.b);
+  grad.addColorStop(0, hexA(color, 0.28));
+  grad.addColorStop(1, hexA(color, 0.0));
+  ctx.beginPath();
+  vals.forEach((v, i) => { if (i === 0) ctx.moveTo(X(i), Y(v)); else ctx.lineTo(X(i), Y(v)); });
+  ctx.lineTo(X(vals.length - 1), h - pad.b);
+  ctx.lineTo(X(0), h - pad.b);
+  ctx.closePath();
+  ctx.fillStyle = grad;
+  ctx.fill();
+  ctx.beginPath();
+  vals.forEach((v, i) => { if (i === 0) ctx.moveTo(X(i), Y(v)); else ctx.lineTo(X(i), Y(v)); });
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 1.8;
+  ctx.stroke();
+  const last = vals[vals.length - 1];
+  ctx.fillStyle = color;
+  ctx.beginPath(); ctx.arc(X(vals.length - 1), Y(last), 3.2, 0, Math.PI * 2); ctx.fill();
+}
+
+function drawCandles(cv, candles, { height = 380, showBars = 200 } = {}) {
+  const { ctx, w, h } = setupCanvas(cv, height);
+  ctx.fillStyle = "#08101c";
+  ctx.fillRect(0, 0, w, h);
+  const data = (candles || []).slice(-showBars);
+  if (data.length < 2) {
+    ctx.fillStyle = "#7d8aa3";
+    ctx.font = "12.5px Segoe UI, sans-serif";
+    ctx.fillText("No candles loaded.", 16, h / 2);
+    return;
+  }
+  const pad = { l: 8, r: 74, t: 12, b: 20 };
+  const plotW = w - pad.l - pad.r;
+  const plotH = h - pad.t - pad.b;
+  const priceH = plotH * 0.78;
+  const volTop = pad.t + priceH + 8;
+  const volH = plotH - priceH - 8;
+  let lo = Math.min(...data.map((c) => c.low));
+  let hi = Math.max(...data.map((c) => c.high));
+  const span = hi - lo || Math.max(1e-9, hi * 0.01);
+  lo -= span * 0.06; hi += span * 0.06;
+  const Y = (v) => pad.t + (1 - (v - lo) / (hi - lo)) * priceH;
+  ctx.strokeStyle = "#152238";
+  ctx.lineWidth = 1;
+  ctx.fillStyle = "#7d8aa3";
+  ctx.textAlign = "left";
+  for (let g = 0; g <= 4; g++) {
+    const v = lo + ((hi - lo) * g) / 4;
+    const y = Y(v);
+    ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(w - pad.r, y); ctx.stroke();
+    ctx.fillText(fmtPrice(v), w - pad.r + 6, y + 4);
+  }
+  const step = plotW / data.length;
+  const cw = Math.max(1.2, step * 0.64);
+  const maxVol = Math.max(...data.map((c) => c.volume || 0), 1e-9);
+  const green = "#16c784", red = "#f05252";
+  data.forEach((c, i) => {
+    const cx = pad.l + step * (i + 0.5);
+    const up = c.close >= c.open;
+    const col = up ? green : red;
+    ctx.strokeStyle = col;
+    ctx.beginPath(); ctx.moveTo(cx, Y(c.high)); ctx.lineTo(cx, Y(c.low)); ctx.stroke();
+    const yo = Y(c.open), yc = Y(c.close);
+    const top = Math.min(yo, yc);
+    const bh = Math.max(1, Math.abs(yc - yo));
+    ctx.fillStyle = col;
+    ctx.fillRect(cx - cw / 2, top, cw, bh);
+    const vh = Math.max(0.5, ((c.volume || 0) / maxVol) * volH * 0.92);
+    ctx.fillStyle = hexA(col, 0.45);
+    ctx.fillRect(cx - cw / 2, volTop + (volH - vh), cw, vh);
+  });
+  const last = data[data.length - 1];
+  const lastY = Y(last.close);
+  ctx.strokeStyle = hexA(last.close >= last.open ? green : red, 0.8);
+  ctx.setLineDash([3, 3]);
+  ctx.beginPath(); ctx.moveTo(pad.l, lastY); ctx.lineTo(w - pad.r, lastY); ctx.stroke();
+  ctx.setLineDash([]);
+  const tagText = fmtPrice(last.close);
+  const tagW = ctx.measureText(tagText).width + 12;
+  ctx.fillStyle = last.close >= last.open ? green : red;
+  ctx.fillRect(w - pad.r + 2, lastY - 9, Math.min(tagW, pad.r - 4), 18);
+  ctx.fillStyle = "#041018";
+  ctx.font = "bold 10.5px Segoe UI, sans-serif";
+  ctx.fillText(tagText, w - pad.r + 8, lastY + 3.5);
+  ctx.font = "11px Segoe UI, sans-serif";
+  ctx.fillStyle = "#7d8aa3";
+  const labelIdx = [0, Math.floor(data.length / 2), data.length - 1];
+  labelIdx.forEach((idx, k) => {
+    const c = data[idx];
+    const t = new Date(c.open_time);
+    const s = showBars >= 200 && c.open_time ? `${t.toLocaleDateString([], { month: "short", day: "2-digit" })} ${t.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false })}` : t.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false });
+    ctx.textAlign = k === 0 ? "left" : k === 2 ? "right" : "center";
+    const x = k === 0 ? pad.l : k === 2 ? w - pad.r : pad.l + plotW / 2;
+    ctx.fillText(s, x, h - 5);
+  });
+  ctx.textAlign = "left";
+}
+
+/* ------------------------------------------------------------------ chrome */
+function updateChrome() {
+  const st = S.state;
+  if (!st) return;
+  $("#side-version").textContent = `v${st.app.version}`;
+  const pill = $("#scan-pill");
+  const sc = st.scan;
+  const status = sc.running ? "scanning…" : sc.last_ts_ms ? `scan #${sc.count} · ${timeStr(sc.last_ts_ms)}` : "scan: waiting";
+  pill.textContent = status;
+  pill.style.borderColor = sc.errors && sc.errors.length ? "rgba(245,165,36,0.5)" : "";
+  const killBtn = $("#btn-kill");
+  const killOn = st.account && st.account.kill_switch;
+  killBtn.textContent = killOn ? "Kill switch ACTIVE" : "Kill switch";
+  killBtn.className = killOn ? "btn danger" : "btn";
+  const [title, sub] = VIEWS[S.view] || VIEWS.dashboard;
+  $("#view-title").textContent = title;
+  $("#view-sub").textContent = sub;
+}
+
+function populateSymbols() {
+  const st = S.state;
+  if (!st) return;
+  const list = st.watchlist && st.watchlist.length ? st.watchlist : ["BTCUSDT"];
+  ["#term-symbol", "#swarm-symbol", "#lab-symbol"].forEach((sel) => {
+    const el = $(sel);
+    if (!el) return;
+    const cur = el.value;
+    el.innerHTML = list.map((s) => `<option value="${esc(s)}">${esc(s)}</option>`).join("");
+    if (cur && list.includes(cur)) el.value = cur;
+  });
+}
+
+function kpi(label, value, sub = "", cls = "") {
+  return `<div class="kpi ${cls}"><div class="k">${esc(label)}</div><div class="v">${value}</div>${sub ? `<div class="s">${sub}</div>` : ""}</div>`;
+}
+
+function table(headers, rows, emptyText = "No rows yet.") {
+  if (!rows || !rows.length) return `<div class="empty">${esc(emptyText)}</div>`;
+  const head = headers.map((h) => `<th class="${h.num ? "num" : ""}">${esc(h.label ?? h)}</th>`).join("");
+  const body = rows.map((r) => `<tr>${r.map((cell, i) => `<td class="${headers[i] && headers[i].num ? "num" : ""}">${cell}</td>`).join("")}</tr>`).join("");
+  return `<table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`;
+}
+
+/* ------------------------------------------------------------------ dashboard */
+function renderDashboard() {
+  const st = S.state;
+  if (!st) return;
+  const a = st.account;
+  const eq = (st.equity_curve || []).map((p) => ({ ts: p.ts_ms, equity: p.equity }));
+  const autoLabel = st.auto_trade_paper ? '<span class="badge green">ON</span>' : '<span class="badge gray">OFF</span>';
+  $("#dash-kpis").innerHTML = [
+    kpi("Paper Equity", fmtUsd(a.equity, 2), `start ${fmtUsd(a.starting_equity, 2)} · ${fmtPct(a.total_return_pct)}`, a.equity >= a.starting_equity ? "accent" : "bad"),
+    kpi("Win Rate", a.win_rate === null ? "—" : `${fmt(a.win_rate * 100, 1)}%`, `${a.wins}W / ${a.losses}L closed`),
+    kpi("Open Positions", String(a.open_positions), `${a.open_symbols.join(", ") || "none"}`, a.open_positions ? "warn" : ""),
+    kpi("Max Drawdown", `${fmt(a.drawdown_pct, 2)}%`, `peak ${fmtUsd(a.peak_equity, 2)}`, a.drawdown_pct > 5 ? "bad" : ""),
+    kpi("Scans", String(st.scan.count), st.scan.last_ts_ms ? `last ${timeStr(st.scan.last_ts_ms)} · ${fmt(st.scan.last_duration_ms, 0)} ms` : "waiting"),
+    kpi("Auto Paper Trade", autoLabel, "approved signals only"),
+    kpi("Kill Switch", a.kill_switch ? '<span class="badge red">ACTIVE</span>' : '<span class="badge green">OFF</span>', a.cooldown_active ? "loss-streak cooldown" : "no cooldown", a.kill_switch ? "bad" : ""),
+    kpi("Live Trading", '<span class="badge red">LOCKED</span>', "no keys, no orders"),
+  ].join("");
+  $("#dash-scan-info").textContent = st.scan.errors && st.scan.errors.length ? `${st.scan.errors.length} data warning(s)` : `every ${st.scan.interval_sec}s · ${st.scan.scan_interval} bars`;
+  const rows = (st.summary || []).map((m) => [
+    `<strong>${esc(m.symbol)}</strong><div class="muted" style="font-size:11px">${esc(m.regime || "—")} · DQ ${esc(m.dq_status || "—")}</div>`,
+    `<span class="mono">${fmtPrice(m.price)}</span>`,
+    `<span class="${(m.change_pct || 0) >= 0 ? "pos" : "neg"}">${fmtPct(m.change_pct, 2)}</span>`,
+    fmt(m.rsi, 1),
+    fmt(m.funding_apr_pct, 2) + "%",
+    fmtPct(m.oi_change_pct, 2),
+    `${sideBadge(m.side)} <span class="mono">${fmt((m.confidence || 0) * 100, 0)}%</span>`,
+    `${badge(m.risk_action, m.risk_action === "APPROVE" ? "green" : m.risk_action === "NO_TRADE" ? "gray" : "red")}
+      <div class="muted" style="font-size:10.5px;white-space:normal;max-width:170px">${esc((m.risk_rejects || []).slice(0, 2).join(", "))}</div>`,
+  ]);
+  $("#dash-markets").innerHTML = table(
+    ["Symbol", { label: "Price", num: true }, { label: "24h", num: true }, { label: "RSI", num: true }, { label: "Funding APR", num: true }, { label: "OI chg", num: true }, "Council", "Risk"],
+    rows,
+    st.scan.count ? "No scan data yet." : "First scan is running. Results appear in a few seconds."
+  );
+  $("#dash-pos-count").textContent = `${(st.positions || []).length} open`;
+  const posRows = (st.positions || []).map((p) => [
+    `<strong>${esc(p.symbol)}</strong>`,
+    sideBadge(p.side),
+    fmt(p.qty, 5),
+    `<span class="mono">${fmtPrice(p.entry)}</span>`,
+    `<span class="mono">${fmtPrice(p.mark)}</span>`,
+    `<span class="mono">${fmtPrice(p.stop)} / ${fmtPrice(p.target)}</span>`,
+    `<span class="${p.unrealized_pnl >= 0 ? "pos" : "neg"}">${fmtSignUsd(p.unrealized_pnl, 3)}</span>`,
+    `<span class="${p.unrealized_pct >= 0 ? "pos" : "neg"}">${fmtPct(p.unrealized_pct, 2)}</span>`,
+  ]);
+  $("#dash-positions").innerHTML = table(["Symbol", "Side", { label: "Qty", num: true }, { label: "Entry", num: true }, { label: "Mark", num: true }, { label: "Stop / Target", num: true }, { label: "uPnL", num: true }, { label: "uPnL %", num: true }], posRows, "No open paper positions.");
+  const trRows = (st.trades || []).slice(0, 6).map((t) => [
+    dateTimeStr(t.closed_at_ms), `<strong>${esc(t.symbol)}</strong>`, sideBadge(t.side),
+    `<span class="mono">${fmtPrice(t.entry)} → ${fmtPrice(t.exit)}</span>`,
+    `<span class="${t.pnl >= 0 ? "pos" : "neg"}">${fmtSignUsd(t.pnl, 3)}</span>`,
+    `<span class="${t.r_multiple >= 0 ? "pos" : "neg"}">${fmt(t.r_multiple, 2)}R</span>`,
+    badge(t.exit_reason),
+  ]);
+  $("#dash-trades").innerHTML = table(["Closed", "Symbol", "Side", { label: "Entry → Exit", num: true }, { label: "PnL", num: true }, { label: "R", num: true }, "Exit"], trRows, "No closed paper trades yet.");
+  drawEquity($("#dash-equity"), eq, { height: 220, baseline: a.starting_equity });
+  const sources = st.data_sources || [];
+  $("#dash-sources").innerHTML = sources.length
+    ? sources.map((s) => `<span class="chip ${s.ok ? "green" : "red"}" title="${esc(s.last_error || "")}">${esc(s.source.replace(/_/g, " "))} · ${s.ok ? fmt(s.latency_ms, 0) + " ms" : "fail"}</span>`).join("")
+    : '<span class="muted">No requests yet.</span>';
+  const vRows = (st.recent_verdicts || []).slice(0, 8).map((v) => [
+    timeStr(v.ts_ms), `<strong>${esc(v.symbol)}</strong>`, sideBadge(v.side),
+    `<span class="mono">${fmt((v.confidence || 0) * 100, 0)}%</span>`,
+    badge(v.action, v.action === "APPROVE" ? "green" : v.action === "NO_TRADE" ? "gray" : "red"),
+    `<span class="muted" style="font-size:11px">${esc((v.action === "APPROVE" ? v.council_codes : v.rejects || []).slice(0, 2).join(", "))}</span>`,
+  ]);
+  $("#dash-verdicts").innerHTML = table(["Time", "Symbol", "Side", { label: "Conf", num: true }, "Risk", "Codes"], vRows, "No verdicts yet.");
+}
+
+/* ------------------------------------------------------------------ terminal */
+function renderBook(book) {
+  if (!book || !book.bids || !book.bids.length || !book.asks || !book.asks.length) {
+    return '<div class="empty">Order book not available.</div>';
+  }
+  const asks = book.asks.slice().reverse();
+  const bids = book.bids;
+  const maxQ = Math.max(...asks.map((x) => x[1]), ...bids.map((x) => x[1]), 1e-9);
+  const row = (lvl, side) => {
+    const w = Math.max(2, Math.min(100, (lvl[1] / maxQ) * 100));
+    return `<div class="book-row ${side}"><div class="bar" style="width:${w}%"></div><span class="p">${fmtPrice(lvl[0])}</span><span>${fmt(lvl[1], 4)}</span></div>`;
+  };
+  const bestBid = bids[0][0], bestAsk = book.asks[0][0];
+  const mid = (bestBid + bestAsk) / 2;
+  const spBps = ((bestAsk - bestBid) / mid) * 10000;
+  return asks.map((l) => row(l, "ask")).join("") +
+    `<div class="book-mid">${fmtPrice(mid)} <small>spread ${fmt(spBps, 2)} bps</small></div>` +
+    bids.map((l) => row(l, "bid")).join("");
+}
+
+function renderTerminal(a) {
+  const f = a.features || {};
+  const dec = a.decision || {};
+  const risk = a.risk || {};
+  const book = f.book || {};
+  const d = f.derivatives || {};
+  const cross = f.cross || {};
+  const prof = f.profile || {};
+  const dq = f.dq || {};
+  const ticker = a.ticker || {};
+  const head = $("#term-head");
+  if (!f.ok) {
+    head.innerHTML = `<span class="sym">${esc(a.symbol)}</span>${badge("NO FEATURE DATA", "red")}<span class="muted">${esc(a.error || dq.flags ? (a.error || (dq.flags || []).join(", ")) : "Waiting for enough candles from the exchange.")}</span>`;
+  } else {
+    head.innerHTML = `
+      <span class="sym">${esc(a.symbol)} <span class="muted" style="font-size:12px;font-weight:500">BINANCE PERP · ${esc(a.interval)}</span></span>
+      <span class="px">${fmtPrice(f.price)}</span>
+      <span class="${(ticker.change_pct || 0) >= 0 ? "pos" : "neg"}" style="font-weight:700">${fmtPct(ticker.change_pct, 2)} <span class="muted" style="font-weight:400">24h</span></span>
+      ${badge(dec.regime || f.regime_label || "UNKNOWN", "cyan")}
+      ${badge("DQ " + (dq.status || "?"), dq.status === "OK" ? "green" : dq.status === "DEGRADED" ? "amber" : "red")}
+      <span class="muted">mark ${fmtPrice(d.mark)} · funding ${fmt(d.funding_apr_pct, 2)}% APR · book age ${dq.age_ms === null || dq.age_ms === undefined ? "—" : fmt(dq.age_ms, 0) + " ms"}</span>`;
+  }
+  drawCandles($("#term-chart"), a.candles || [], { height: 380, showBars: parseInt($("#term-bars").value, 10) || 200 });
+  $("#term-book").innerHTML = renderBook(a.book_view);
+  const feat = (k, v, s = "") => `<div class="feat"><div class="k">${esc(k)}</div><div class="v">${v}</div>${s ? `<div class="s">${esc(s)}</div>` : ""}</div>`;
+  $("#term-features").innerHTML = [
+    feat("Spread", isNum(book.spread_bps) ? fmt(book.spread_bps, 2) + " bps" : "—", `max ${fmt((S.state && S.state.config_public.risk.max_spread_bps), 1)} bps`),
+    feat("Microprice dev", isNum(book.micro_dev_bps) ? fmt(book.micro_dev_bps, 2) + " bps" : "—", "microprice − mid"),
+    feat("OBI top 5", isNum(book.obi5) ? fmt(book.obi5, 3) : "—", "bid vs ask depth"),
+    feat("CVD slope", isNum(f.cvd_slope) ? fmt(f.cvd_slope, 3) : "—", `delta ${fmt(f.delta_12, 2)} (12 bars)`),
+    feat("VWAP dev", isNum(f.vwap_dev_bps) ? fmt(f.vwap_dev_bps, 2) + " bps" : "—", `VWAP ${fmtPrice(f.vwap)}`),
+    feat("RSI (14)", fmt(f.rsi, 1), `z-score ${fmt(f.zscore20, 2)}`),
+    feat("ATR", fmt(f.atr_pct, 2) + "%", `${fmtPrice(f.atr)} · stop ${fmt((S.state && S.state.config_public.risk.stop_atr_mult), 1)}×ATR`),
+    feat("RV ratio", fmt(f.rv_ratio, 2), `short ${fmt(f.rv_short, 4)} / long ${fmt(f.rv_long, 4)}`),
+    feat("Trend", esc(f.trend || "—"), `strength ${fmt(f.trend_strength, 2)} · ROC10 ${fmtPct(f.roc10, 2)}`),
+    feat("Funding", isNum(d.funding_apr_pct) ? fmt(d.funding_apr_pct, 2) + "% APR" : "—", `rate ${isNum(d.funding_rate) ? fmt(d.funding_rate, 5) : "—"}`),
+    feat("Open interest", fmtCompact(d.oi), `Δ ${fmtPct(d.oi_change_pct, 2)} · L/S ${fmt(d.long_short_ratio, 2)}`),
+    feat("Basis", isNum(cross.spot_perp_basis_bps) ? fmt(cross.spot_perp_basis_bps, 2) + " bps" : "—", `Bybit diff ${fmt(cross.bybit_diff_bps, 2)} bps`),
+    feat("Volume z", fmt(f.volume_z, 2), feats_label(f)),
+    feat("Value area", prof.poc ? fmtPrice(prof.poc) : "—", prof.poc ? `VAH ${fmtPrice(prof.vah)} · VAL ${fmtPrice(prof.val)}` : "profile unavailable"),
+  ].join("");
+
+  const decHtml = dec.side === "NO_TRADE"
+    ? `<div class="verdict-head">${sideBadge("NO_TRADE")}<span class="verdict-big">NO TRADE</span><span class="muted">confidence ${fmt((dec.confidence || 0) * 100, 1)}%</span></div>
+       <div class="muted" style="margin-bottom:8px">The council abstained. Reason codes:</div>${chips(dec.rationale_codes, "amber")}
+       <div class="kv" style="margin-top:10px"><span class="k">Regime</span><span>${esc(dec.regime || "—")}</span><span class="k">Active weight</span><span>${fmt(dec.score, 3)} net · ${dec.supporters || 0} supporting / ${dec.opponents || 0} opposing</span></div>`
+    : `<div class="verdict-head">${sideBadge(dec.side)}<span class="verdict-big">${esc(dec.action || dec.side)}</span><span class="muted">confidence ${fmt((dec.confidence || 0) * 100, 1)}% (uncalibrated)</span>${badge(dec.regime || "—", "cyan")}</div>
+       <div class="feature-grid" style="margin-bottom:10px">
+         ${feat("Entry", fmtPrice(dec.entry))}${feat("Stop", fmtPrice(dec.stop))}${feat("Target", fmtPrice(dec.target))}${feat("Gross RR", fmt(dec.rr_gross, 2))}
+       </div>
+       <div class="kv">
+         <span class="k">Net weighted score</span><span>${fmt(dec.score, 3)} (support ${fmt(dec.support_weighted, 3)} vs oppose ${fmt(dec.oppose_weighted, 3)})</span>
+         <span class="k">Support / oppose</span><span>${dec.supporters || 0} agents supporting · ${dec.opponents || 0} opposing</span>
+         <span class="k">Rationale</span><span>${chips(dec.rationale_codes, "green")}</span>
+       </div>`;
+  $("#term-decision").innerHTML = decHtml;
+
+  const rOk = risk.approved === true;
+  const riskHtml = `
+    <div class="verdict-head">${badge(risk.action || "REJECT", rOk ? "green" : (risk.action === "NO_TRADE" ? "gray" : "red"))}
+      <span class="verdict-big">${rOk ? "APPROVED" : esc((risk.action || "REJECT").replace("_", " "))}</span>
+      ${rOk ? `<span class="muted">binding: ${esc(risk.binding_constraint || "—")}</span>` : ""}
+    </div>
+    ${(risk.rejects && risk.rejects.length) ? `<div class="muted" style="margin-bottom:6px">Rejection / veto codes:</div>${chips(risk.rejects, "red")}` : ""}
+    ${(risk.rationale_codes && risk.rationale_codes.length) ? `<div style="margin-bottom:8px">${chips(risk.rationale_codes, "green")}</div>` : ""}
+    <div class="kv">
+      <span class="k">Order size (paper)</span><span>${fmt(risk.qty, 6)} units · notional ${fmtUsd(risk.notional_usd, 2)}</span>
+      <span class="k">Risk budget</span><span>${fmtUsd(risk.risk_amount_usd, 4)} (${fmt(risk.risk_pct_equity, 3)}% of equity incl. costs)</span>
+      <span class="k">Est. stop loss</span><span>${fmtUsd(risk.estimated_stop_loss_usd, 4)}</span>
+      <span class="k">Leverage used</span><span>${fmt(risk.leverage_used, 2)}x (paper cap ${fmt((S.state && S.state.config_public.risk.max_leverage), 1)}x)</span>
+      <span class="k">RR after costs</span><span>${fmt(risk.rr_net, 3)} (min ${fmt((S.state && S.state.config_public.risk.min_rr), 2)})</span>
+      <span class="k">EV in R</span><span>${fmt(risk.ev_r, 3)} — screening only, confidence is not calibrated</span>
+    </div>
+    ${(risk.notes && risk.notes.length) ? `<div class="hint" style="margin-top:8px">${esc(risk.notes.join(" "))}</div>` : ""}`;
+  $("#term-risk").innerHTML = riskHtml;
+
+  const votes = (a.proposals || []).map((p) => [
+    `${sideBadge(p.signal === "ABSTAIN" ? "ABSTAIN" : p.signal)}`,
+    `<strong>${esc(p.agent.replace(/_/g, " "))}</strong><div class="muted" style="font-size:10.5px">weight ${fmt((dec.weights || {})[p.agent], 2)}</div>`,
+    `<span class="${p.score > 0 ? "pos" : p.score < 0 ? "neg" : "muted"}">${fmt(p.score, 3)}</span>`,
+    `${fmt((p.confidence || 0) * 100, 0)}%`,
+    `<span class="muted" style="font-size:11px">${esc((p.rationale_codes || []).join(", "))}</span>`,
+  ]);
+  $("#term-votes").innerHTML = table(["Signal", "Strategy agent", { label: "Score", num: true }, { label: "Conf", num: true }, "Reason codes"], votes, "No strategy proposals yet.");
+
+  const aa = (a.analysis_agents || []).map((ag) => `
+    <div class="agent-row">
+      <div class="n">${esc(ag.number)}</div>
+      <div><div class="name">${esc(ag.agent.replace(/_/g, " "))}</div><div class="sum">${esc(ag.summary || "")}</div></div>
+      <div>${badge(ag.status === "OK" ? "OK" : ag.status, ag.status === "OK" ? "green" : ag.status === "ABSTAIN" ? "gray" : badgeKind(ag.status))}</div>
+    </div>`).join("");
+  $("#term-analysis").innerHTML = aa || '<div class="empty">No analysis agents ran.</div>';
+}
+
+function feats_label(f) {
+  const parts = [];
+  if (f.absorption) parts.push("absorption");
+  if (f.sweep_down) parts.push("sweep ↓ reclaim");
+  if (f.sweep_up) parts.push("sweep ↑ reject");
+  return parts.join(" · ") || "no flow event";
+}
+
+let terminalAutoSeq = 0;
+async function loadMarket(showError = true) {
+  if (S.terminalBusy) return;
+  S.terminalBusy = true;
+  const seq = ++terminalAutoSeq;
+  const sym = $("#term-symbol").value || "BTCUSDT";
+  const iv = $("#term-interval").value || "15m";
+  const status = $("#term-status");
+  status.textContent = "loading live public data…";
+  const btn = $("#term-refresh");
+  btn.disabled = true;
+  try {
+    const a = await api(`/api/market?symbol=${encodeURIComponent(sym)}&interval=${encodeURIComponent(iv)}&bars=300`);
+    if (seq !== terminalAutoSeq) return;
+    S.analysis = a;
+    renderTerminal(a);
+    status.textContent = `updated ${timeStr(Date.now())} · ${fmt(a.latency_ms, 0)} ms${a.errors && a.errors.length ? ` · partial: ${a.errors.join(", ")}` : ""}`;
+    $("#term-narrative").textContent = "Rule-based summary (no LLM configured). The LLM hook is offline-only and never sends orders.";
+  } catch (e) {
+    status.textContent = `error: ${e.message}`;
+    if (showError) showToast(`Market load failed: ${e.message}`, "err");
+  } finally {
+    S.terminalBusy = false;
+    btn.disabled = false;
+  }
+}
+
+async function generateReview() {
+  const sym = $("#term-symbol").value || "BTCUSDT";
+  const box = $("#term-narrative");
+  box.textContent = "Generating review…";
+  try {
+    const r = await api("/api/review", { method: "POST", body: { symbol: sym } });
+    if (r.ok) {
+      box.textContent = `[${r.symbol} · source: ${r.source}] ${r.narrative}`;
+    } else {
+      box.textContent = r.error || "No review available.";
+    }
+  } catch (e) {
+    box.textContent = `Review failed: ${e.message}`;
+  }
+}
+
+/* ------------------------------------------------------------------ swarm */
+async function loadCached() {
+  const sym = $("#swarm-symbol").value || "BTCUSDT";
+  $("#swarm-hint").textContent = "Loading latest scan analysis…";
+  try {
+    const a = await api(`/api/analysis?symbol=${encodeURIComponent(sym)}`);
+    S.cached = a;
+    S.cachedScan = S.state ? S.state.scan.count : null;
+    renderSwarm();
+    $("#swarm-hint").textContent = a.ok ? `Scan #${S.state ? S.state.scan.count : "?"} · ${a.symbol} · ${a.interval}` : (a.error || "No analysis yet.");
+  } catch (e) {
+    $("#swarm-hint").textContent = `Error: ${e.message}`;
+  }
+}
+
+function renderSwarm() {
+  const st = S.state;
+  const a = S.cached;
+  const registry = (st && st.agents_registry) || [];
+  const dec = (a && a.decision) || {};
+  const propByAgent = {};
+  ((a && a.proposals) || []).forEach((p) => { propByAgent[p.agent] = p; });
+  const obsByAgent = {};
+  ((a && a.analysis_agents) || []).forEach((p) => { obsByAgent[p.agent] = p; });
+  $("#swarm-council").innerHTML = a && a.ok
+    ? `<div class="verdict-head">${sideBadge(dec.side || "NO_TRADE")}<span class="verdict-big">${esc(dec.side || "NO_TRADE")}</span><span class="muted">confidence ${fmt((dec.confidence || 0) * 100, 1)}% · regime ${esc(dec.regime || "—")} · net ${fmt(dec.score, 3)} · ${dec.supporters || 0} support / ${dec.opponents || 0} oppose</span></div>
+       ${chips(dec.rationale_codes || [], dec.side === "NO_TRADE" ? "amber" : "green")}
+       <div class="table-wrap" style="margin-top:12px">${table(["Strategy agent", "Signal", { label: "Score", num: true }, { label: "Conf", num: true }, { label: "Regime weight", num: true }, { label: "Latency ms", num: true }, "Reason codes"],
+         ((a.proposals || []).map((p) => [
+           `<strong>${esc(p.agent.replace(/_/g, " "))}</strong>`,
+           sideBadge(p.signal === "ABSTAIN" ? "ABSTAIN" : p.signal),
+           `<span class="${p.score > 0 ? "pos" : p.score < 0 ? "neg" : "muted"}">${fmt(p.score, 3)}</span>`,
+           `${fmt((p.confidence || 0) * 100, 0)}%`,
+           fmt((dec.weights || {})[p.agent], 2),
+           fmt(p.latency_ms, 2),
+           `<span class="muted" style="font-size:11px">${esc((p.rationale_codes || []).join(", "))}</span>`,
+         ])), "No proposals.")}</div>`
+    : '<div class="empty">No scan analysis loaded yet. Wait for the first scan or press "Load latest analysis".</div>';
+
+  const groups = [["data", "Data agents 1–6"], ["analysis", "Analysis agents 7–19"], ["strategy", "Strategy agents 20–26"], ["system", "System agents 27–35"]];
+  $("#swarm-groups").innerHTML = groups.map(([g, title]) => {
+    const items = registry.filter((x) => x.group === g);
+    if (!items.length) return "";
+    const cards = items.map((ag) => {
+      const p = propByAgent[ag.agent];
+      const obs = obsByAgent[ag.agent];
+      let live = "";
+      if (p) {
+        live = `<div class="live">${sideBadge(p.signal === "ABSTAIN" ? "ABSTAIN" : p.signal)} <span class="mono">score ${fmt(p.score, 3)}</span> <span class="muted">${esc((p.rationale_codes || []).join(", "))}</span></div>`;
+      } else if (obs) {
+        live = `<div class="live">${badge(obs.status, obs.status === "OK" ? "green" : obs.status === "ABSTAIN" ? "gray" : badgeKind(obs.status))} <span class="muted">${esc((obs.summary || "").slice(0, 130))}</span></div>`;
+      }
+      return `<div class="agent-card">
+        <div class="top"><span class="num">#${esc(ag.n)} · class ${esc(ag.cls)}</span>${badge(ag.status, badgeKind(ag.status))}</div>
+        <div class="nm">${esc(ag.name)}</div>
+        <div class="note">${esc(ag.note || "")}</div>
+        ${live}
+      </div>`;
+    }).join("");
+    return `<div class="agent-group"><h3>${esc(title)}</h3><div class="agent-cards">${cards}</div></div>`;
+  }).join("");
+}
+
+/* ------------------------------------------------------------------ paper */
+function renderPaper() {
+  const st = S.state;
+  if (!st) return;
+  const a = st.account;
+  const eq = (st.equity_curve || []).map((p) => ({ ts: p.ts_ms, equity: p.equity }));
+  $("#paper-kpis").innerHTML = [
+    kpi("Equity", fmtUsd(a.equity, 2), `${fmtPct(a.total_return_pct)} from ${fmtUsd(a.starting_equity, 2)}`, a.equity >= a.starting_equity ? "accent" : "bad"),
+    kpi("Cash balance", fmtUsd(a.cash_balance, 2), `unrealized ${fmtSignUsd(a.unrealized_pnl, 3)}`),
+    kpi("Realized PnL", fmtSignUsd(a.realized_pnl, 3), `fees included`),
+    kpi("Win rate", a.win_rate === null ? "—" : `${fmt(a.win_rate * 100, 1)}%`, `${a.wins}W / ${a.losses}L`),
+    kpi("Profit factor", a.profit_factor === null ? "—" : fmt(a.profit_factor, 2), `avg win ${fmtUsd(a.avg_win, 3)} / loss ${fmtUsd(a.avg_loss, 3)}`),
+    kpi("Avg R multiple", isNum(a.avg_r_multiple) ? `${fmt(a.avg_r_multiple, 2)}R` : "—", `${a.closed_trades} closed trades`),
+    kpi("Expectancy", fmtSignUsd(a.expectancy_usd, 3), "per closed trade"),
+    kpi("Drawdown", `${fmt(a.drawdown_pct, 2)}%`, `daily ${fmtPct(a.daily_pnl_pct)}`),
+  ].join("");
+  const autoEl = $("#paper-auto");
+  if (document.activeElement !== autoEl) autoEl.checked = !!st.auto_trade_paper;
+  const startEl = $("#paper-start");
+  if (document.activeElement !== startEl && (!startEl.value || Number(startEl.value) === 11.11)) startEl.value = Number(a.starting_equity).toFixed(2);
+  const pos = st.positions || [];
+  $("#paper-positions").innerHTML = pos.length ? table(
+    ["Symbol", "Side", { label: "Qty", num: true }, { label: "Entry", num: true }, { label: "Mark", num: true }, { label: "Stop", num: true }, { label: "Target", num: true }, { label: "Notional", num: true }, { label: "uPnL", num: true }, "Opened", ""],
+    pos.map((p) => [
+      `<strong>${esc(p.symbol)}</strong>`, sideBadge(p.side), fmt(p.qty, 6), fmtPrice(p.entry), fmtPrice(p.mark), fmtPrice(p.stop), fmtPrice(p.target),
+      fmtUsd(p.notional, 2), `<span class="${p.unrealized_pnl >= 0 ? "pos" : "neg"}">${fmtSignUsd(p.unrealized_pnl, 3)}</span>`, timeStr(p.opened_at_ms),
+      `<button class="btn small danger-ghost" data-close="${esc(p.id)}">Close</button>`,
+    ]), "No open paper positions."
+  ) : '<div class="empty">No open paper positions. The scanner opens paper trades only after council approval AND risk-engine approval.</div>';
+  const trades = st.trades || [];
+  $("#paper-trade-count").textContent = `${trades.length} shown · max 1000 kept`;
+  $("#paper-trades").innerHTML = table(
+    ["Closed", "Symbol", "Side", { label: "Qty", num: true }, { label: "Entry", num: true }, { label: "Exit", num: true }, { label: "PnL", num: true }, { label: "R", num: true }, "Exit reason", "Conf"],
+    trades.map((t) => [
+      dateTimeStr(t.closed_at_ms), `<strong>${esc(t.symbol)}</strong>`, sideBadge(t.side), fmt(t.qty, 5),
+      fmtPrice(t.entry), fmtPrice(t.exit), `<span class="${t.pnl >= 0 ? "pos" : "neg"}">${fmtSignUsd(t.pnl, 3)}</span>`,
+      `<span class="${t.r_multiple >= 0 ? "pos" : "neg"}">${fmt(t.r_multiple, 2)}R</span>`,
+      badge(t.exit_reason, t.exit_reason === "TARGET" ? "green" : t.exit_reason === "STOP" ? "red" : t.exit_reason === "KILL_SWITCH" ? "amber" : "gray"),
+      `${fmt((t.confidence || 0) * 100, 0)}%`,
+    ]), "No closed paper trades yet."
+  );
+  drawEquity($("#paper-equity"), eq, { height: 220, baseline: a.starting_equity });
+}
+
+/* ------------------------------------------------------------------ risk */
+function renderRisk() {
+  const st = S.state;
+  if (!st) return;
+  const a = st.account;
+  const killCard = $(".kill-card");
+  if (killCard) killCard.classList.toggle("active", !!a.kill_switch);
+  const killText = $("#risk-kill-text");
+  if (killText) {
+    killText.textContent = a.kill_switch
+      ? `ACTIVE since ${dateTimeStr(a.kill_switch_at_ms)}. All open paper positions were closed. New entries are blocked until you reset it.`
+      : `Inactive. Activating it closes all open paper positions and blocks every new entry (paper and live path).`;
+  }
+  const kOn = $("#risk-kill-on"), kOff = $("#risk-kill-off");
+  if (kOn) kOn.disabled = !!a.kill_switch;
+  if (kOff) kOff.disabled = !a.kill_switch;
+  $("#risk-status").innerHTML = [
+    kpi("Kill switch", a.kill_switch ? '<span class="badge red">ACTIVE</span>' : '<span class="badge green">OFF</span>', a.kill_switch ? "entries blocked" : "entries allowed by gate", a.kill_switch ? "bad" : ""),
+    kpi("Drawdown", `${fmt(a.drawdown_pct, 2)}%`, `halt at ${fmt(st.config_public.risk.max_drawdown_pct, 1)}%`, a.drawdown_pct >= st.config_public.risk.max_drawdown_pct ? "bad" : ""),
+    kpi("Daily PnL", fmtPct(a.daily_pnl_pct, 2), `halt at −${fmt(st.config_public.risk.max_daily_loss_pct, 1)}%`),
+    kpi("Loss streak", String(a.consecutive_losses), a.cooldown_active ? `cooldown until ${timeStr(a.cooldown_until_ms)}` : `cooldown after ${st.config_public.risk.cooldown_after_losses} losses`, a.cooldown_active ? "warn" : ""),
+    kpi("Open positions", `${a.open_positions} / ${st.config_public.risk.max_open_positions}`, (a.open_symbols || []).join(", ") || "none"),
+    kpi("Peak equity", fmtUsd(a.peak_equity, 2), `equity ${fmtUsd(a.equity, 2)}`),
+  ].join("");
+  const limits = st.risk_limits || [];
+  $("#risk-limits").innerHTML = table(["Limit", "Value", "Note"], limits.map((l) => [`<strong>${esc(l.name)}</strong>`, esc(l.value), `<span class="muted">${esc(l.note)}</span>`]), "No limits loaded.");
+  const log = st.recent_verdicts || [];
+  $("#risk-log").innerHTML = table(
+    ["Time", "Symbol", "Side", { label: "Conf", num: true }, "Action", { label: "RR net / EV R", num: true }, "Reasons"],
+    log.map((v) => [
+      timeStr(v.ts_ms), `<strong>${esc(v.symbol)}</strong>`, sideBadge(v.side), `${fmt((v.confidence || 0) * 100, 0)}%`,
+      badge(v.action, v.action === "APPROVE" ? "green" : v.action === "NO_TRADE" ? "gray" : "red"),
+      `${fmt(v.rr_net, 2)} / ${fmt(v.ev_r, 2)}`,
+      `<span class="muted" style="font-size:11px">${esc((v.action === "APPROVE" ? v.council_codes : v.rejects || []).join(", "))}</span>`,
+    ]), "No risk verdicts yet."
+  );
+}
+
+/* ------------------------------------------------------------------ backtest lab */
+function btMetric(label, value, cls = "") {
+  return kpi(label, value, "", cls);
+}
+
+function renderBacktest(r) {
+  const out = $("#lab-out");
+  if (!r || !r.ok) {
+    out.innerHTML = `<div class="banner red"><strong>Backtest could not run.</strong> ${esc((r && r.error) || "Unknown error.")}</div>`;
+    return;
+  }
+  const curve = (r.equity_curve || []).map((p) => ({ ts: p.ts, equity: p.equity }));
+  const tr = r.trades || 0;
+  const verdictClass = r.total_return_pct > 0 ? "accent" : r.total_return_pct < 0 ? "bad" : "";
+  const wfRows = (r.walk_forward || []).map((w) => [
+    `Fold ${esc(w.fold)}`, w.ok ? String(w.trades) : "—", w.ok ? fmtPct(w.return_pct) : "—",
+    w.win_rate === null || w.win_rate === undefined ? "—" : `${fmt(w.win_rate * 100, 1)}%`,
+    w.max_drawdown_pct === null || w.max_drawdown_pct === undefined ? "—" : `${fmt(w.max_drawdown_pct, 2)}%`,
+    w.profit_factor === null || w.profit_factor === undefined ? "—" : fmt(w.profit_factor, 2),
+    w.ok ? `${dateTimeStr(w.start_ms)} → ${dateTimeStr(w.end_ms)}` : `<span class="muted">${esc(w.error || "skipped")}</span>`,
+  ]);
+  const mc = r.monte_carlo;
+  const tradeRows = (r.trades_list || []).slice(-60).reverse().map((t) => [
+    `#${esc(t.n)}`, dateTimeStr(t.entry_ts), sideBadge(t.side), fmtPrice(t.entry), fmtPrice(t.exit),
+    fmtPrice(t.stop), fmtPrice(t.target), `<span class="${t.pnl >= 0 ? "pos" : "neg"}">${fmtUsd(t.pnl, 2)}</span>`,
+    `<span class="${t.r_multiple >= 0 ? "pos" : "neg"}">${fmt(t.r_multiple, 2)}R</span>`, badge(t.exit_reason), `${fmt((t.confidence || 0) * 100, 0)}%`,
+  ]);
+  out.innerHTML = `
+    <div class="banner"><strong>BACKTEST — NOT LIVE.</strong> ${esc(r.disclaimer || "")}</div>
+    <div class="kpi-grid">
+      ${btMetric("Total return", fmtPct(r.total_return_pct), verdictClass)}
+      ${btMetric("Final equity", fmtUsd(r.final_equity, 2), `from ${fmtUsd(r.starting_equity, 2)}`)}
+      ${btMetric("Buy & hold", fmtPct(r.buy_hold_return_pct))}
+      ${btMetric("Trades", String(tr), `${r.long_trades} long · ${r.short_trades} short`)}
+      ${btMetric("Win rate", r.win_rate === null ? "—" : `${fmt(r.win_rate * 100, 1)}%`, `${r.wins}W / ${r.losses}L`)}
+      ${btMetric("Profit factor", r.profit_factor === null ? "—" : (r.profit_factor > 900 ? "∞" : fmt(r.profit_factor, 2)), `avg ${isNum(r.avg_r_multiple) ? fmt(r.avg_r_multiple, 2) + "R" : "—"} per trade`)}
+      ${btMetric("Max drawdown", `${fmt(r.max_drawdown_pct, 2)}%`, "on bar-close equity", r.max_drawdown_pct > 10 ? "bad" : "")}
+      ${btMetric("Sharpe (annualized)", fmt(r.sharpe, 2), `sortino ${fmt(r.sortino, 2)}`)}
+      ${btMetric("Costs paid", fmtUsd(r.total_fees_usd, 2), `${fmt(r.costs.fees_bps_per_side, 1)} bps fee + ${fmt(r.costs.slippage_bps_per_side, 1)} bps slip / side`)}
+      ${btMetric("Avg holding", isNum(r.avg_bars_held) ? `${fmt(r.avg_bars_held, 1)} bars` : "—", `${esc(r.symbol)} · ${esc(r.interval)} · ${r.bars} bars`)}
+    </div>
+    <div class="grid-2">
+      <div class="card"><div class="card-h"><h2>Backtest Equity Curve</h2><span class="hint">${dateTimeStr(r.period_start_ms)} → ${dateTimeStr(r.period_end_ms)}</span></div><canvas id="lab-equity" class="chart" height="240"></canvas></div>
+      <div class="card"><div class="card-h"><h2>Walk-Forward Folds</h2><span class="hint">sequential segments, no fitted parameters</span></div>
+        ${table(["Fold", { label: "Trades", num: true }, { label: "Return", num: true }, { label: "Win rate", num: true }, { label: "Max DD", num: true }, { label: "PF", num: true }, "Period"], wfRows, "Not enough bars for folds.")}
+      </div>
+    </div>
+    <div class="grid-2">
+      <div class="card"><div class="card-h"><h2>Bootstrap Monte Carlo (100 trades)</h2><span class="hint">${mc ? esc(mc.method) : "needs at least one trade"}</span></div>
+        ${mc ? `<div class="kpi-grid" style="margin-bottom:0">
+          ${btMetric("Reach 90,000×", `${fmt(mc.p_reach_target * 100, 3)}%`, `${mc.runs} runs`)}
+          ${btMetric("Ruin (<1% equity)", `${fmt(mc.p_ruin * 100, 2)}%`)}
+          ${btMetric("Median final", `${fmt(mc.median_final, 2)}×`)}
+          ${btMetric("5th–95th pct", `${fmt(mc.p05_final, 2)}× – ${fmt(mc.p95_final, 2)}×`)}
+          ${btMetric("Best run", `${fmt(mc.max_final, 2)}×`)}
+        </div><div class="hint" style="margin-top:8px">${esc(mc.note)}</div>` : '<div class="empty">No trades in this sample, so there is nothing to resample.</div>'}
+      </div>
+      <div class="card"><div class="card-h"><h2>Exit Breakdown</h2></div>
+        <div class="chips">${Object.entries(r.exit_breakdown || {}).map(([k, v]) => `<span class="chip">${esc(k)}: ${esc(v)}</span>`).join("") || '<span class="muted">No exits.</span>'}</div>
+        <div class="hint" style="margin-top:10px">Rules: signal on closed bars → entry at next bar open with slippage → stop/target checked intrabar with STOP first if both are touched → gaps fill at the open. Fees charged on entry and exit.</div>
+      </div>
+    </div>
+    <div class="card"><div class="card-h"><h2>Trades (latest ${Math.min(60, tr)})</h2></div>
+      <div class="table-wrap">${table(["#", "Entry time", "Side", { label: "Entry", num: true }, { label: "Exit", num: true }, { label: "Stop", num: true }, { label: "Target", num: true }, { label: "PnL", num: true }, { label: "R", num: true }, "Exit", "Conf"], tradeRows, "No trades were triggered by the council in this sample.")}</div>
+    </div>`;
+  drawEquity($("#lab-equity"), curve, { height: 240, baseline: r.starting_equity, color: r.total_return_pct >= 0 ? "#16c784" : "#f05252" });
+}
+
+async function runBacktest(ev) {
+  if (ev) ev.preventDefault();
+  if (S.labBusy) return;
+  S.labBusy = true;
+  const btn = $("#lab-run");
+  btn.disabled = true;
+  const status = $("#lab-status");
+  status.textContent = "running backtest on real historical candles…";
+  try {
+    const body = {
+      symbol: $("#lab-symbol").value,
+      interval: $("#lab-interval").value,
+      bars: parseInt($("#lab-bars").value, 10),
+      fees_bps: parseFloat($("#lab-fees").value) || 0,
+      slippage_bps: parseFloat($("#lab-slip").value) || 0,
+      risk_pct: parseFloat($("#lab-risk").value) || 1,
+      allow_short: $("#lab-short").checked,
+    };
+    const r = await api("/api/backtest", { method: "POST", body });
+    S.backtest = r;
+    renderBacktest(r);
+    status.textContent = r.ok ? `done in ${fmt((Date.now() - (r.run_at_ms || Date.now())) / 1000, 1)}s · ${r.trades} trades · NOT LIVE` : "failed";
+  } catch (e) {
+    status.textContent = `error: ${e.message}`;
+    $("#lab-out").innerHTML = `<div class="banner red"><strong>Backtest request failed.</strong> ${esc(e.message)}</div>`;
+  } finally {
+    S.labBusy = false;
+    btn.disabled = false;
+  }
+}
+
+/* ------------------------------------------------------------------ arena */
+async function loadChallenge() {
+  const out = $("#arena-out");
+  try {
+    const c = await api("/api/challenge");
+    S.challenge = c;
+    renderArena(c);
+  } catch (e) {
+    out.innerHTML = `<div class="banner red">Challenge tracker failed: ${esc(e.message)}</div>`;
+  }
+}
+
+function renderArena(c) {
+  const m = c.math, t = c.tracker, mc = c.monte_carlo;
+  const winRows = c.required_win_table.map((r) => [`${fmt(r.win_rate * 100, 0)}%`, `${fmt(r.avg_loss_pct, 1)}%`, `<strong>${fmt(r.required_avg_win_pct, 2)}%</strong>`]);
+  const growthRows = c.growth_table.map((r) => [
+    `<strong>${fmt(r.win_rate * 100, 0)}%</strong>`,
+    ...r.cells.map((cell) => cell.trades_needed === null ? '<span class="muted">no growth</span>' : `${fmt(cell.growth_pct, 2)}%/trade<div class="muted" style="font-size:11px">${fmt(cell.trades_needed, 0)} trades</div>`),
+  ]);
+  const mcCard = (title, d) => `<div class="card"><div class="card-h"><h2>${esc(title)}</h2><span class="hint">${d.runs} runs · ${d.trades} trades · seed ${d.seed}</span></div>
+    <div class="kpi-grid" style="margin-bottom:0">
+      ${kpi("Reach target", `${fmt(d.p_reach_target * 100, 3)}%`, `≥ ${fmt(m.multiple_required, 0)}×`, d.p_reach_target > 0 ? "warn" : "")}
+      ${kpi("Ruin (<1%)", `${fmt(d.p_ruin * 100, 2)}%`)}
+      ${kpi("Median final", `${fmt(d.median_final, 2)}×`)}
+      ${kpi("5th–95th", `${fmt(d.p05_final, 2)}× – ${fmt(d.p95_final, 2)}×`)}
+      ${kpi("Best run", `${fmt(d.max_final, 2)}×`)}
+    </div></div>`;
+  $("#arena-out").innerHTML = `
+    <div class="banner"><strong>Research target, not a promise.</strong> ${esc(c.honesty)}</div>
+    <div class="kpi-grid">
+      ${kpi("Start", `₹${fmt(m.start_inr, 0)} → ${fmtUsd(m.start_usd, 2)}`, `@ ₹${fmt(m.usd_inr, 1)} / USD`)}
+      ${kpi("Goal", fmtUsd(m.goal_usd, 0), `in ${m.target_trades} trades / ${m.target_days} days`)}
+      ${kpi("Required multiple", `${fmt(m.multiple_required, 0)}×`, "equity growth", "warn")}
+      ${kpi("Required net / trade", `${fmt(m.required_net_growth_per_trade_pct, 4)}%`, "100 times in a row", "bad")}
+      ${kpi("Gross @ 10 bps cost", `${fmt(m.gross_at_10bps_pct, 4)}%`, `20 bps: ${fmt(m.gross_at_20bps_pct, 4)}%`)}
+      ${kpi("Pace needed", `${fmt(m.trades_per_day_needed, 1)} trades/day`, "continuous compounding")}
+    </div>
+    <div class="banner cyan"><strong>Your paper tracker.</strong> ${esc(t.note)}</div>
+    <div class="card">
+      <div class="card-h"><h2>Paper Tracker</h2><span class="hint">${esc(t.mode)}</span></div>
+      <div class="kpi-grid" style="margin-bottom:8px">
+        ${kpi("Paper equity", fmtUsd(t.paper_equity_usd, 4), `start ${fmtUsd(t.start_usd, 4)}`, "accent")}
+        ${kpi("Withdrawable", fmtUsd(t.withdrawable_usd, 2), "paper only — nothing is withdrawable", "bad")}
+        ${kpi("Multiple so far", `${fmt(t.multiple_now, 4)}×`, `goal ${fmt(t.multiple_required, 0)}×`)}
+        ${kpi("Trades", `${t.trades_done} / ${t.target_trades}`, `${t.trades_remaining} remaining`)}
+        ${kpi("Needed per remaining trade", isNum(t.required_growth_per_remaining_trade_pct) ? `${fmt(t.required_growth_per_remaining_trade_pct, 3)}%` : "—", "just to reach the goal on time", "warn")}
+        ${kpi("Win rate (paper)", t.win_rate === null ? "—" : `${fmt(t.win_rate * 100, 1)}%`, `realized ${fmtSignUsd(t.paper_pnl_usd, 4)}`)}
+      </div>
+      <div class="progress"><div style="width:${Math.max(0, Math.min(100, t.goal_progress_pct_log_scale))}%"></div></div>
+      <div class="hint">Log-scale progress toward target: ${fmt(t.goal_progress_pct_log_scale, 3)}% (a straight line to $1,000,000 is not linear in equity).</div>
+    </div>
+    <div class="grid-2">
+      <div class="card"><div class="card-h"><h2>Required Net Win per Trade</h2><span class="hint">average loss fixed at 2%</span></div>
+        ${table(["Win rate", { label: "Avg loss", num: true }, { label: "Required avg win", num: true }], winRows)}
+      </div>
+      <div class="card"><div class="card-h"><h2>Growth at 1% Risk per Trade</h2><span class="hint">expected log-growth and trades to reach the goal</span></div>
+        ${table(["Win rate", { label: "RR 1:1", num: true }, { label: "RR 1:2", num: true }, { label: "RR 1:3", num: true }, { label: "RR 1:4", num: true }], growthRows)}
+      </div>
+    </div>
+    <div class="grid-2">
+      ${mcCard("Illustrative: 75% win rate, +12.09% win, −2% loss", mc.illustrative_75wr)}
+      ${mcCard("Conservative: 55% win rate, RR 1.5, 1% risk", mc.conservative_55wr_rr1_5_1pct)}
+    </div>
+    <div class="hint" style="margin-top:-4px">${esc(mc.note)}</div>`;
+}
+
+/* ------------------------------------------------------------------ data */
+function renderData() {
+  const st = S.state;
+  if (!st) return;
+  const src = st.data_sources || [];
+  $("#data-sources").innerHTML = table(
+    ["Source", "Status", { label: "Latency", num: true }, "Last OK", "OK / Err", "Last error"],
+    src.map((s) => [
+      `<strong>${esc(s.source.replace(/_/g, " "))}</strong>`, badge(s.ok ? "OK" : "FAIL", s.ok ? "green" : "red"),
+      `${fmt(s.latency_ms, 0)} ms`, s.last_ok_ms ? timeStr(s.last_ok_ms) : "—", `${s.ok_count} / ${s.error_count}`,
+      `<span class="muted" style="font-size:11px">${esc(s.last_error || "—")}</span>`,
+    ]), "No source requests yet. The first scan will populate this table."
+  );
+  const sf = st.safety || {};
+  $("#data-safety").innerHTML = `
+    <div class="kv">
+      <span class="k">Live trading</span><span><span class="badge red">LOCKED</span> gate: Phase 19 + written human approval</span>
+      <span class="k">Exchange keys loaded</span><span>${sf.exchange_keys_loaded ? "YES" : "No"}</span>
+      <span class="k">Order placement</span><span>${sf.order_placement_enabled ? "ENABLED" : "Disabled"} (paper fills only)</span>
+      <span class="k">Mode</span><span>${badge("PAPER", "cyan")} simulated account</span>
+      <span class="k">Data access</span><span>Public read-only REST snapshots (Binance USD-M, Bybit, Deribit index, Binance spot)</span>
+      <span class="k">Server binding</span><span>127.0.0.1 only (local machine)</span>
+      <span class="k">LLM in decision path</span><span>No. LLM hook is offline-only and not configured.</span>
+      <span class="k">App version</span><span>${esc(st.app.name)} · ${esc(st.app.version)} · uptime ${fmt(st.app.uptime_sec, 0)}s</span>
+    </div>
+    <div class="hint" style="margin-top:10px">${esc(sf.disclaimer || "")}</div>`;
+  const cfg = st.config_public || {};
+  const flat = [];
+  Object.entries(cfg).forEach(([sec, obj]) => { Object.entries(obj || {}).forEach(([k, v]) => flat.push([`${sec}.${k}`, JSON.stringify(v)])); });
+  $("#data-config").innerHTML = flat.map(([k, v]) => `<span class="k">${esc(k)}</span><span class="mono" style="word-break:break-all">${esc(v)}</span>`).join("");
+  $("#data-scope").innerHTML = `
+    <div class="chips" style="margin-bottom:10px"><span class="chip green">Built in this build</span><span class="chip amber">Partial</span><span class="chip">Planned</span></div>
+    <ul class="clean">
+      <li><strong>Built:</strong> public REST market snapshots (Binance USD-M, Bybit, Deribit index, Binance spot), 35-agent registry with 12 working analyst/strategy roles, Signal Council, deterministic Risk Engine, paper broker with stops/targets, SQLite audit + ledger, backtest engine (next-bar-open, costs, stop-first, walk-forward folds, bootstrap Monte Carlo), challenge tracker, local FastAPI server, desktop UI.</li>
+      <li><strong>Partial:</strong> footprint (candle taker-buy proxy only), liquidity/heatmap (REST top-12 walls and sweep proxy only), options/GEX (formulas tested, no live option chain), portfolio correlation groups.</li>
+      <li><strong>Not built yet:</strong> WebSocket streaming and real-time L2 book maintenance, tick footprint, liquidations/heatmap feeds, Hyperliquid and vendor data, ML model training/registry, model drift monitoring, exchange order execution, reconciliation, live trading (locked by design).</li>
+      <li><strong>Not done by design:</strong> no reverse engineering of paid software or private APIs, no paywall/WAF bypass, no unlicensed scraping, no 99.99% accuracy claims, no guaranteed $1M promise.</li>
+    </ul>`;
+  const audits = st.recent_audits || [];
+  $("#data-audit").innerHTML = table(["Time", "Kind", "Data"], audits.map((a) => [
+    dateTimeStr(a.ts_ms), `<strong>${esc(a.kind)}</strong>`, `<span class="mono" style="font-size:11px;word-break:break-all">${esc(JSON.stringify(a.data).slice(0, 220))}</span>`,
+  ]), "No audit entries yet.");
+}
+
+/* ------------------------------------------------------------------ navigation & polling */
+function renderCurrent() {
+  switch (S.view) {
+    case "dashboard": renderDashboard(); break;
+    case "paper": renderPaper(); break;
+    case "risk": renderRisk(); break;
+    case "data": renderData(); break;
+    case "swarm": if (S.cached) renderSwarm(); break;
+    default: break;
+  }
+}
+
+function setView(view) {
+  if (!VIEWS[view]) view = "dashboard";
+  S.view = view;
+  $$(".nav-item").forEach((b) => b.classList.toggle("active", b.dataset.view === view));
+  $$(".view").forEach((v) => v.classList.toggle("active", v.id === `view-${view}`));
+  if (location.hash !== `#${view}`) history.replaceState(null, "", `#${view}`);
+  updateChrome();
+  if (view === "dashboard" || view === "paper" || view === "risk" || view === "data") renderCurrent();
+  if (view === "terminal") loadMarket(false);
+  if (view === "swarm") loadCached();
+  if (view === "arena") loadChallenge();
+  $("main").scrollTop = 0;
+}
+
+async function refreshState(silent = true) {
+  try {
+    const st = await api("/api/state");
+    const first = !S.state;
+    S.state = st;
+    if (first) populateSymbols();
+    updateChrome();
+    renderCurrent();
+    if (S.view === "swarm" && S.cached && S.cachedScan !== st.scan.count && $("#swarm-symbol").value === S.cached.symbol) {
+      S.cachedScan = st.scan.count;
+    }
+    return st;
+  } catch (e) {
+    if (!silent) showToast(`Backend unreachable: ${e.message}`, "err");
+    return null;
+  }
+}
+
+async function onScanNow() {
+  const btn = $("#btn-scan");
+  btn.disabled = true;
+  btn.textContent = "Scanning…";
+  try {
+    const r = await api("/api/scan", { method: "POST" });
+    showToast(`Scan complete in ${fmt(r.duration_ms, 0)} ms${r.errors && r.errors.length ? ` · ${r.errors.length} warning(s)` : ""}`, r.errors && r.errors.length ? "" : "ok");
+    await refreshState(true);
+    if (S.view === "terminal") loadMarket(false);
+    if (S.view === "swarm") loadCached();
+  } catch (e) {
+    showToast(`Scan failed: ${e.message}`, "err");
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Scan now";
+  }
+}
+
+async function onKill(active) {
+  if (active) {
+    if (!confirm("Activate the kill switch? All open PAPER positions will be closed immediately and new entries will be blocked until you reset it.")) return;
+  }
+  try {
+    const r = await api("/api/kill-switch", { method: "POST", body: { active } });
+    if (r.ok) showToast(active ? `Kill switch active. Closed ${r.closed_trades.length} paper position(s).` : "Kill switch reset.", active ? "" : "ok");
+    else showToast(r.error || "Kill switch action failed.", "err");
+    await refreshState(true);
+  } catch (e) {
+    showToast(`Kill switch failed: ${e.message}`, "err");
+  }
+}
+
+function bindEvents() {
+  $("#nav").addEventListener("click", (ev) => {
+    const btn = ev.target.closest(".nav-item");
+    if (btn && btn.dataset.view) setView(btn.dataset.view);
+  });
+  $("#btn-scan").addEventListener("click", onScanNow);
+  $("#btn-kill").addEventListener("click", () => onKill(!(S.state && S.state.account && S.state.account.kill_switch)));
+
+  // terminal
+  $("#term-refresh").addEventListener("click", () => loadMarket(true));
+  $("#term-symbol").addEventListener("change", () => loadMarket(false));
+  $("#term-interval").addEventListener("change", () => loadMarket(false));
+  $("#term-bars").addEventListener("change", () => { if (S.analysis) renderTerminal(S.analysis); });
+  $("#term-review").addEventListener("click", generateReview);
+
+  // swarm
+  $("#swarm-refresh").addEventListener("click", loadCached);
+  $("#swarm-symbol").addEventListener("change", loadCached);
+
+  // lab
+  $("#lab-form").addEventListener("submit", runBacktest);
+
+  // paper
+  $("#paper-auto").addEventListener("change", async (ev) => {
+    const enabled = ev.target.checked;
+    try {
+      await api("/api/auto-trade", { method: "POST", body: { enabled } });
+      showToast(`Paper auto-trade ${enabled ? "enabled" : "disabled"}.`, "ok");
+      refreshState(true);
+    } catch (e) {
+      showToast(`Could not change auto-trade: ${e.message}`, "err");
+      ev.target.checked = !enabled;
+    }
+  });
+  $("#paper-reset").addEventListener("click", async () => {
+    const val = parseFloat($("#paper-start").value);
+    if (!isNum(val) || val <= 0.5) { showToast("Enter a starting equity above $0.50.", "err"); return; }
+    if (!confirm(`Reset the paper account to $${val.toFixed(2)}? All paper positions, trades and history in the paper state will be cleared.`)) return;
+    try {
+      await api("/api/paper/reset", { method: "POST", body: { starting_equity: val } });
+      showToast("Paper account reset.", "ok");
+      refreshState(true);
+    } catch (e) {
+      showToast(`Reset failed: ${e.message}`, "err");
+    }
+  });
+  $("#paper-positions").addEventListener("click", async (ev) => {
+    const btn = ev.target.closest("button[data-close]");
+    if (!btn) return;
+    if (!confirm("Close this paper position at the current mark price?")) return;
+    try {
+      const r = await api("/api/paper/close", { method: "POST", body: { position_id: btn.dataset.close } });
+      if (r.ok) showToast(`Paper position closed (${r.trade ? r.trade.exit_reason : "done"}).`, "ok");
+      else showToast(r.error || "Close failed.", "err");
+      refreshState(true);
+    } catch (e) {
+      showToast(`Close failed: ${e.message}`, "err");
+    }
+  });
+
+  // risk
+  $("#risk-kill-on").addEventListener("click", () => onKill(true));
+  $("#risk-kill-off").addEventListener("click", () => onKill(false));
+
+  window.addEventListener("hashchange", () => {
+    const v = (location.hash || "#dashboard").slice(1);
+    if (VIEWS[v] && v !== S.view) setView(v);
+  });
+  window.addEventListener("resize", () => {
+    if (S.view === "dashboard") renderDashboard();
+    if (S.view === "paper") renderPaper();
+    if (S.view === "lab" && S.backtest) renderBacktest(S.backtest);
+  });
+}
+
+function startTimers() {
+  setInterval(() => {
+    if (document.visibilityState === "hidden") return;
+    refreshState(true);
+  }, 4000);
+  setInterval(() => {
+    if (document.visibilityState === "hidden" || S.view !== "terminal") return;
+    if ($("#term-auto").checked && !S.terminalBusy) loadMarket(false);
+  }, 10000);
+}
+
+document.addEventListener("DOMContentLoaded", async () => {
+  bindEvents();
+  await refreshState(false);
+  const initial = (location.hash || "#dashboard").slice(1);
+  setView(VIEWS[initial] ? initial : "dashboard");
+  startTimers();
+});

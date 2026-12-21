@@ -1,0 +1,8 @@
+[package]
+name = "yq-risk"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+description = "YADUVEER QUANT AI deterministic risk engine (Rust reference), Phase 1 subset."
+
+[dependencies]

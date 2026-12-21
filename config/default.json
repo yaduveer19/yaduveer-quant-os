@@ -1,0 +1,56 @@
+{
+  "app": {
+    "name": "YADUVEER QUANT AI",
+    "version": "0.1.0-phase1",
+    "mode": "PAPER",
+    "live_locked": true
+  },
+  "market": {
+    "watchlist": ["BTCUSDT", "ETHUSDT", "SOLUSDT", "XRPUSDT", "BNBUSDT", "DOGEUSDT"],
+    "interval": "15m",
+    "bars": 300,
+    "scan_interval_sec": 30,
+    "quote_asset": "USDT"
+  },
+  "challenge": {
+    "start_inr": 1000.0,
+    "goal_usd": 1000000.0,
+    "usd_inr": 90.0,
+    "target_trades": 100,
+    "target_days": 5
+  },
+  "paper": {
+    "auto_trade": true,
+    "starting_equity_usd": 11.111111,
+    "lot_step": 0.000001
+  },
+  "risk": {
+    "risk_per_trade_pct": 0.5,
+    "max_daily_loss_pct": 2.0,
+    "max_drawdown_pct": 10.0,
+    "max_leverage": 3.0,
+    "max_open_positions": 3,
+    "max_notional_per_trade_usd": 25.0,
+    "min_notional_usd": 1.0,
+    "min_rr": 1.2,
+    "min_confidence": 0.55,
+    "max_spread_bps": 8.0,
+    "stale_after_ms": 15000,
+    "taker_fee_bps": 5.0,
+    "slippage_bps": 2.0,
+    "cooldown_after_losses": 2,
+    "cooldown_minutes": 15,
+    "stop_atr_mult": 1.2,
+    "target_atr_mult": 2.4,
+    "min_liq_distance_stops": 5.0,
+    "min_liq_distance_pct": 2.0,
+    "funding_intervals_per_day": 3
+  },
+  "backtest": {
+    "default_bars": 1000,
+    "fees_bps": 5.0,
+    "slippage_bps": 2.0,
+    "risk_per_trade_pct": 1.0,
+    "monte_carlo_runs": 5000
+  }
+}
