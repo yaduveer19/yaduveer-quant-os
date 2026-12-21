@@ -21,6 +21,7 @@ No exchange keys were requested.
 | 1 | Repository foundation, working Python core, desktop dashboard, tests, Rust workspace skeleton | **Complete (vertical slice)** |
 | 2 | Event-driven public market data: WebSocket streams, L2 book, microstructure/flow, Parquet + DuckDB storage, replay, data quality, agent gate, UI | **Complete** (Python; report: `docs/PHASE2_REPORT.md`) |
 | 3 | Hardening: storage compaction/rotation, clock offset & latency separation, order-book invariants + `heapq` top-N, WS reconnect invalidation & optional streams, agent defense-in-depth | **Complete** (`0.3.0-phase3`; report: `docs/PHASE3_REPORT.md`) |
+| 4 | Quant Research & Strategy Intelligence Engine (`python/yq/research/`): features, footprint/absorption, regime, 10 strategies + MTF, Council v4, research backtest, purged validation/DSR/PBO, sklearn ML, portfolio/challenge sim, locked readiness, Quant Research UI | **Complete** (`0.4.0-phase4`; report: `docs/PHASE4_REPORT.md`) |
 | 3 (roadmap) | Desktop application shell (Tauri packaging) | Partially started (local web app + pywebview/Edge window; Tauri deferred) |
 | 4-19 | Multi-venue adapters, research/ML, calibrated agents, live execution, validation gates | Not started |
 

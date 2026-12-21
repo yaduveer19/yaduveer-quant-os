@@ -120,3 +120,10 @@ threshold opens an investigation and blocks size increases.
 - L2 history where official archives or recorded capture exist; otherwise state the
   limitation clearly and cap realism claims.
 - Store dataset versions with checksums and metadata (symbols, period, source, gaps).
+
+## Phase 4 research backtesting upgrade
+See `python/yq/research/backtest.py`, `python/yq/research/validation.py`,
+`docs/RESEARCH_BACKTESTING_SPEC.md`, and `docs/STATISTICAL_VALIDATION_SPEC.md`:
+- Adds spread, square-root impact, funding payments, partial fill fraction, latency penalty,
+  time-based exit, liquidation check, stop-gap slippage multiplier, gross vs net separation,
+  bootstrap CIs, purged/embargoed walk-forward, look-ahead/overlap checks, DSR, and simplified CSCV PBO.

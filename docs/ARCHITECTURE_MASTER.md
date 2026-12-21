@@ -231,3 +231,12 @@ Research path (separate, read-only): MarketDataStore -> DuckDB/Parquet -> Replay
 - Rust crates remain the reference math/risk workspace and are not wired into the
   streaming path yet. Moving the hot path to Rust, Tauri packaging and multi-venue
   adapters are later phases.
+
+## Phase 4 — Quant Research & Strategy Intelligence Engine (`python/yq/research/`)
+- Added modular research layers (schema `0.4.0`, calc `quant_research_v4.0`): `contracts`,
+  `features`, `orderflow`, `regime`, `strategies`, `council`, `backtest`, `validation`, `ml`,
+  `portfolio`, and locked `execution_readiness`. See `docs/QUANT_RESEARCH_ARCHITECTURE.md` and
+  `docs/PHASE4_REPORT.md`.
+- FastAPI exposes `/api/research/{catalog,overview,portfolio,readiness,challenge-sim}`; desktop
+  app adds the **Quant Research** screen.
+- Nothing in `yq.research` places orders; `LIVE_AUTHORIZED` is unreachable in Phase 4.

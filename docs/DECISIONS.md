@@ -268,3 +268,43 @@ symbol mismatch, non-`VALID` books, and empty depth with `STREAM_INVALID` + `STR
 council `DATA_QUALITY_GATE` / `NO_TRADE`. No REST fallback substitution is permitted when a stream
 is attached and untrusted.
 
+## D-035 Phase 4 modular Quant Research package (`python/yq/research/`)
+
+Date: 2026-12-22. Status: Accepted. Separate research engine from live/paper execution across
+explicit layers (`contracts`, `features`, `orderflow`, `regime`, `strategies`, `council`,
+`backtest`, `validation`, `ml`, `portfolio`, `execution_readiness`). Schema `0.4.0`, calc
+`quant_research_v4.0`. Uses only installed lightweight libraries (`numpy`, `pandas`, `scipy`,
+`scikit-learn`, `duckdb`, `pyarrow`); no `polars`/`statsmodels`/`xgboost`/`lightgbm`/`torch` added.
+
+## D-036 Footprint & absorption honesty rules
+
+Date: 2026-12-22. Status: Accepted. Footprint reconstructs from 100 ms `aggTrade` groups (not
+individual fills). Absorption is strictly probabilistic; `iceberg_quantity_estimated` is always
+`None` because hidden orders are unobservable in aggregated L2.
+
+## D-037 Anti-leakage, purged validation & baseline-first ML
+
+Date: 2026-12-22. Status: Accepted. Time-series splits are chronological with purge + embargo.
+`detect_lookahead_leakage` and `detect_label_overlap` verify causality. ML compares shallow
+candidates against `logistic_baseline`, calibrates via Platt scaling on validation, monitors PSI/KS
+drift, stores JSON-only SHA-256 model cards (no untrusted pickle), and retains complex models only
+with dual OOS Brier + ROC-AUC improvement.
+
+## D-038 Strategy Council v4 without majority voting
+
+Date: 2026-12-22. Status: Accepted. Council weights active strategies by regime suitability, OOS
+expectancy, Brier calibration, and pairwise correlation/redundancy penalty, with MTF disagreement
+penalties and explicit `LONG_CANDIDATE`/`SHORT_CANDIDATE`/`NO_TRADE`/`INSUFFICIENT_DATA` verdicts.
+
+## D-039 Capital Challenge is a theoretical simulator, never a target-chasing rule
+
+Date: 2026-12-22. Status: Accepted. `simulate_challenge` models fees/slippage/funding/leverage
+cost drag and drawdown halts honestly (`THEORETICAL SIMULATION`). Position sizing and leverage are
+never escalated to chase the 90,000× target.
+
+## D-040 `LIVE_AUTHORIZED` remains hard-blocked in Phase 4
+
+Date: 2026-12-22. Status: Accepted. Six operational modes are defined; `LIVE_AUTHORIZED` raises
+`PermissionError` in `assert_mode_allowed` and triggers `LIVE_AUTHORIZED_FORBIDDEN` in `risk.py`.
+Readiness assessment reports `7` open blockers; no live execution code is activated.
+

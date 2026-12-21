@@ -45,20 +45,30 @@ def evaluate_risk(
         "binding_constraint": None, "estimated_stop_loss_usd": None,
     }
     # 1. hard locks and halts
+    if app.get("mode") == "LIVE_AUTHORIZED":
+        _reject(verdict, "LIVE_AUTHORIZED_FORBIDDEN")
     if app.get("live_locked", True) is not True or app.get("mode") != "PAPER":
         _reject(verdict, "LIVE_LOCKED_PHASE1")
+    if account.get("manual_trading_lock") or r.get("manual_trading_lock"):
+        _reject(verdict, "MANUAL_TRADING_LOCK")
     if account.get("kill_switch"):
         _reject(verdict, "KILL_SWITCH_ACTIVE")
+    if account.get("exchange_available") is False or (dq and dq.get("exchange_available") is False):
+        _reject(verdict, "EXCHANGE_UNAVAILABLE")
     if account.get("drawdown_pct", 0.0) >= float(r.get("max_drawdown_pct", 10.0)):
         _reject(verdict, "MAX_DRAWDOWN_HALT")
+    if account.get("drawdown_pct", 0.0) < 0:
+        _reject(verdict, "INVALID_DRAWDOWN")
     if account.get("daily_pnl_pct", 0.0) <= -float(r.get("max_daily_loss_pct", 2.0)):
         _reject(verdict, "DAILY_LOSS_HALT")
     if account.get("cooldown_until_ms", 0) > now:
         _reject(verdict, "LOSS_STREAK_COOLDOWN")
 
-    # 2. data quality
+    # 2. data quality & microstructure safety gates
     if not dq or dq.get("status") != "OK":
         _reject(verdict, "DATA_QUALITY_BLOCK")
+    if dq and dq.get("book_valid") is False:
+        _reject(verdict, "ORDER_BOOK_INVALID")
     age = dq.get("age_ms") if dq else None
     if age is None:
         _reject(verdict, "BOOK_FRESHNESS_UNKNOWN")
@@ -69,6 +79,12 @@ def evaluate_risk(
         _reject(verdict, "SPREAD_UNKNOWN")
     elif spread_bps > float(r.get("max_spread_bps", 8.0)):
         _reject(verdict, "SPREAD_TOO_WIDE")
+    est_slip = dq.get("estimated_slippage_bps") if dq else None
+    if est_slip is not None and est_slip > float(r.get("max_slippage_bps", 15.0)):
+        _reject(verdict, "SLIPPAGE_TOO_HIGH")
+    fr_bps = dq.get("funding_rate_bps") if dq else None
+    if fr_bps is not None and abs(float(fr_bps)) > float(r.get("max_funding_rate_bps", 15.0)):
+        _reject(verdict, "FUNDING_RATE_EXTREME")
 
     # 3. decision must be a tradeable council output
     if decision.get("side") not in ("BUY", "SELL"):
@@ -120,6 +136,12 @@ def evaluate_risk(
         _reject(verdict, "MAX_OPEN_POSITIONS")
     if decision.get("symbol") and decision["symbol"] in (account.get("open_symbols") or []):
         _reject(verdict, "POSITION_ALREADY_OPEN")
+    acct_lev = account.get("gross_leverage")
+    if acct_lev is not None and float(acct_lev) >= float(r.get("max_account_leverage", r.get("max_leverage", 3.0))):
+        _reject(verdict, "MAX_ACCOUNT_LEVERAGE")
+    corr_exp = account.get("correlated_exposure_pct")
+    if corr_exp is not None and float(corr_exp) >= float(r.get("max_correlated_exposure_pct", 100.0)):
+        _reject(verdict, "MAX_CORRELATED_EXPOSURE")
 
     # 6. position sizing (QF-069)
     risk_pct = float(r.get("risk_per_trade_pct", 0.5))

@@ -538,6 +538,112 @@ class QuantOS:
     def challenge_payload(self) -> dict:
         return json_safe(ch.full_payload(self.cfg, self.broker.account_snapshot()))
 
+    def research_catalog(self) -> dict:
+        from .research import RESEARCH_CALC_VERSION, RESEARCH_SCHEMA_VERSION
+        from .research.contracts import FEATURE_CATALOG
+        from .research.strategies import MTF_TIMEFRAMES, STRATEGY_SPECS
+        return json_safe({
+            "ok": True,
+            "schema_version": RESEARCH_SCHEMA_VERSION,
+            "calc_version": RESEARCH_CALC_VERSION,
+            "feature_catalog": FEATURE_CATALOG,
+            "strategies": [
+                {"strategy_id": s.strategy_id, "name": s.name, "version": s.version,
+                 "required_data": s.required_data, "eligible_regimes": s.eligible_regimes,
+                 "stop_loss_logic": s.stop_loss_logic, "take_profit_logic": s.take_profit_logic,
+                 "time_exit_bars": s.time_exit_bars}
+                for s in STRATEGY_SPECS.values()
+            ],
+            "mtf_timeframes": list(MTF_TIMEFRAMES),
+            "note": "Catalog only; strategies are research candidates, never guaranteed profitable.",
+        })
+
+    def research_readiness(self) -> dict:
+        from .research.execution_readiness import readiness_assessment
+        st = self.stream_status() if self.market_runtime is not None else None
+        return json_safe(readiness_assessment(st))
+
+    def research_portfolio(self) -> dict:
+        from .research.portfolio import analyze_portfolio
+        acct = self.broker.account_snapshot()
+        return json_safe(analyze_portfolio(self.broker.positions_list(), float(acct.get("equity") or 0.0)))
+
+    def research_challenge_sim(self, params: dict | None = None) -> dict:
+        from .research.portfolio import simulate_challenge
+        p = dict(params or {})
+        allowed = ("start_capital_usd", "target_capital_usd", "trades", "win_rate", "reward_risk",
+                   "risk_per_trade_pct", "fees_bps_rt", "slippage_bps_rt", "funding_bps_per_trade",
+                   "leverage", "max_drawdown_limit_pct", "runs", "seed")
+        kwargs = {k: p[k] for k in allowed if k in p and p[k] is not None}
+        if "runs" in kwargs:
+            kwargs["runs"] = max(100, min(10000, int(kwargs["runs"])))
+        if "trades" in kwargs:
+            kwargs["trades"] = max(1, min(1000, int(kwargs["trades"])))
+        return json_safe(simulate_challenge(**kwargs))
+
+    def research_overview(self, symbol: str = "BTCUSDT", interval: str = "15m", bars: int = 240) -> dict:
+        """Compute a live/historical read-only research snapshot (features, regime, MTF, strategies, council)."""
+        from .research.contracts import ExecutionMode
+        from .research.council import evaluate_strategy_council
+        from .research.features import compute_feature_vector
+        from .research.orderflow import detect_absorption_and_liquidity
+        from .research.regime import bayesian_regime_filter, classify_regime
+        from .research.strategies import evaluate_all_strategies, multi_timeframe_analysis
+        sym = symbol.upper()
+        try:
+            klines = self.client.binance_klines(sym, interval, limit=min(max(bars, 80), 600))
+            candles = closed_candles(klines, now_ms())
+        except Exception as exc:
+            return {"ok": False, "error": f"Failed to fetch public candles: {type(exc).__name__}: {exc}",
+                    "data_mode": ExecutionMode.HISTORICAL.value}
+        if len(candles) < 35:
+            return {"ok": False, "error": "Insufficient closed candles", "bars": len(candles),
+                    "data_mode": ExecutionMode.HISTORICAL.value}
+        # Optional healthy live stream overlay for L2 book / trade flow only
+        bids = asks = None
+        dq_status = "OK"
+        age_ms = None
+        data_mode = ExecutionMode.HISTORICAL.value
+        source = "binance_rest_klines"
+        if self.market_runtime is not None:
+            ss = self.market_runtime.symbol_snapshot(sym)
+            if ss.get("feed_status") == "HEALTHY" and (ss.get("book") or {}).get("valid"):
+                bids = ss["book"].get("bids")
+                asks = ss["book"].get("asks")
+                age_ms = ss.get("feed_age_ms")
+                data_mode = ExecutionMode.PAPER.value
+                source = "binance_klines+live_public_l2"
+        fv = compute_feature_vector(candles, symbol=sym, data_mode=data_mode, source=source, bids=bids, asks=asks)
+        feats = fv.get("features") or {}
+        reg = classify_regime(candles, book_features=feats.get("order_book"), symbol=sym, data_mode=data_mode)
+        rets = [math.log(float(candles[i]["close"]) / float(candles[i - 1]["close"]))
+                for i in range(1, len(candles)) if float(candles[i - 1]["close"]) > 0 and float(candles[i]["close"]) > 0]
+        bayes_reg = bayesian_regime_filter(rets[-120:])
+        mtf = multi_timeframe_analysis(candles, timeframes=("15m", "1h", "4h") if interval in ("1m", "3m", "5m", "15m") else (interval,),
+                                     symbol=sym, data_mode=data_mode)
+        strats = evaluate_all_strategies({"candles": candles, "features": feats, "regime": reg, "source": source},
+                                         symbol=sym, data_mode=data_mode)
+        council = evaluate_strategy_council(strats, regime=reg.get("regime", "RANGE"), data_quality=dq_status,
+                                            data_age_ms=age_ms, mtf_disagreements=mtf.get("disagreements"),
+                                            symbol=sym, data_mode=data_mode, as_of_ts_ms=fv.get("as_of_ts_ms"))
+        absorption = detect_absorption_and_liquidity([], symbol=sym, data_mode=data_mode)
+        return json_safe({
+            "ok": True,
+            "symbol": sym,
+            "interval": interval,
+            "bars": len(candles),
+            "data_mode": data_mode,
+            "mode_label": f"{data_mode} - NOT LIVE EXECUTION",
+            "features": fv,
+            "regime": reg,
+            "regime_bayesian_candidate": bayes_reg,
+            "mtf": mtf,
+            "strategies": [s.to_dict() for s in strats],
+            "council": council,
+            "absorption": absorption,
+            "readiness": self.research_readiness(),
+        })
+
     def llm_review(self, symbol: str | None = None) -> dict:
         """Offline narrative review. Uses YQ_LLM_CMD if set; never runs in the hot path."""
         with self._state_lock:

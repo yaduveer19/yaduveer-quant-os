@@ -5,4 +5,4 @@ Phase 2: WebSocket market data, L2 order book, microstructure, trade flow,
 Parquet/DuckDB storage, deterministic replay, data quality monitoring.
 """
 
-__version__ = "0.3.0-phase3"
+__version__ = "0.4.0-phase4"

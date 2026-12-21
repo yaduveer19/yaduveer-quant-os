@@ -192,3 +192,10 @@ Per agent: runs, latency p50/p99, abstain rate, error count, last output, confid
 history. Per decision: full trail (feature snapshot hash, proposals, council weights,
 risk verdict, order IDs, fills, fees, PnL). UI: Agent Swarm Monitor and Strategy Monitor
 show live status without blocking the core.
+
+## Phase 4 research Strategy Council upgrade
+See `python/yq/research/council.py` and `docs/STRATEGY_COUNCIL_SPEC.md`. Replaces fixed-weight
+voting in research evaluation with evidence quality, regime suitability, OOS performance,
+Brier calibration, pairwise correlation/redundancy penalties, expected net return vs MAE,
+MTF disagreement penalties, and explicit `LONG_CANDIDATE` / `SHORT_CANDIDATE` / `NO_TRADE` /
+`INSUFFICIENT_DATA` verdicts. Existing `yq.agents.council_decision` remains compatible.

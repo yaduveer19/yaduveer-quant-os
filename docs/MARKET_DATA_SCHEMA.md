@@ -289,3 +289,12 @@ data/market/
   new meaning.
 - A schema registry file (Phase 1) lists every event type, required fields and example JSON.
 - Tests in Phase 3: snapshot tests for each adapter parser with recorded raw messages.
+
+## 9. Phase 4 research provenance & mode separation
+- Research schema `0.4.0` (`python/yq/research/contracts.py`) preserves `venue`, `symbol`,
+  `market_type`, `source`, `event_ts_ms`, `receive_ts_ms`, `feature_ts_ms`, `data_quality`,
+  `data_mode` (`HISTORICAL`, `REPLAY`, `PAPER`, `TESTNET`, `LIVE_LOCKED`; `LIVE_AUTHORIZED`
+  blocked), `schema_version`, and `calc_version`.
+- `check_mode_mixing()` prevents silently combining historical/replay/paper/live batches.
+- Phase 3 additive Parquet columns (`receive_mono_ns`, `processing_start_mono_ns`,
+  `processing_done_mono_ns`, `storage_write_ts_ms`) remain nullable and compatible with `0.2.0` readers.

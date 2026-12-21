@@ -1,0 +1,469 @@
+{
+  "label": "SYNTHETIC DETERMINISTIC BENCHMARK - NOT REAL MARKET DATA - NOT PROFITABILITY EVIDENCE",
+  "schema_version": "0.4.0",
+  "calc_version": "quant_research_v4.0",
+  "bars": 360,
+  "elapsed_ms": 4787.42,
+  "rss_mb": 183.04,
+  "lookahead_check": {
+    "ok": true,
+    "leakage_detected": false,
+    "leaked_indices": [],
+    "probes_checked": 3
+  },
+  "regime_rule": {
+    "regime": "TREND_UP",
+    "confidence": 0.7109,
+    "transition": "STAY_TREND_UP:POSITIVE_SLOPE_AND_RETURN"
+  },
+  "regime_bayesian_candidate": {
+    "ok": true,
+    "model": "bayesian_markov_3state_candidate",
+    "regime": "TREND_UP",
+    "probabilities": {
+      "TREND_DOWN": 0.141,
+      "RANGE": 0.1081,
+      "TREND_UP": 0.7508
+    },
+    "confidence": 0.7508,
+    "samples": 359,
+    "note": "Research candidate only; do not replace rule baseline without out-of-sample lift."
+  },
+  "mtf_alignment": {
+    "alignment": "ALIGNED_BULL",
+    "disagreements": []
+  },
+  "council_snapshot": {
+    "verdict": "LONG_CANDIDATE",
+    "score": 0.6162,
+    "confidence": 0.5733,
+    "reasons": [
+      "COUNCIL_LONG_CANDIDATE"
+    ]
+  },
+  "strategies_summary": [
+    {
+      "id": "stat_momentum",
+      "signal": "LONG",
+      "reason": [
+        "MOM_Z_ALIGNED_LONG"
+      ]
+    },
+    {
+      "id": "mean_reversion",
+      "signal": "ABSTAIN",
+      "reason": "REGIME_INELIGIBLE_TREND_UP"
+    },
+    {
+      "id": "vol_breakout",
+      "signal": "ABSTAIN",
+      "reason": "INSIDE_DONCHIAN_CHANNEL"
+    },
+    {
+      "id": "orderflow_imbalance",
+      "signal": "INSUFFICIENT_DATA",
+      "reason": "BOOK_UNAVAILABLE_OR_INVALID"
+    },
+    {
+      "id": "liquidity_pressure",
+      "signal": "INSUFFICIENT_DATA",
+      "reason": "BOOK_UNAVAILABLE_OR_INVALID"
+    },
+    {
+      "id": "vwap_reversion",
+      "signal": "ABSTAIN",
+      "reason": "REGIME_INELIGIBLE_TREND_UP"
+    },
+    {
+      "id": "volume_profile",
+      "signal": "ABSTAIN",
+      "reason": "INSIDE_VALUE_AREA_OR_NO_REJECTION"
+    },
+    {
+      "id": "delta_cvd_divergence",
+      "signal": "INSUFFICIENT_DATA",
+      "reason": "TRADE_FLOW_UNAVAILABLE"
+    },
+    {
+      "id": "regime_conditional",
+      "signal": "LONG",
+      "reason": [
+        "REGIME_TREND_UP_FOLLOW"
+      ]
+    },
+    {
+      "id": "cross_sectional_rs",
+      "signal": "INSUFFICIENT_DATA",
+      "reason": "INSUFFICIENT_PEER_UNIVERSE"
+    }
+  ],
+  "backtest_metrics_synthetic": {
+    "stat_momentum": {
+      "trades": 16,
+      "wins": 7,
+      "losses": 9,
+      "statistically_inconclusive": true,
+      "min_conclusive_trades": 30,
+      "starting_equity": 1000.0,
+      "final_equity": 998.4656,
+      "gross_return_pct": 1.3655,
+      "total_net_return_pct": -0.1534,
+      "annualized_return_pct": null,
+      "win_rate": 0.4375,
+      "profit_factor_gross": 1.3752,
+      "profit_factor_net": 0.9661,
+      "expectancy_gross_usd": 0.853435,
+      "expectancy_net_usd": -0.095899,
+      "avg_win_usd": 6.239596,
+      "avg_loss_usd": -5.023506,
+      "max_drawdown_pct": 2.3987,
+      "recovery_factor": -0.064,
+      "sharpe": -0.644,
+      "sortino": -0.861,
+      "calmar": null,
+      "exposure_pct": 29.0,
+      "turnover_multiple": 20.564,
+      "total_fees_usd": 10.281991,
+      "total_funding_usd": 0.016295,
+      "total_slippage_usd": 4.891054,
+      "tail_var_p05_usd": -5.046486,
+      "tail_cvar_p05_usd": -5.046486,
+      "max_consecutive_losses": 3,
+      "risk_of_ruin_10u": null,
+      "pnl_bootstrap_ci": {
+        "ok": true,
+        "stat": "mean",
+        "n": 16,
+        "point": -0.095899,
+        "ci_low": -2.806847,
+        "ci_high": 2.740623,
+        "alpha": 0.05,
+        "n_boot": 1000,
+        "seed": 42
+      },
+      "monte_carlo_seq": {
+        "ok": true,
+        "runs": 1000,
+        "trades": 16,
+        "seed": 42,
+        "p_ruin": 0.0,
+        "final_multiple_p05": 0.9622,
+        "final_multiple_median": 0.9986,
+        "final_multiple_p95": 1.0366,
+        "max_dd_median_pct": 2.15,
+        "max_dd_p95_pct": 4.61,
+        "note": "Resampling past trades does not predict future sequences."
+      }
+    },
+    "mean_reversion": {
+      "trades": 10,
+      "wins": 2,
+      "losses": 8,
+      "statistically_inconclusive": true,
+      "min_conclusive_trades": 30,
+      "starting_equity": 1000.0,
+      "final_equity": 970.9663,
+      "gross_return_pct": -1.9498,
+      "total_net_return_pct": -2.9034,
+      "annualized_return_pct": null,
+      "win_rate": 0.2,
+      "profit_factor_gross": 0.3882,
+      "profit_factor_net": 0.2744,
+      "expectancy_gross_usd": -1.949848,
+      "expectancy_net_usd": -2.903366,
+      "avg_win_usd": 5.490704,
+      "avg_loss_usd": -5.001884,
+      "max_drawdown_pct": 3.322,
+      "recovery_factor": -0.874,
+      "sharpe": -23.572,
+      "sortino": -27.402,
+      "calmar": null,
+      "exposure_pct": 7.0,
+      "turnover_multiple": 12.318,
+      "total_fees_usd": 6.158915,
+      "total_funding_usd": -0.0005,
+      "total_slippage_usd": 3.376769,
+      "tail_var_p05_usd": -5.076844,
+      "tail_cvar_p05_usd": -5.076844,
+      "max_consecutive_losses": 6,
+      "risk_of_ruin_10u": null,
+      "pnl_bootstrap_ci": {
+        "ok": true,
+        "stat": "mean",
+        "n": 10,
+        "point": -2.903366,
+        "ci_low": -5.015339,
+        "ci_high": 0.235508,
+        "alpha": 0.05,
+        "n_boot": 1000,
+        "seed": 42
+      },
+      "monte_carlo_seq": {
+        "ok": true,
+        "runs": 1000,
+        "trades": 10,
+        "seed": 42,
+        "p_ruin": 0.0,
+        "final_multiple_p05": 0.9505,
+        "final_multiple_median": 0.971,
+        "final_multiple_p95": 0.9919,
+        "max_dd_median_pct": 3.44,
+        "max_dd_p95_pct": 4.95,
+        "note": "Resampling past trades does not predict future sequences."
+      }
+    },
+    "vol_breakout": {
+      "trades": 9,
+      "wins": 5,
+      "losses": 4,
+      "statistically_inconclusive": true,
+      "min_conclusive_trades": 30,
+      "starting_equity": 1000.0,
+      "final_equity": 1023.2576,
+      "gross_return_pct": 2.9862,
+      "total_net_return_pct": 2.3258,
+      "annualized_return_pct": null,
+      "win_rate": 0.5556,
+      "profit_factor_gross": 3.2993,
+      "profit_factor_net": 2.4873,
+      "expectancy_gross_usd": 3.31801,
+      "expectancy_net_usd": 2.584177,
+      "avg_win_usd": 7.779081,
+      "avg_loss_usd": -3.909452,
+      "max_drawdown_pct": 1.2158,
+      "recovery_factor": 1.9129,
+      "sharpe": 15.925,
+      "sortino": 25.997,
+      "calmar": null,
+      "exposure_pct": 20.0,
+      "turnover_multiple": 9.349,
+      "total_fees_usd": 4.674252,
+      "total_funding_usd": -0.022537,
+      "total_slippage_usd": 1.952774,
+      "tail_var_p05_usd": -5.193716,
+      "tail_cvar_p05_usd": -5.193716,
+      "max_consecutive_losses": 2,
+      "risk_of_ruin_10u": 0.107374,
+      "pnl_bootstrap_ci": {
+        "ok": true,
+        "stat": "mean",
+        "n": 9,
+        "point": 2.584177,
+        "ci_low": -1.665177,
+        "ci_high": 6.299269,
+        "alpha": 0.05,
+        "n_boot": 1000,
+        "seed": 42
+      },
+      "monte_carlo_seq": {
+        "ok": true,
+        "runs": 1000,
+        "trades": 9,
+        "seed": 42,
+        "p_ruin": 0.0,
+        "final_multiple_p05": 0.9923,
+        "final_multiple_median": 1.0232,
+        "final_multiple_p95": 1.0507,
+        "max_dd_median_pct": 1.01,
+        "max_dd_p95_pct": 2.01,
+        "note": "Resampling past trades does not predict future sequences."
+      }
+    }
+  },
+  "ml_comparison_synthetic": {
+    "ok": true,
+    "pipeline_version": "ml_research_v1",
+    "dataset_hash": "b6035ba5a4a8773e",
+    "split_sizes": {
+      "train": 195,
+      "val": 55,
+      "test": 55,
+      "purge_embargo": 5
+    },
+    "label_overlap_check": {
+      "ok": true,
+      "overlap_detected": false,
+      "overlapping_count": 0,
+      "overlapping_train_samples": []
+    },
+    "models": {
+      "logistic_baseline": {
+        "brier_oos": 0.31793,
+        "roc_auc_oos": 0.6583,
+        "log_loss_oos": 0.84812,
+        "ece_oos": 0.35615,
+        "calibrated_on_val": true,
+        "is_baseline": true,
+        "beats_baseline": false
+      },
+      "gaussian_nb": {
+        "brier_oos": 0.33567,
+        "roc_auc_oos": 0.7,
+        "log_loss_oos": 0.87145,
+        "ece_oos": 0.38068,
+        "calibrated_on_val": true,
+        "is_baseline": false,
+        "beats_baseline": false
+      },
+      "random_forest": {
+        "brier_oos": 0.25549,
+        "roc_auc_oos": 0.6433,
+        "log_loss_oos": 0.70243,
+        "ece_oos": 0.29026,
+        "calibrated_on_val": true,
+        "is_baseline": false,
+        "beats_baseline": false
+      },
+      "hist_gradient_boosting": {
+        "brier_oos": 0.28146,
+        "roc_auc_oos": 0.5983,
+        "log_loss_oos": 0.76086,
+        "ece_oos": 0.33758,
+        "calibrated_on_val": true,
+        "is_baseline": false,
+        "beats_baseline": false
+      }
+    },
+    "selected_model": "logistic_baseline",
+    "unsupervised": {
+      "kmeans_clusters": 3,
+      "isolation_forest_test_anomaly_rate": 0.0364
+    },
+    "drift_psi_train_vs_test": {
+      "ret_1": 0.4326,
+      "ret_3": 0.5537,
+      "ret_5": 0.2919
+    },
+    "execution_authority": "NONE (research only; cannot control orders)",
+    "note": "Complex models retained only if they beat logistic_baseline on OOS Brier & ROC-AUC."
+  },
+  "pbo_sanity_synthetic": {
+    "ok": true,
+    "pbo": 0.6667,
+    "combinations": 6,
+    "trials": 3,
+    "obs_per_trial": 120,
+    "note": "Simplified CSCV PBO; values near/above 0.5 indicate high overfitting risk."
+  },
+  "portfolio_example": {
+    "ok": true,
+    "version": "portfolio_v4.0",
+    "equity_usd": 1000.0,
+    "gross_exposure_usd": 250.0,
+    "net_exposure_usd": 250.0,
+    "gross_leverage": 0.25,
+    "net_leverage": 0.25,
+    "concentration_hhi": 1.0,
+    "open_positions": 1,
+    "concurrent_risk_usd": 5.0,
+    "concurrent_risk_pct": 0.5,
+    "estimated_daily_funding_usd": 0.075,
+    "portfolio_bar_vol": null,
+    "correlations": {},
+    "stress_scenarios": [
+      {
+        "shock_pct": -2.0,
+        "pnl_usd": -5.0,
+        "equity_after": 995.0,
+        "drawdown_pct": 0.5
+      },
+      {
+        "shock_pct": -5.0,
+        "pnl_usd": -12.5,
+        "equity_after": 987.5,
+        "drawdown_pct": 1.25
+      },
+      {
+        "shock_pct": -10.0,
+        "pnl_usd": -25.0,
+        "equity_after": 975.0,
+        "drawdown_pct": 2.5
+      }
+    ]
+  },
+  "challenge_simulations": {
+    "conservative_55wr_rr1_5": {
+      "ok": true,
+      "label": "THEORETICAL SIMULATION - NOT A PROMISE OR FORECAST",
+      "inputs": {
+        "start_capital_usd": 11.111111,
+        "target_capital_usd": 1000000.0,
+        "trades": 100,
+        "win_rate": 0.55,
+        "reward_risk": 1.5,
+        "risk_per_trade_pct": 1.0,
+        "leverage": 3.0,
+        "cost_bps_rt": 15.0,
+        "max_drawdown_limit_pct": 50.0,
+        "runs": 2000,
+        "seed": 42
+      },
+      "math": {
+        "multiple_required": 90000.0,
+        "required_net_growth_per_trade_pct": 12.0837,
+        "net_win_equity_pct": 1.05,
+        "net_loss_equity_pct": 1.45,
+        "cost_drag_per_trade_pct_equity": 0.45,
+        "expected_log_growth_pct": -0.0828,
+        "p_10_consecutive_losses_once": 0.000341
+      },
+      "outcomes": {
+        "p_reach_target": 0.0,
+        "p_ruin_or_dd_halt": 0.0,
+        "p05_final_usd": 8.3708,
+        "median_final_usd": 10.2283,
+        "p95_final_usd": 12.498,
+        "max_final_usd": 15.2714,
+        "median_max_dd_pct": 16.05,
+        "p95_max_dd_pct": 28.51,
+        "median_longest_loss_streak": 5,
+        "p95_longest_loss_streak": 8
+      },
+      "honesty": "Mathematical simulation only. Extremely high compounded targets (e.g. 90,000x in 100 trades) are extraordinarily unlikely with controlled risk. Never escalate leverage or size to chase a target."
+    },
+    "optimistic_75wr_rr2": {
+      "ok": true,
+      "label": "THEORETICAL SIMULATION - NOT A PROMISE OR FORECAST",
+      "inputs": {
+        "start_capital_usd": 11.111111,
+        "target_capital_usd": 1000000.0,
+        "trades": 100,
+        "win_rate": 0.75,
+        "reward_risk": 2.0,
+        "risk_per_trade_pct": 1.0,
+        "leverage": 3.0,
+        "cost_bps_rt": 15.0,
+        "max_drawdown_limit_pct": 50.0,
+        "runs": 2000,
+        "seed": 42
+      },
+      "math": {
+        "multiple_required": 90000.0,
+        "required_net_growth_per_trade_pct": 12.0837,
+        "net_win_equity_pct": 1.55,
+        "net_loss_equity_pct": 1.45,
+        "cost_drag_per_trade_pct_equity": 0.45,
+        "expected_log_growth_pct": 0.7884,
+        "p_10_consecutive_losses_once": 1e-06
+      },
+      "outcomes": {
+        "p_reach_target": 0.0,
+        "p_ruin_or_dd_halt": 0.0,
+        "p05_final_usd": 19.8155,
+        "median_final_usd": 24.4437,
+        "p95_final_usd": 30.153,
+        "max_final_usd": 39.4949,
+        "median_max_dd_pct": 4.29,
+        "p95_max_dd_pct": 7.04,
+        "median_longest_loss_streak": 3,
+        "p95_longest_loss_streak": 5
+      },
+      "honesty": "Mathematical simulation only. Extremely high compounded targets (e.g. 90,000x in 100 trades) are extraordinarily unlikely with controlled risk. Never escalate leverage or size to chase a target."
+    }
+  },
+  "readiness_summary": {
+    "ready_for_live": false,
+    "live_authorized_reachable": false,
+    "open_blockers": 7
+  }
+}

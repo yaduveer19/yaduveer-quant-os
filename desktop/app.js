@@ -55,6 +55,7 @@ const VIEWS = {
   terminal: ["Market Terminal", "Live public WebSocket stream (L2 + trades), features, agents and the risk verdict"],
   swarm: ["Agent Swarm", "35 agents · deterministic specialists + Signal Council"],
   lab: ["Backtest Lab", "Historical simulation with costs — not live results"],
+  research: ["Quant Research", "Features, regime, MTF, 10 strategies, council evidence & readiness (live locked)"],
   paper: ["Paper Trading", "Simulated account · no exchange keys · no real orders"],
   risk: ["Risk Center", "Deterministic limits, veto log and kill switch"],
   arena: ["Challenge Arena", "INR 1,000 → USD 1,000,000 target: honest math and paper tracker"],
@@ -268,7 +269,7 @@ function populateSymbols() {
   const st = S.state;
   if (!st) return;
   const list = st.watchlist && st.watchlist.length ? st.watchlist : ["BTCUSDT"];
-  ["#term-symbol", "#swarm-symbol", "#lab-symbol"].forEach((sel) => {
+  ["#term-symbol", "#swarm-symbol", "#lab-symbol", "#res-symbol"].forEach((sel) => {
     const el = $(sel);
     if (!el) return;
     const cur = el.value;
@@ -870,6 +871,107 @@ async function runBacktest(ev) {
   }
 }
 
+/* ------------------------------------------------------------------ research */
+async function loadResearch() {
+  const out = $("#res-out");
+  const status = $("#res-status");
+  if (!out) return;
+  const sym = ($("#res-symbol") && $("#res-symbol").value) || "BTCUSDT";
+  const iv = ($("#res-interval") && $("#res-interval").value) || "15m";
+  status.textContent = "Computing research snapshot…";
+  try {
+    const [ov, port] = await Promise.all([
+      api(`/api/research/overview?symbol=${encodeURIComponent(sym)}&interval=${encodeURIComponent(iv)}`),
+      api("/api/research/portfolio").catch(() => null),
+    ]);
+    if (!ov.ok) {
+      out.innerHTML = `<div class="empty">${esc(ov.error || "Research snapshot unavailable.")}</div>`;
+      status.textContent = "Error";
+      return;
+    }
+    const modeEl = $("#res-mode-badge");
+    if (modeEl) modeEl.innerHTML = badge(ov.data_mode, ov.data_mode === "PAPER" ? "amber" : "blue");
+    status.textContent = `${ov.symbol} · ${ov.interval} · ${ov.bars} closed bars · ${ov.mode_label}`;
+    const fv = (ov.features && ov.features.features) || {};
+    const reg = ov.regime || {};
+    const breg = ov.regime_bayesian_candidate || {};
+    const mtf = ov.mtf || {};
+    const co = ov.council || {};
+    const rd = ov.readiness || {};
+    const strats = ov.strategies || [];
+    const stratRows = strats.map((s) => `<tr>
+      <td>${esc(s.strategy_id)}</td>
+      <td>${badge(s.signal, s.signal === "LONG" ? "green" : s.signal === "SHORT" ? "red" : "gray")}</td>
+      <td>${fmt(s.score, 3)}</td>
+      <td>${fmt(s.confidence, 3)}</td>
+      <td>${isNum(s.expected_net_bps) ? fmt(s.expected_net_bps, 2) + " bps" : "—"}</td>
+      <td class="muted">${esc((s.abstain_reason || (s.reasons || []).join(", ") || "—"))}</td>
+    </tr>`).join("");
+    const mtfRows = Object.entries(mtf.timeframes || {}).map(([tf, v]) =>
+      `<tr><td>${esc(tf)}</td><td>${badge(v.direction || "—")}</td><td>${esc(v.bars ?? "—")}</td><td>${isNum(v.ema_spread_bps) ? fmt(v.ema_spread_bps, 2) + " bps" : "—"}</td></tr>`
+    ).join("");
+    const rdRows = (rd.checks || []).map((c) =>
+      `<tr><td>${esc(c.item)}</td><td>${badge(c.status, String(c.status).startsWith("PASS") ? "green" : c.blocking ? "red" : "amber")}</td><td>${c.blocking ? "YES" : "no"}</td></tr>`
+    ).join("");
+    out.innerHTML = `
+      <div class="kpi-grid">
+        <div class="kpi"><div class="k">Regime (rule v1)</div><div class="v">${esc(reg.regime || "—")}</div><div class="s">conf ${fmt(reg.confidence, 2)} · ${esc(reg.transition_reason || "")}</div></div>
+        <div class="kpi"><div class="k">Bayesian Candidate</div><div class="v">${esc(breg.regime || "—")}</div><div class="s">conf ${fmt(breg.confidence, 2)} (research only)</div></div>
+        <div class="kpi"><div class="k">Council Verdict</div><div class="v">${esc(co.verdict || "—")}</div><div class="s">score ${fmt(co.score, 3)} · conf ${fmt(co.confidence, 2)}</div></div>
+        <div class="kpi"><div class="k">Live Readiness</div><div class="v">${rd.ready_for_live ? "READY" : "LOCKED"}</div><div class="s">${esc(rd.open_blockers ?? "?")} blocking items open</div></div>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-h"><h2>Mathematical Features</h2><span class="hint">${esc(ov.features.feature_version || "features_v1")} · L2 only</span></div>
+          <div class="kv">
+            <div><span>Price</span><strong>${fmtPrice(fv.price)}</strong></div>
+            <div><span>Rolling Vol (20)</span><strong>${isNum(fv.rolling_vol_20) ? fmt(fv.rolling_vol_20 * 100, 3) + "%" : "—"}</strong></div>
+            <div><span>EWMA Vol</span><strong>${isNum(fv.ewma_vol) ? fmt(fv.ewma_vol * 100, 3) + "%" : "—"}</strong></div>
+            <div><span>Parkinson Vol (20)</span><strong>${isNum(fv.parkinson_vol_20) ? fmt(fv.parkinson_vol_20 * 100, 3) + "%" : "—"}</strong></div>
+            <div><span>Garman-Klass (20)</span><strong>${isNum(fv.garman_klass_vol_20) ? fmt(fv.garman_klass_vol_20 * 100, 3) + "%" : "—"}</strong></div>
+            <div><span>VWAP Dev</span><strong>${isNum(fv.vwap_dev_bps) ? fmt(fv.vwap_dev_bps, 2) + " bps" : "—"}</strong></div>
+            <div><span>Hurst (est)</span><strong>${isNum(fv.hurst_est) ? fmt(fv.hurst_est, 3) : "—"}</strong></div>
+            <div><span>Variance Ratio (5)</span><strong>${isNum(fv.variance_ratio_5) ? fmt(fv.variance_ratio_5, 3) : "—"}</strong></div>
+            <div><span>Entropy</span><strong>${isNum(fv.entropy_rets) ? fmt(fv.entropy_rets, 3) : "—"}</strong></div>
+            <div><span>Skew / Kurtosis</span><strong>${fmt(fv.skew_rets, 2)} / ${fmt(fv.kurtosis_rets, 2)}</strong></div>
+            <div><span>MAD Robust Vol</span><strong>${isNum(fv.robust_vol_mad) ? fmt(fv.robust_vol_mad * 100, 3) + "%" : "—"}</strong></div>
+            <div><span>Max DD (window)</span><strong>${fv.drawdown && isNum(fv.drawdown.max_dd) ? fmt(fv.drawdown.max_dd * 100, 2) + "%" : "—"}</strong></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-h"><h2>Multi-Timeframe Alignment</h2><span class="hint">${esc(mtf.alignment || "—")} · strict closed bars</span></div>
+          <div class="table-wrap small"><table><thead><tr><th>TF</th><th>Dir</th><th>Closed bars</th><th>EMA spread</th></tr></thead><tbody>${mtfRows}</tbody></table></div>
+          ${(mtf.disagreements || []).length ? `<div class="chips" style="margin-top:8px">${chips(mtf.disagreements, "warn")}</div>` : ""}
+          <div class="card-h" style="margin-top:16px"><h2>Council Evidence</h2></div>
+          <div class="muted">${esc((co.reasons || []).join(", ") || "—")}</div>
+          <div class="muted" style="margin-top:6px">Active: ${esc(co.active_strategies)} · Abstained: ${esc(co.abstained_strategies)} · Insufficient: ${esc(co.insufficient_strategies)} · ${esc(co.calibration_note || "")}</div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-h"><h2>10 Research Strategy Signals</h2><span class="hint">ABSTAIN is normal · not guaranteed profitable</span></div>
+        <div class="table-wrap"><table><thead><tr><th>Strategy</th><th>Signal</th><th>Score</th><th>Conf</th><th>Exp Net</th><th>Reason</th></tr></thead><tbody>${stratRows}</tbody></table></div>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-h"><h2>Portfolio Risk Snapshot</h2><span class="hint">PAPER account</span></div>
+          ${port && port.ok ? `<div class="kv">
+            <div><span>Equity</span><strong>${fmtUsd(port.equity_usd)}</strong></div>
+            <div><span>Gross / Net Lev</span><strong>${fmt(port.gross_leverage, 3)}x / ${fmt(port.net_leverage, 3)}x</strong></div>
+            <div><span>HHI Concentration</span><strong>${fmt(port.concentration_hhi, 3)}</strong></div>
+            <div><span>Concurrent Risk</span><strong>${fmt(port.concurrent_risk_pct, 2)}%</strong></div>
+          </div>` : '<div class="muted">No portfolio snapshot available.</div>'}
+        </div>
+        <div class="card">
+          <div class="card-h"><h2>Live Execution Readiness (Locked)</h2><span class="hint">LIVE_AUTHORIZED unreachable in Phase 4</span></div>
+          <div class="table-wrap small"><table><thead><tr><th>Check</th><th>Status</th><th>Blocking</th></tr></thead><tbody>${rdRows}</tbody></table></div>
+        </div>
+      </div>`;
+  } catch (e) {
+    out.innerHTML = `<div class="empty">Research snapshot failed: ${esc(e.message)}</div>`;
+    status.textContent = "Error";
+  }
+}
+
 /* ------------------------------------------------------------------ arena */
 async function loadChallenge() {
   const out = $("#arena-out");
@@ -1088,6 +1190,7 @@ function setView(view) {
   if (view === "dashboard" || view === "paper" || view === "risk" || view === "data") renderCurrent();
   if (view === "terminal") { loadMarket(false); loadStream(); }
   if (view === "swarm") loadCached();
+  if (view === "research") loadResearch();
   if (view === "arena") loadChallenge();
   $("main").scrollTop = 0;
 }
@@ -1163,6 +1266,11 @@ function bindEvents() {
 
   // lab
   $("#lab-form").addEventListener("submit", runBacktest);
+
+  // research
+  $("#res-run").addEventListener("click", loadResearch);
+  $("#res-symbol").addEventListener("change", loadResearch);
+  $("#res-interval").addEventListener("change", loadResearch);
 
   // paper
   $("#paper-auto").addEventListener("change", async (ev) => {

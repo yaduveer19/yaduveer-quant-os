@@ -153,3 +153,11 @@ Log every: decision, risk verdict + reason codes, limit state, order state trans
 fill, fee, funding payment, config change, mode change, kill switch event, approval.
 Logs are append-only in SQLite (and exportable), include UTC timestamp and schema version.
 Never log secrets or full API keys.
+
+## Phase 4 additions (`python/yq/risk.py`)
+Backward-compatible fail-closed gates added without weakening existing limits:
+- `LIVE_AUTHORIZED_FORBIDDEN` (`LIVE_AUTHORIZED` hard-blocked)
+- `MANUAL_TRADING_LOCK`, `EXCHANGE_UNAVAILABLE`, `ORDER_BOOK_INVALID`, `INVALID_DRAWDOWN`
+- `SLIPPAGE_TOO_HIGH` (`max_slippage_bps`), `FUNDING_RATE_EXTREME` (`max_funding_rate_bps`)
+- `MAX_ACCOUNT_LEVERAGE` (`max_account_leverage`), `MAX_CORRELATED_EXPOSURE` (`max_correlated_exposure_pct`)
+Details: `docs/PORTFOLIO_RISK_SPEC.md`.

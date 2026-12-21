@@ -621,3 +621,12 @@ They do not predict any strategy result.
    probabilities in [0, 1]).
 5. Quality/confidence propagation tested.
 6. Independent numerical cross-check where an established library exists.
+
+## Phase 4 feature engineering extension
+Additional pure, tested formulas live in `python/yq/research/features.py` (`features_v1`,
+catalog IDs `FE-001`..`FE-016`): multi-horizon returns, rolling Parkinson/Garman-Klass,
+volatility clustering, drawdown/recovery, L2 depth-change/impact/queue-pressure proxies,
+trade-flow stats/persistence/divergence, session/rolling/anchored VWAP, extended volume
+profile (HHI + TV shift), autocorrelation, Durbin-Levinson PACF, Shannon entropy, skewness,
+excess kurtosis, quantiles, MAD robust volatility, Lo-MacKinlay variance ratio, Hurst estimate,
+and OU half-life. See `docs/FEATURE_ENGINEERING_CATALOG.md`.

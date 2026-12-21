@@ -84,6 +84,22 @@ class ReviewRequest(BaseModel):
     symbol: str | None = None
 
 
+class ChallengeSimRequest(BaseModel):
+    start_capital_usd: float = Field(default=11.111111, gt=0.1, le=1_000_000)
+    target_capital_usd: float = Field(default=1_000_000.0, gt=1.0, le=100_000_000)
+    trades: int = Field(default=100, ge=1, le=1000)
+    win_rate: float = Field(default=0.55, ge=0.0, le=1.0)
+    reward_risk: float = Field(default=1.5, gt=0.05, le=20.0)
+    risk_per_trade_pct: float = Field(default=1.0, gt=0.05, le=10.0)
+    fees_bps_rt: float = Field(default=10.0, ge=0.0, le=200.0)
+    slippage_bps_rt: float = Field(default=4.0, ge=0.0, le=200.0)
+    funding_bps_per_trade: float = Field(default=1.0, ge=0.0, le=100.0)
+    leverage: float = Field(default=3.0, ge=1.0, le=20.0)
+    max_drawdown_limit_pct: float = Field(default=50.0, gt=1.0, le=99.0)
+    runs: int = Field(default=2000, ge=100, le=10000)
+    seed: int = 42
+
+
 @app.get("/api/health")
 def health():
     return {"ok": True, "name": APP_NAME, "version": APP_VERSION, "mode": "PAPER", "live_locked": True, "time_ms": now_ms()}
@@ -138,6 +154,32 @@ def stream_symbol(symbol: str = Query(default="BTCUSDT")):
 @app.get("/api/storage/status")
 def storage_status():
     return get_os().storage_status()
+
+
+@app.get("/api/research/catalog")
+def research_catalog():
+    return get_os().research_catalog()
+
+
+@app.get("/api/research/overview")
+def research_overview(symbol: str = Query(default="BTCUSDT"), interval: str = Query(default="15m"),
+                      bars: int = Query(default=240, ge=80, le=600)):
+    return get_os().research_overview(_symbol(symbol), _interval(interval), bars)
+
+
+@app.get("/api/research/portfolio")
+def research_portfolio():
+    return get_os().research_portfolio()
+
+
+@app.get("/api/research/readiness")
+def research_readiness():
+    return get_os().research_readiness()
+
+
+@app.post("/api/research/challenge-sim")
+def research_challenge_sim(req: ChallengeSimRequest):
+    return get_os().research_challenge_sim(req.model_dump())
 
 
 @app.get("/api/agents")

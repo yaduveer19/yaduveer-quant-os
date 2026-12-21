@@ -165,3 +165,12 @@ Start Phase 1 with: git init and `.gitignore`; Rust toolchain install; Cargo wor
 skeleton; Python venv with pinned requirements; standards and schema registry. Keep
 plugin changes out of Phase 1 unless the user approves the DSH 0.3.0-rc.4 compatibility
 test for the Craft bridge and the GitHub MCP read-only setup.
+
+## Phase 4 (project brief) — Quant Research & Strategy Intelligence Engine (COMPLETE 2026-12-22)
+Delivered in `python/yq/research/` (app `0.4.0-phase4`, schema `0.4.0`): contracts/provenance,
+mathematical feature engineering, footprint + probabilistic absorption + signal validation,
+deterministic regime engine + Bayesian candidate, 10 strategies + strict closed-bar MTF,
+evidence-based Strategy Council, research-grade backtester, purged/embargoed validation +
+DSR/PBO, sklearn ML pipeline + calibration + drift + JSON registry, portfolio analytics +
+challenge simulator, strengthened Risk Engine, locked execution readiness contracts, APIs,
+Quant Research UI tab, offline tests, and 12 spec docs. See `docs/PHASE4_REPORT.md`.

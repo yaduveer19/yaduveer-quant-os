@@ -21,6 +21,7 @@
       <button class="nav-item" data-view="terminal"><i>▤</i><span>Market Terminal</span></button>
       <button class="nav-item" data-view="swarm"><i>⬡</i><span>Agent Swarm</span></button>
       <button class="nav-item" data-view="lab"><i>⚗</i><span>Backtest Lab</span></button>
+      <button class="nav-item" data-view="research"><i>∑</i><span>Quant Research</span></button>
       <button class="nav-item" data-view="paper"><i>▣</i><span>Paper Trading</span></button>
       <button class="nav-item" data-view="risk"><i>⛨</i><span>Risk Center</span></button>
       <button class="nav-item" data-view="arena"><i>◎</i><span>Challenge Arena</span></button>
@@ -29,7 +30,7 @@
     <div class="side-foot">
       <div class="mode-pill">PAPER MODE</div>
       <div class="live-lock">LIVE TRADING LOCKED</div>
-      <div class="ver" id="side-version">v0.2.0-phase2</div>
+      <div class="ver" id="side-version">v0.4.0-phase4</div>
     </div>
   </aside>
 
@@ -154,6 +155,22 @@
           <span id="lab-status" class="hint"></span>
         </form>
         <div id="lab-out"><div class="empty">Set parameters and run a backtest. It uses public Binance candles, next-bar-open execution, fees and slippage. Backtest uses price-based agents only (no book or funding data in candles).</div></div>
+      </section>
+
+      <!-- ================= RESEARCH ================= -->
+      <section id="view-research" class="view">
+        <div class="toolbar card">
+          <label>Symbol <select id="res-symbol"></select></label>
+          <label>Interval
+            <select id="res-interval">
+              <option>5m</option><option selected>15m</option><option>1h</option><option>4h</option>
+            </select>
+          </label>
+          <button id="res-run" class="btn primary">Run research snapshot</button>
+          <span id="res-mode-badge"></span>
+          <span id="res-status" class="hint">HISTORICAL / PAPER only — live execution locked.</span>
+        </div>
+        <div id="res-out"><div class="empty">Run a research snapshot to inspect features, regime classification, multi-timeframe alignment, 10 strategy signals, council evidence, portfolio risk and live-execution readiness blockers.</div></div>
       </section>
 
       <!-- ================= PAPER ================= -->
