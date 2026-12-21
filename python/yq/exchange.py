@@ -111,6 +111,26 @@ class MarketDataClient:
         with self._lock:
             return sorted(self._status.values(), key=lambda s: s["source"])
 
+    def binance_server_time(self, timeout: float = 4.0) -> int | None:
+        """Official USD-M server time endpoint (GET /fapi/v1/time), never cached.
+
+        Read-only public endpoint used only to estimate local clock offset.
+        """
+        t0 = time.perf_counter()
+        try:
+            r = self._client.get(f"{BINANCE_FAPI}/fapi/v1/time", timeout=timeout)
+            ms = (time.perf_counter() - t0) * 1000.0
+            if r.status_code != 200 or "json" not in r.headers.get("content-type", "").lower():
+                raise RuntimeError(f"HTTP {r.status_code}")
+            data = r.json()
+            server_ms = int(data["serverTime"])
+            self._mark("binance_server_time", True, ms)
+            return server_ms
+        except Exception as exc:
+            ms = (time.perf_counter() - t0) * 1000.0
+            self._mark("binance_server_time", False, ms, str(exc) or type(exc).__name__)
+            return None
+
     # ------------------------------------------------------------- Binance USD-M
     def binance_klines(self, symbol: str, interval: str = "5m", limit: int = 300, ttl: float = 5.0):
         data = self._get("binance_futures_klines", BINANCE_FAPI, "/fapi/v1/klines",

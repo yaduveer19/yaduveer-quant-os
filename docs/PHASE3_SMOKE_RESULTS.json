@@ -1,0 +1,342 @@
+{
+  "label": "PHASE 3 LIVE PUBLIC STREAM SMOKE (read-only, no orders, no keys)",
+  "started_at_ms": 1797889421013,
+  "environment": {
+    "python": "3.14.5",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "cpu_logical": 8,
+    "ram_total_gb": 5.83
+  },
+  "config": {
+    "symbols": [
+      "BTCUSDT",
+      "ETHUSDT",
+      "SOLUSDT",
+      "XRPUSDT",
+      "BNBUSDT",
+      "DOGEUSDT"
+    ],
+    "duration_sec": 30.0,
+    "book_ticker_enabled": true,
+    "mark_price_enabled": true,
+    "latency_min_samples": 100,
+    "clock_sync": {
+      "enabled": true,
+      "samples": 5,
+      "spacing_ms": 80,
+      "interval_sec": 300
+    },
+    "storage": {
+      "batch_size": 500,
+      "flush_interval_ms": 2000,
+      "min_file_bytes": 1000000,
+      "rotation_max_rows": 50000,
+      "rotation_max_age_ms": 600000,
+      "max_buffer_bytes": 67108864,
+      "max_buffer_rows": 250000,
+      "compression": "snappy",
+      "raw_enabled": true
+    }
+  },
+  "duration_sec": 30.7,
+  "live_stream": {
+    "overall_status": "HEALTHY",
+    "data_mode": "LIVE_PUBLIC_STREAM",
+    "label": "LIVE PUBLIC WS",
+    "connector_state": "CONNECTED",
+    "subscription_options": {
+      "book_ticker_enabled": true,
+      "mark_price_enabled": true
+    },
+    "connections": {
+      "public": {
+        "state": "CONNECTED",
+        "stream_count": 12,
+        "messages": 30891,
+        "reconnects": 0,
+        "subscriptions_restored": 0,
+        "errors": 0,
+        "last_error": null
+      },
+      "market": {
+        "state": "CONNECTED",
+        "stream_count": 12,
+        "messages": 700,
+        "reconnects": 0,
+        "subscriptions_restored": 0,
+        "errors": 0,
+        "last_error": null
+      }
+    },
+    "symbols_healthy_at_end": [
+      "BTCUSDT",
+      "ETHUSDT",
+      "SOLUSDT",
+      "XRPUSDT",
+      "BNBUSDT",
+      "DOGEUSDT"
+    ],
+    "ws_messages_received": 31591,
+    "ws_messages_per_sec": 1029.02,
+    "events_processed": 31588,
+    "events_per_sec": 1028.93,
+    "malformed_messages": 0,
+    "duplicate_messages": 0,
+    "dropped_events": 0,
+    "queue_overflow": 0,
+    "sequence_gap_total": 0,
+    "book_resync_total": 0,
+    "max_queue_depth_observed": 1104,
+    "clock": {
+      "ok": true,
+      "offset_ms": -162.339,
+      "uncertainty_ms": 98.293,
+      "samples": 5,
+      "rtt_min_ms": 191.863,
+      "rtt_median_ms": 204.216,
+      "offset_min_ms": -167.062,
+      "offset_max_ms": -56.218,
+      "offset_spread_ms": 4.723,
+      "method": "min_rtt_midpoint_v1",
+      "source": "https://fapi.binance.com/fapi/v1/time",
+      "assumptions": "symmetric network path; exchange timestamp near send time; stable local clock during sampling",
+      "corrected": true,
+      "updated_at_ms": 1797889423825,
+      "attempted_at_ms": 1797889423825,
+      "error": null,
+      "age_ms": 29007,
+      "interval_sec": 300.0,
+      "offset_applied": true,
+      "note": "offset = exchange_clock - local_clock; corrected_delay = observed_age - offset. Estimate only; see uncertainty_ms."
+    },
+    "latency_ms": {
+      "observed_event_age": {
+        "count": 20000,
+        "sufficient": true,
+        "p50_ms": 295.0,
+        "p95_ms": 580.0,
+        "p99_ms": 625.0,
+        "min_ms": 237.0,
+        "max_ms": 888.0,
+        "mean_ms": 332.474
+      },
+      "clock_corrected_one_way_delay": {
+        "count": 20000,
+        "sufficient": true,
+        "p50_ms": 457.339,
+        "p95_ms": 742.339,
+        "p99_ms": 787.339,
+        "min_ms": 399.339,
+        "max_ms": 1050.339,
+        "mean_ms": 494.813
+      },
+      "queue_delay": {
+        "count": 20000,
+        "sufficient": true,
+        "p50_ms": 30.421,
+        "p95_ms": 736.487,
+        "p99_ms": 759.268,
+        "min_ms": 0.044,
+        "max_ms": 796.954,
+        "mean_ms": 139.38
+      },
+      "processing": {
+        "count": 20000,
+        "sufficient": true,
+        "p50_ms": 0.009,
+        "p95_ms": 1.455,
+        "p99_ms": 4.383,
+        "min_ms": 0.005,
+        "max_ms": 40.157,
+        "mean_ms": 0.198
+      },
+      "storage_write": {
+        "count": 21,
+        "sufficient": false,
+        "p50_ms": null,
+        "p95_ms": null,
+        "p99_ms": null,
+        "min_ms": 21.931,
+        "max_ms": 1606.272,
+        "mean_ms": 203.81
+      },
+      "event_to_storage_write": {
+        "count": 20000,
+        "sufficient": true,
+        "p50_ms": 3722.0,
+        "p95_ms": 17460.0,
+        "p99_ms": 22596.0,
+        "min_ms": 7.0,
+        "max_ms": 25204.0,
+        "mean_ms": 4981.897
+      }
+    },
+    "per_symbol": {
+      "BTCUSDT": {
+        "feed_status": "HEALTHY",
+        "book_status": "VALID",
+        "best_bid": 44798.3,
+        "best_ask": 44798.4,
+        "spread_bps": 0.02232225070756954,
+        "obi_20": 0.8174803946369846,
+        "events": 566,
+        "sequence_gaps": 0,
+        "book_resyncs": 0
+      },
+      "ETHUSDT": {
+        "feed_status": "HEALTHY",
+        "book_status": "VALID",
+        "best_bid": 1473.08,
+        "best_ask": 1473.09,
+        "spread_bps": 0.06788474527940279,
+        "obi_20": -0.008795963143660093,
+        "events": 457,
+        "sequence_gaps": 0,
+        "book_resyncs": 0
+      },
+      "SOLUSDT": {
+        "feed_status": "HEALTHY",
+        "book_status": "VALID",
+        "best_bid": 57.4,
+        "best_ask": 57.41,
+        "spread_bps": 1.742008535841479,
+        "obi_20": -0.22376454790198622,
+        "events": 310,
+        "sequence_gaps": 0,
+        "book_resyncs": 0
+      },
+      "XRPUSDT": {
+        "feed_status": "HEALTHY",
+        "book_status": "VALID",
+        "best_bid": 0.7497,
+        "best_ask": 0.7498,
+        "spread_bps": 1.333777925975178,
+        "obi_20": -0.3450345351505365,
+        "events": 299,
+        "sequence_gaps": 0,
+        "book_resyncs": 0
+      },
+      "BNBUSDT": {
+        "feed_status": "HEALTHY",
+        "book_status": "VALID",
+        "best_bid": 439.06,
+        "best_ask": 439.07,
+        "spread_bps": 0.22775671028186953,
+        "obi_20": 0.1509135072341324,
+        "events": 280,
+        "sequence_gaps": 0,
+        "book_resyncs": 0
+      },
+      "DOGEUSDT": {
+        "feed_status": "HEALTHY",
+        "book_status": "VALID",
+        "best_bid": 0.04748,
+        "best_ask": 0.04749,
+        "spread_bps": 2.1059281878479776,
+        "obi_20": -0.09500511278989696,
+        "events": 263,
+        "sequence_gaps": 0,
+        "book_resyncs": 0
+      }
+    }
+  },
+  "storage_live": {
+    "status": "HEALTHY",
+    "events_written": 23045,
+    "raw_written": 30042,
+    "files": 23,
+    "avg_file_bytes": 183384.0,
+    "buffers": {
+      "open_partitions": 31,
+      "events_buffered": 9979,
+      "estimated_bytes": 5763890,
+      "max_buffer_bytes": 67108864,
+      "max_buffer_rows": 250000
+    },
+    "dropped_events": 0,
+    "errors": 0
+  },
+  "storage_after_stop": {
+    "status": "STOPPED",
+    "schema_version": "0.2.0",
+    "events_written": 31597,
+    "raw_written": 31591,
+    "duplicates_ignored": 0,
+    "dropped_events": 0,
+    "errors": 0,
+    "files": 54,
+    "dataset_bytes": 6881982,
+    "dataset_mb": 6.563,
+    "avg_file_bytes": 127444.1,
+    "write_cycles": 22,
+    "buffers": {
+      "open_partitions": 0,
+      "events_buffered": 0,
+      "estimated_bytes": 0,
+      "max_buffer_bytes": 67108864,
+      "max_buffer_rows": 250000
+    },
+    "write_latency_ms": {
+      "count": 22,
+      "sufficient": true,
+      "p50_ms": 94.3,
+      "p95_ms": 764.257,
+      "p99_ms": 1606.272,
+      "min_ms": 21.931,
+      "max_ms": 1606.272,
+      "mean_ms": 229.284
+    },
+    "event_to_write_latency_ms": {
+      "count": 5000,
+      "sufficient": true,
+      "p50_ms": 3337.0,
+      "p95_ms": 9569.0,
+      "p99_ms": 25599.0,
+      "min_ms": 67.0,
+      "max_ms": 29588.0,
+      "mean_ms": 4392.255
+    },
+    "recovery": {
+      "tmp_removed": 0,
+      "corrupt_quarantined": 0,
+      "repaired": false
+    }
+  },
+  "resources": {
+    "process_rss_mb_mean": 131.49,
+    "process_rss_mb_peak": 181.42,
+    "process_cpu_pct_mean": 50.52,
+    "process_cpu_pct_peak": 92.7,
+    "samples": 28
+  },
+  "replay": {
+    "label": "REPLAY - NOT LIVE",
+    "mode": "REPLAY",
+    "source": "replay",
+    "recorded_events": 31597,
+    "events_replayed": 31597,
+    "by_type": {
+      "BBO": 29236,
+      "BOOK_DELTA": 1655,
+      "TRADE": 520,
+      "MARK_PRICE": 180,
+      "BOOK_SNAPSHOT": 6
+    },
+    "digest_run1": "1dac3aa83a5bd431c7fc0d3d869ae4383f79880767b8d98d2887ee4f5f2aabb8",
+    "digest_run2": "1dac3aa83a5bd431c7fc0d3d869ae4383f79880767b8d98d2887ee4f5f2aabb8",
+    "deterministic": true,
+    "wall_duration_ms_run1": 4850.93,
+    "feature_snapshots": 2153,
+    "book_sequence_gaps": 0,
+    "book_resync_requests": 0,
+    "final_book_valid": {
+      "BNBUSDT": true,
+      "BTCUSDT": true,
+      "DOGEUSDT": true,
+      "ETHUSDT": true,
+      "SOLUSDT": true,
+      "XRPUSDT": true
+    }
+  },
+  "finished_at_ms": 1797889465731
+}

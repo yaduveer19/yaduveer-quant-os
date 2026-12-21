@@ -27,6 +27,9 @@ def stream_cfg(**overrides) -> dict:
     s["stale_ms"] = {"depth": 5000, "trades": 10000, "mark_price": 12000, "book_ticker": 5000}
     s["flag_ttl_ms"] = 15000
     s["resync"] = {"min_interval_ms": 0, "delta_buffer_max": 500}
+    # Synthetic tests produce only a few events, so they opt out of the production
+    # minimum-sample gate (default config uses 100) while keeping the same code path.
+    s["latency_min_samples"] = overrides.pop("latency_min_samples", 1)
     s["storage"] = {"enabled": False}
     s["queue_maxsize"] = 2000
     s["reconnect"] = {"base_ms": 10, "max_ms": 40, "jitter": 0.0}

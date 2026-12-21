@@ -233,3 +233,38 @@ runs only with `YQ_RUN_LIVE_SMOKE=1`. `scripts/phase2_live_smoke.py` runs a 30 s
 on official public endpoints with a temp store and records CPU/RAM/message rate/latency/storage/
 replay metrics to `docs/PHASE2_SMOKE_RESULTS.json`. No keys, no orders, no vendor data.
 
+## D-031 Phase 3 storage: buffered per-partition rotation, bounded memory, drain-before-force flush
+
+Date: 2026-12-22. Status: Accepted. `MarketDataStore` accumulates rows in per-partition buffers
+and rotates Parquet files by `min_file_bytes` (1 MB est), `rotation_max_rows` (50,000), or
+`rotation_max_age_ms` (600 s), bounded by `max_buffer_bytes` (64 MB) and `max_buffer_rows`
+(250,000). On `flush()`/`stop()`, `_writer_loop` drains pending queues into buffers before applying
+`force=True` so shutdown does not emit one tiny file per partition per batch. Schema stays `0.2.0`
+with additive nullable monotonic/write timestamp columns. Live 30 s smoke: 1,092 -> 54 files
+(23 live), 15.202 MB -> 6.563 MB.
+
+## D-032 Phase 3 clock offset and separated latency stages
+
+Date: 2026-12-22. Status: Accepted. `python/yq/clock.py` estimates exchange-minus-local clock
+offset using `GET https://fapi.binance.com/fapi/v1/time` (`min_rtt_midpoint_v1`) with explicit
+`uncertainty_ms` and symmetric-path assumptions. DataQuality separates `observed_event_age`,
+`clock_corrected_one_way_delay` (omitted until synced), and monotonic `queue_delay`, `processing`,
+`storage_write`, `event_to_storage_write`. DQ percentiles require `stream.latency_min_samples`
+(default 100).
+
+## D-033 Phase 3 WS recovery & optional subscriptions
+
+Date: 2026-12-22. Status: Accepted. `bookTicker` and `markPrice@1s` can be disabled cleanly via
+`book_ticker_enabled` / `mark_price_enabled`. On `public` route disconnect/reconnect,
+`MarketDataRuntime` immediately marks L2 books `INVALID`, clears buffers/path state, and requests
+a fresh REST snapshot (staying non-`VALID` until a bridge delta syncs it). `market` route
+disconnects do not invalidate L2 books.
+
+## D-034 Phase 3 agent gating defense in depth
+
+Date: 2026-12-22. Status: Accepted. `agents.build_features` never trusts a `HEALTHY` stream label
+alone: it blocks `REPLAY` mode/label/source, non-live sources/modes, missing/mismatched provenance,
+symbol mismatch, non-`VALID` books, and empty depth with `STREAM_INVALID` + `STREAM_<reason>` and
+council `DATA_QUALITY_GATE` / `NO_TRADE`. No REST fallback substitution is permitted when a stream
+is attached and untrusted.
+

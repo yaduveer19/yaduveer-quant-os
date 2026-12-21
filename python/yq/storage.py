@@ -60,6 +60,11 @@ COMMON_FIELDS = [
     pa.field("quality_confidence", pa.float64()),
     pa.field("payload_json", pa.string()),
     pa.field("ingest_seq", pa.int64()),
+    # Phase 3 additive timestamp instrumentation (schema version stays 0.2.0).
+    pa.field("receive_mono_ns", pa.int64()),
+    pa.field("processing_start_mono_ns", pa.int64()),
+    pa.field("processing_done_mono_ns", pa.int64()),
+    pa.field("storage_write_ts_ms", pa.int64()),
 ]
 
 EXTRA_FIELDS: dict[str, list[pa.Field]] = {
@@ -100,6 +105,7 @@ RAW_SCHEMA = pa.schema([
     pa.field("raw_json", pa.string()),
     pa.field("parsed", pa.bool_()),
     pa.field("error", pa.string()),
+    pa.field("storage_write_ts_ms", pa.int64()),
 ])
 
 
@@ -152,11 +158,25 @@ def event_dedupe_key(event: dict) -> str:
     return f"{et}|{venue}|{sym}|{event.get('event_id')}"
 
 
-def _row_for(event: dict, event_type: str) -> dict:
+def _estimate_event_bytes(event_type: str, event: dict) -> int:
+    """Cheap, conservative in-memory size estimate used for buffer bounding/rotation."""
+    p = event.get("payload") or {}
+    if event_type == "BOOK_SNAPSHOT":
+        return 512 + (len(p.get("bids") or []) + len(p.get("asks") or [])) * 18
+    if event_type == "BOOK_DELTA":
+        return 420 + (len(p.get("bids") or []) + len(p.get("asks") or [])) * 18
+    return {"BBO": 400, "TRADE": 540, "MARK_PRICE": 400}.get(event_type, 600)
+
+
+def _row_for(event: dict, event_type: str, storage_write_ts_ms: int | None = None) -> dict:
     payload = event.get("payload") or {}
     dq = event.get("data_quality") or {}
     flags = dq.get("flags") or []
     row: dict[str, Any] = {
+        "receive_mono_ns": _i(event.get("receive_mono_ns")),
+        "processing_start_mono_ns": _i(event.get("processing_start_mono_ns")),
+        "processing_done_mono_ns": _i(event.get("processing_done_mono_ns")),
+        "storage_write_ts_ms": _i(storage_write_ts_ms if storage_write_ts_ms is not None else event.get("storage_write_ts_ms")),
         "schema_version": _s(event.get("schema_version")),
         "event_id": _s(event.get("event_id")),
         "event_type": event_type,
@@ -238,11 +258,13 @@ class MarketDataStore:
     def __init__(self, root: Path | str | None = None, cfg: dict | None = None, *,
                  clock: Callable[[], int] | None = None,
                  on_incident: Callable[[str, Any], None] | None = None,
+                 on_write: Callable[[dict], None] | None = None,
                  start_writer: bool = True) -> None:
         self.cfg = dict(cfg or {})
         self.root = Path(root) if root is not None else (DATA_DIR / "market")
         self.clock = clock or now_ms
         self.on_incident = on_incident
+        self.on_write = on_write
         self.raw_dir = self.root / "raw"
         self.norm_dir = self.root / "norm"
         self.manifest_path = self.root / "manifest.json"
@@ -259,6 +281,14 @@ class MarketDataStore:
         self.min_free_disk_mb = max(0, int(self.cfg.get("min_free_disk_mb", 1024)))
         self.prune_interval_s = max(5.0, float(self.cfg.get("prune_interval_sec", 300)))
         self.dedupe_max = max(100, int(self.cfg.get("dedupe_max", 100000)))
+        # Phase 3: accumulate rows per partition in bounded buffers and rotate by target
+        # size / row count / age. This removes the Phase 2 small-file explosion (one
+        # Parquet file per partition per flush cycle).
+        self.min_file_bytes = max(4096, int(self.cfg.get("min_file_bytes", 1_000_000)))
+        self.rotation_max_rows = max(1, int(self.cfg.get("rotation_max_rows", 50_000)))
+        self.rotation_max_age_s = max(0.05, float(self.cfg.get("rotation_max_age_ms", 600_000)) / 1000.0)
+        self.max_buffer_bytes = max(self.min_file_bytes, int(self.cfg.get("max_buffer_bytes", 64 * 1024 * 1024)))
+        self.max_buffer_rows = max(1000, int(self.cfg.get("max_buffer_rows", 250_000)))
 
         self._lock = threading.RLock()
         self._cv = threading.Condition(self._lock)
@@ -270,8 +300,18 @@ class MarketDataStore:
         self._stopping = False
         self._writing = False
         self._flush_requested = False
+        self._force_flush = False
         self._started = False
         self._last_prune_mono = time.monotonic()
+        self._buffers: dict[tuple, dict] = {}
+        self._buffered_events = 0
+        self._buffered_bytes = 0
+        self._buffered_rows_total = 0
+        self._files_written = 0
+        self._file_count = 0
+        self._dataset_bytes = 0
+        self._last_write_completed_ts_ms: int | None = None
+        self._write_cycles = 0
 
         self._events_written = 0
         self._raw_written = 0
@@ -286,6 +326,7 @@ class MarketDataStore:
         self._last_write_ts_ms: int | None = None
         self._bytes_written = 0
         self._write_latency = LatencyTracker(5000)
+        self._event_to_write_latency = LatencyTracker(5000)
         self._incidents: deque[dict] = deque(maxlen=50)
         self._queue_overflow_notified = False
         self._duck: duckdb.DuckDBPyConnection | None = None
@@ -294,6 +335,7 @@ class MarketDataStore:
 
         self._load_or_create_manifest()
         self._recover()
+        self._file_count, self._dataset_bytes = self._count_files()
         if start_writer:
             # Retention pruning runs only for the writer instance; read-only readers
             # must never delete historical partitions just by opening the store.
@@ -496,18 +538,20 @@ class MarketDataStore:
             self._seen.popitem(last=False)
 
     def flush(self, timeout: float = 10.0) -> bool:
-        """Wait until all queued events and raw records are written to disk."""
+        """Wait until all queued records AND buffered partition rows are written to disk."""
         deadline = time.monotonic() + timeout
         with self._cv:
             if not self._started:
                 # No writer thread: write synchronously so direct/tests use works.
                 self._flush_sync_locked()
                 return True
+            self._force_flush = True
             self._flush_requested = True
             self._cv.notify_all()
-            while (self._pending or self._pending_raw or self._writing) and time.monotonic() < deadline:
+            while (self._pending or self._pending_raw or self._writing or self._buffers
+                   or self._force_flush) and time.monotonic() < deadline:
                 self._cv.wait(timeout=0.1)
-            return not (self._pending or self._pending_raw or self._writing)
+            return not (self._pending or self._pending_raw or self._writing or self._buffers)
 
     def _flush_sync_locked(self) -> None:
         events = list(self._pending)
@@ -515,70 +559,162 @@ class MarketDataStore:
         self._pending.clear()
         self._pending_raw.clear()
         self._first_pending_mono = None
-        if events:
-            self._write_groups(events)
-        if raws:
-            self._write_raw_groups(raws)
+        if events or raws:
+            self._buffer_items_locked(events, raws)
+        due = self._select_due_buffers_locked(force=True)
+        if due:
+            res: dict = {}
+            ok, err = True, None
+            try:
+                res = self._write_due(due)
+            except Exception as exc:
+                ok, err = False, f"{type(exc).__name__}: {exc}"
+                res = {"duration_ms": 0.0, "files": 0, "events_written": 0, "raw_written": 0,
+                       "events_total": sum(len(b["items"]) for k, b in due if k[0] == "norm"),
+                       "raw_total": sum(len(b["items"]) for k, b in due if k[0] == "raw")}
+            self._finish_cycle_locked(res, ok, err)
+            self._notify_write(res, ok, err)
+
+    # ------------------------------------------------------------- partition buffers
+    def _buffer_items_locked(self, stamped: list[tuple[int, dict]], raws: list[tuple[int, dict]]) -> None:
+        now_mono = time.monotonic()
+        for seq, ev in stamped:
+            et = str(ev.get("event_type"))
+            venue = str(ev.get("venue") or "UNKNOWN")
+            sym = str(ev.get("symbol") or "UNKNOWN")
+            if not (_SAFE_TOKEN.match(et) and _SAFE_TOKEN.match(venue) and _SAFE_TOKEN.match(sym)):
+                self._dropped += 1
+                self._incident("UNSAFE_PARTITION_TOKEN", {"event_type": et, "venue": venue, "symbol": sym})
+                continue
+            ts = ev.get("exchange_ts_ms")
+            if ts is None:
+                ts = ev.get("receive_ts_ms")
+            if ts is None:
+                ts = self.clock()
+            date = _date_utc(int(ts))
+            key = ("norm", et, venue, sym, date)
+            buf = self._buffers.get(key)
+            if buf is None:
+                buf = {"items": [], "est_bytes": 0, "first_mono": now_mono,
+                       "first_seq": seq, "last_seq": seq}
+                self._buffers[key] = buf
+            est = _estimate_event_bytes(et, ev)
+            buf["items"].append((seq, ev))
+            buf["last_seq"] = seq
+            buf["est_bytes"] += est
+            self._buffered_events += 1
+            self._buffered_bytes += est
+        for seq, rec in raws:
+            venue = str(rec.get("venue") or "UNKNOWN")
+            if not _SAFE_TOKEN.match(venue):
+                self._dropped += 1
+                self._incident("UNSAFE_PARTITION_TOKEN", {"venue": venue, "dataset": "raw"})
+                continue
+            date = _date_utc(int(rec.get("receive_ts_ms") or self.clock()))
+            key = ("raw", venue, date)
+            buf = self._buffers.get(key)
+            if buf is None:
+                buf = {"items": [], "est_bytes": 0, "first_mono": now_mono,
+                       "first_seq": seq, "last_seq": seq}
+                self._buffers[key] = buf
+            est = 280 + len(str(rec.get("raw_json") or ""))
+            buf["items"].append((seq, rec))
+            buf["last_seq"] = seq
+            buf["est_bytes"] += est
+            self._buffered_events += 1
+            self._buffered_bytes += est
+
+    def _select_due_buffers_locked(self, *, force: bool = False) -> list[tuple[tuple, dict]]:
+        """Pick partition buffers ready for safe rotation and remove them from the map."""
+        now_mono = time.monotonic()
+        keys: list[tuple] = []
+        for key, buf in self._buffers.items():
+            if (force or len(buf["items"]) >= self.rotation_max_rows
+                    or buf["est_bytes"] >= self.min_file_bytes
+                    or (now_mono - buf["first_mono"]) >= self.rotation_max_age_s):
+                keys.append(key)
+        selected = set(keys)
+        if (len(keys) < len(self._buffers)
+                and (self._buffered_bytes > self.max_buffer_bytes or self._buffered_events > self.max_buffer_rows)):
+            sim_bytes = self._buffered_bytes - sum(self._buffers[k]["est_bytes"] for k in keys)
+            sim_rows = self._buffered_events - sum(len(self._buffers[k]["items"]) for k in keys)
+            remaining = [k for k in self._buffers if k not in selected]
+            remaining.sort(key=lambda k: (-self._buffers[k]["est_bytes"], self._buffers[k]["first_mono"]))
+            for k in remaining:
+                if sim_bytes <= self.max_buffer_bytes and sim_rows <= self.max_buffer_rows:
+                    break
+                keys.append(k)
+                selected.add(k)
+                sim_bytes -= self._buffers[k]["est_bytes"]
+                sim_rows -= len(self._buffers[k]["items"])
+        out: list[tuple[tuple, dict]] = []
+        for key in keys:
+            buf = self._buffers.pop(key, None)
+            if buf is None:
+                continue
+            self._buffered_events -= len(buf["items"])
+            self._buffered_bytes -= buf["est_bytes"]
+            out.append((key, buf))
+        return out
 
     # ------------------------------------------------------------- writer thread
     def _writer_loop(self) -> None:
         while True:
-            events: list[tuple[int, dict]] = []
-            raws: list[tuple[int, dict]] = []
+            due: list[tuple[tuple, dict]] = []
             with self._cv:
-                while not self._pending and not self._pending_raw and not self._stopping:
-                    self._cv.wait(timeout=0.5)
-                if self._pending or self._pending_raw:
-                    # wait briefly to fill a batch up to flush_interval
-                    while len(self._pending) < self.batch_size and not self._stopping and not self._flush_requested:
+                while True:
+                    now = time.monotonic()
+                    stop_or_force = self._stopping or self._force_flush
+                    if self._pending or self._pending_raw:
                         if self._first_pending_mono is None:
-                            self._first_pending_mono = time.monotonic()
-                        remaining = self.flush_interval_s - (time.monotonic() - self._first_pending_mono)
-                        if remaining <= 0:
-                            break
-                        self._cv.wait(timeout=min(remaining, 0.25))
-                    events = [self._pending.popleft() for _ in range(min(self.batch_size, len(self._pending)))]
-                    raws = [self._pending_raw.popleft() for _ in range(min(self.batch_size, len(self._pending_raw)))]
-                    if not self._pending and not self._pending_raw:
-                        self._first_pending_mono = None
-                    self._writing = True
-                elif self._stopping:
-                    self._writing = False
-                    self._cv.notify_all()
-                    return
-                else:
-                    if self._flush_requested:
+                            self._first_pending_mono = now
+                        ready = (stop_or_force or len(self._pending) >= self.batch_size
+                                 or len(self._pending_raw) >= self.batch_size
+                                 or (now - self._first_pending_mono) >= self.flush_interval_s)
+                        if ready:
+                            evs = [self._pending.popleft() for _ in range(min(self.batch_size, len(self._pending)))]
+                            raws = [self._pending_raw.popleft() for _ in range(min(self.batch_size, len(self._pending_raw)))]
+                            if evs or raws:
+                                self._buffer_items_locked(evs, raws)
+                            if not self._pending and not self._pending_raw:
+                                self._first_pending_mono = None
+                    drain_done = not self._pending and not self._pending_raw
+                    due = self._select_due_buffers_locked(force=stop_or_force and drain_done)
+                    if due:
+                        self._writing = True
+                        break
+                    if (self._pending or self._pending_raw) and (
+                            stop_or_force or len(self._pending) >= self.batch_size
+                            or len(self._pending_raw) >= self.batch_size):
+                        continue
+                    if self._stopping and not self._pending and not self._pending_raw and not self._buffers:
+                        self._writing = False
+                        self._cv.notify_all()
+                        return
+                    if self._force_flush and not self._buffers and not self._pending and not self._pending_raw:
+                        self._force_flush = False
                         self._flush_requested = False
-                    self._cv.notify_all()
-                    continue
-            t0 = time.perf_counter()
-            ok = True
-            err: str | None = None
+                        self._cv.notify_all()
+                        continue
+                    self._cv.wait(timeout=0.05 if (self._buffers or self._pending or self._pending_raw) else 0.25)
+            ok, err = True, None
+            res: dict = {}
             try:
-                self._write_groups(events)
-                if raws:
-                    self._write_raw_groups(raws)
+                res = self._write_due(due)
             except Exception as exc:  # storage failure never crashes the feed
                 ok = False
                 err = f"{type(exc).__name__}: {exc}"
-            latency_ms = (time.perf_counter() - t0) * 1000.0
+                res = {"duration_ms": 0.0, "files": 0, "events_written": 0, "raw_written": 0,
+                       "events_total": sum(len(b["items"]) for k, b in due if k[0] == "norm"),
+                       "raw_total": sum(len(b["items"]) for k, b in due if k[0] == "raw")}
             with self._cv:
+                self._finish_cycle_locked(res, ok, err)
                 self._writing = False
-                if ok:
-                    self._batches += 1
-                    self._last_write_ts_ms = self.clock()
-                    self._consecutive_errors = 0
-                    self._write_latency.add(latency_ms)
-                    self._queue_overflow_notified = False
-                else:
-                    self._errors += 1
-                    self._consecutive_errors += 1
-                    self._last_error = err
-                    self._last_error_ts_ms = self.clock()
-                    self._incident("WRITE_FAILED", err)
                 if not self._pending and not self._pending_raw and not self._writing:
-                    self._flush_requested = False
+                    if not self._force_flush:
+                        self._flush_requested = False
                 self._cv.notify_all()
+            self._notify_write(res, ok, err)
             # periodic retention maintenance (outside the lock while scanning)
             if time.monotonic() - self._last_prune_mono >= self.prune_interval_s:
                 self._last_prune_mono = time.monotonic()
@@ -587,9 +723,45 @@ class MarketDataStore:
                 except Exception as exc:
                     self._incident("PRUNE_FAILED", str(exc))
 
-    def _atomic_write(self, target_dir: Path, table: pa.Table) -> int:
+    def _finish_cycle_locked(self, res: dict, ok: bool, err: str | None) -> None:
+        self._write_cycles += 1
+        if ok:
+            self._batches += 1
+            self._last_write_ts_ms = res.get("write_ts_ms") or self.clock()
+            self._last_write_completed_ts_ms = self._last_write_ts_ms
+            self._consecutive_errors = 0
+            self._write_latency.add(res.get("duration_ms"))
+            for v in res.get("event_to_write_ms") or []:
+                self._event_to_write_latency.add(v)
+            self._events_written += int(res.get("events_written", 0))
+            self._raw_written += int(res.get("raw_written", 0))
+            self._files_written += int(res.get("files", 0))
+            self._queue_overflow_notified = False
+        else:
+            self._errors += 1
+            self._consecutive_errors += 1
+            self._last_error = err
+            self._last_error_ts_ms = self.clock()
+            lost = int(res.get("events_total", 0)) + int(res.get("raw_total", 0))
+            if lost:
+                self._dropped += lost
+            self._incident("WRITE_FAILED", {"error": err, "lost_events": lost})
+
+    def _notify_write(self, res: dict, ok: bool, err: str | None) -> None:
+        if self.on_write is None:
+            return
+        try:
+            self.on_write({"ok": ok, "error": err, "duration_ms": res.get("duration_ms"),
+                           "files": res.get("files", 0), "events_written": res.get("events_written", 0),
+                           "raw_written": res.get("raw_written", 0), "write_ts_ms": res.get("write_ts_ms"),
+                           "event_to_write_ms": list(res.get("event_to_write_ms") or [])})
+        except Exception:
+            pass
+
+    def _atomic_write(self, target_dir: Path, table: pa.Table, first_seq: int = 0, last_seq: int = 0) -> int:
         target_dir.mkdir(parents=True, exist_ok=True)
-        final = target_dir / f"part-{self.clock()}-{uuid.uuid4().hex[:10]}.parquet"
+        name = f"part-{int(first_seq):012d}-{int(last_seq):012d}-{uuid.uuid4().hex[:6]}.parquet"
+        final = target_dir / name
         tmp = target_dir / f".{final.name}.tmp"
         try:
             pq.write_table(table, tmp, compression=self.compression)
@@ -604,56 +776,56 @@ class MarketDataStore:
         size = final.stat().st_size
         with self._lock:
             self._bytes_written += size
+            self._file_count += 1
+            self._dataset_bytes += size
         return size
 
-    def _write_groups(self, stamped: list[tuple[int, dict]]) -> None:
-        groups: dict[tuple[str, str, str, str], list[dict]] = {}
-        for _seq, ev in stamped:
-            et = str(ev.get("event_type"))
-            venue = str(ev.get("venue") or "UNKNOWN")
-            sym = str(ev.get("symbol") or "UNKNOWN")
-            ts = ev.get("exchange_ts_ms")
-            if ts is None:
-                ts = ev.get("receive_ts_ms")
-            if ts is None:
-                ts = self.clock()
-            for tok in (et, venue, sym):
-                if not _SAFE_TOKEN.match(tok):
-                    raise ValueError(f"unsafe partition token: {tok!r}")
-            date = _date_utc(int(ts))
-            groups.setdefault((et, venue, sym, date), []).append(ev)
-        for (et, venue, sym, date), evs in groups.items():
-            schema = _schema_for(et)
-            table = pa.Table.from_pylist([_row_for(ev, et) for ev in evs], schema=schema)
-            target = self.norm_dir / f"event_type={et}" / f"venue={venue}" / f"symbol={sym}" / f"date={date}"
-            self._atomic_write(target, table)
-            with self._lock:
-                self._events_written += len(evs)
-
-    def _write_raw_groups(self, stamped: list[tuple[int, dict]]) -> None:
-        groups: dict[tuple[str, str], list[dict]] = {}
-        for _seq, rec in stamped:
-            venue = str(rec.get("venue") or "UNKNOWN")
-            if not _SAFE_TOKEN.match(venue):
-                raise ValueError(f"unsafe venue token: {venue!r}")
-            date = _date_utc(int(rec.get("receive_ts_ms") or self.clock()))
-            groups.setdefault((venue, date), []).append(rec)
-        for (venue, date), recs in groups.items():
-            rows = [{
-                "receive_ts_ms": _i(r.get("receive_ts_ms")),
-                "ingest_seq": _i(r.get("ingest_seq")),
-                "venue": _s(r.get("venue") or venue),
-                "stream": _s(r.get("stream")),
-                "symbol": _s(r.get("symbol")),
-                "raw_json": _s(r.get("raw_json")),
-                "parsed": bool(r.get("parsed", True)),
-                "error": _s(r.get("error")),
-            } for r in recs]
-            table = pa.Table.from_pylist(rows, schema=RAW_SCHEMA)
-            target = self.raw_dir / f"venue={venue}" / f"date={date}"
-            self._atomic_write(target, table)
-            with self._lock:
-                self._raw_written += len(recs)
+    def _write_due(self, due: list[tuple[tuple, dict]]) -> dict:
+        t0 = time.perf_counter()
+        write_ts = self.clock()
+        files = events_written = raw_written = events_total = raw_total = 0
+        event_lat: list[float] = []
+        for key, buf in due:
+            items = buf["items"]
+            if key[0] == "norm":
+                _, et, venue, sym, date = key
+                events_total += len(items)
+                schema = _schema_for(et)
+                rows = [_row_for(ev, et, storage_write_ts_ms=write_ts) for _seq, ev in items]
+                table = pa.Table.from_pylist(rows, schema=schema)
+                target = (self.norm_dir / f"event_type={et}" / f"venue={venue}" / f"symbol={sym}" / f"date={date}")
+                self._atomic_write(target, table, buf["first_seq"], buf["last_seq"])
+                files += 1
+                events_written += len(items)
+                for _seq, ev in items:
+                    rx = ev.get("receive_ts_ms")
+                    if isinstance(rx, (int, float)):
+                        event_lat.append(max(0.0, float(write_ts) - float(rx)))
+            else:
+                _, venue, date = key
+                raw_total += len(items)
+                rows = [{
+                    "receive_ts_ms": _i(r.get("receive_ts_ms")),
+                    "ingest_seq": _i(r.get("ingest_seq")),
+                    "venue": _s(r.get("venue") or venue),
+                    "stream": _s(r.get("stream")),
+                    "symbol": _s(r.get("symbol")),
+                    "raw_json": _s(r.get("raw_json")),
+                    "parsed": bool(r.get("parsed", True)),
+                    "error": _s(r.get("error")),
+                    "storage_write_ts_ms": write_ts,
+                } for _seq, r in items]
+                table = pa.Table.from_pylist(rows, schema=RAW_SCHEMA)
+                target = self.raw_dir / f"venue={venue}" / f"date={date}"
+                self._atomic_write(target, table, buf["first_seq"], buf["last_seq"])
+                files += 1
+                raw_written += len(items)
+        return {
+            "duration_ms": (time.perf_counter() - t0) * 1000.0,
+            "files": files, "events_written": events_written, "raw_written": raw_written,
+            "events_total": events_total, "raw_total": raw_total,
+            "event_to_write_ms": event_lat, "write_ts_ms": write_ts,
+        }
 
     # ------------------------------------------------------------- retention/disk
     def _disk(self) -> dict:
@@ -740,6 +912,8 @@ class MarketDataStore:
                     pass
         if result["files_removed"]:
             self._last_prune_result = result
+            with self._lock:
+                self._file_count, self._dataset_bytes = self._count_files()
             self._incident("RETENTION_PRUNED", result)
         return result
 
@@ -1004,16 +1178,19 @@ class MarketDataStore:
                 status = "LOW_DISK"
             elif queue_depth >= int(self.queue_max * 0.9) or self._dropped > 0:
                 status = "DEGRADED"
-            files, size = self._count_files()
+            files, size = self._file_count, self._dataset_bytes
             return {
                 "status": status,
                 "writer": {
                     "running": bool(self._thread and self._thread.is_alive()),
                     "single_writer": True,
                     "batches": self._batches,
+                    "write_cycles": self._write_cycles,
                     "events_written": self._events_written,
                     "raw_written": self._raw_written,
+                    "files_written": self._files_written,
                     "last_write_ts_ms": self._last_write_ts_ms,
+                    "last_write_completed_ts_ms": self._last_write_completed_ts_ms,
                     "consecutive_errors": self._consecutive_errors,
                     "last_error": self._last_error,
                     "last_error_ts_ms": self._last_error_ts_ms,
@@ -1027,20 +1204,34 @@ class MarketDataStore:
                 "queue": {"events_pending": queue_depth, "raw_pending": raw_queue_depth,
                           "maxsize": self.queue_max,
                           "depth_pct": round(queue_depth / self.queue_max * 100.0, 2)},
+                "buffers": {"open_partitions": len(self._buffers), "events_buffered": self._buffered_events,
+                            "estimated_bytes": self._buffered_bytes, "max_buffer_bytes": self.max_buffer_bytes,
+                            "max_buffer_rows": self.max_buffer_rows},
                 "batches": self._batches,
+                "write_cycles": self._write_cycles,
                 "events_written": self._events_written,
                 "raw_written": self._raw_written,
+                "files_written": self._files_written,
                 "duplicates_ignored": self._duplicates,
                 "dropped_events": self._dropped,
                 "rejected_events": self._rejected,
                 "errors": self._errors,
                 "bytes_written": self._bytes_written,
                 "files": files,
+                "files_created_this_process": self._files_written,
                 "dataset_bytes": size,
+                "avg_file_bytes": round(size / files, 1) if files else None,
                 "compression": self.compression,
                 "batch_size": self.batch_size,
                 "flush_interval_ms": round(self.flush_interval_s * 1000, 1),
+                "file_rotation": {"min_file_bytes": self.min_file_bytes,
+                                  "rotation_max_rows": self.rotation_max_rows,
+                                  "rotation_max_age_ms": round(self.rotation_max_age_s * 1000, 1),
+                                  "max_buffer_bytes": self.max_buffer_bytes,
+                                  "max_buffer_rows": self.max_buffer_rows,
+                                  "policy": "size_or_rows_or_age; bounded buffers; explicit flush/stop flushes all"},
                 "write_latency_ms": self._write_latency.stats(),
+                "event_to_write_latency_ms": self._event_to_write_latency.stats(),
                 "disk": disk,
                 "retention": {"retention_days": self.retention_days, "max_bytes": self.max_bytes,
                               "min_free_disk_mb": self.min_free_disk_mb,

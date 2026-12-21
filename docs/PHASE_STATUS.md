@@ -1,6 +1,6 @@
 # PHASE STATUS
 
-Last update: 2026-12-21 (Phase 2 complete; awaiting user approval before Phase 3).
+Last update: 2026-12-22 (Phase 3 hardening complete; see `docs/PHASE3_REPORT.md`).
 
 ## Phase overview
 
@@ -9,6 +9,7 @@ Last update: 2026-12-21 (Phase 2 complete; awaiting user approval before Phase 3
 | 0 | Environment audit, plugin research, specification | **COMPLETE** | 19 documents + formula check script |
 | 1 | Repository foundation, working vertical slice, tests | **COMPLETE** | Python core + REST public data + agents + risk + paper + backtest + desktop dashboard + Rust skeleton; evidence in `docs/PHASE1_REPORT.md` |
 | 2 (project brief) | Event-driven public market data: WebSocket streams, L2 book, microstructure/flow, Parquet + DuckDB, replay, data quality, agent gate, UI | **COMPLETE** | Python implementation on official Binance USD-M public streams; evidence in `docs/PHASE2_REPORT.md`, `docs/PHASE2_SMOKE_RESULTS.json` |
+| 3 (project brief) | Hardening: buffered Parquet rotation, clock offset & latency separation, order-book invariants + top-N `heapq`, WS recovery & optional streams, agent defense-in-depth | **COMPLETE** | App `0.3.0-phase3`; 19 new tests (119 passed, 1 skipped total) + 30.7 s live smoke (54 files vs 1,092; CPU 50.5% vs 83.2%; clock offset −162.3 ± 98.3 ms; identical replay digest); evidence in `docs/PHASE3_REPORT.md`, `docs/PHASE3_SMOKE_RESULTS.json`, `docs/CLOCK_AND_LATENCY_SPEC.md` |
 | 2 (roadmap) | Desktop application shell (Tauri + React/TS) | PARTIAL | Local FastAPI backend + pywebview/Edge app window works; Tauri packaging deferred |
 | 3 | Exchange adapter framework (streaming) | PARTIAL | Binance USD-M public WS + REST depth snapshot delivered in brief Phase 2; Bybit/OKX/Hyperliquid/Deribit streaming not started |
 | 4 | WebSocket event pipeline | PARTIAL (single venue) | Connector, normalization, bounded queues, backpressure, DQ, latency metrics, Parquet capture, reconnect/backoff implemented + tested; live multi-venue and Rust path later |

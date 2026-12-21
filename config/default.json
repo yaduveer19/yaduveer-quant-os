@@ -1,7 +1,7 @@
 {
   "app": {
     "name": "YADUVEER QUANT AI",
-    "version": "0.2.0-phase2",
+    "version": "0.3.0-phase3",
     "mode": "PAPER",
     "live_locked": true
   },
@@ -24,12 +24,21 @@
     "trade_stream": "aggTrade",
     "mark_price_stream": "markPrice@1s",
     "book_ticker_stream": "bookTicker",
+    "book_ticker_enabled": true,
+    "mark_price_enabled": true,
     "book_snapshot_limit": 1000,
     "book_max_levels": 2000,
     "book_view_depth": 20,
     "queue_maxsize": 20000,
+    "latency_min_samples": 100,
     "max_connection_seconds": 82800,
     "recv_timeout_sec": 30.0,
+    "clock_sync": {
+      "enabled": true,
+      "samples": 5,
+      "spacing_ms": 80,
+      "interval_sec": 300
+    },
     "stale_ms": {
       "depth": 5000,
       "trades": 10000,
@@ -52,6 +61,11 @@
       "flush_interval_ms": 2000,
       "queue_maxsize": 50000,
       "raw_enabled": true,
+      "min_file_bytes": 1000000,
+      "rotation_max_rows": 50000,
+      "rotation_max_age_ms": 600000,
+      "max_buffer_bytes": 67108864,
+      "max_buffer_rows": 250000,
       "compression": "snappy",
       "retention_days": 7,
       "max_bytes": 2147483648,

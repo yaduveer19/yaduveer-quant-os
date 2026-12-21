@@ -14,6 +14,7 @@ import time
 from collections import deque
 from typing import Any, Callable
 
+from .clock import ClockSync
 from .core import log, make_event, now_ms
 from .dataquality import DataQualityMonitor
 from .exchange import MarketDataClient
@@ -43,7 +44,8 @@ class MarketDataRuntime:
                  snapshot_provider: Callable[[str], dict | None] | None = None,
                  start_connector: bool = True,
                  store_root: str | None = None,
-                 clock: Callable[[], int] | None = None) -> None:
+                 clock: Callable[[], int] | None = None,
+                 clock_sync_provider: Callable[[], int | None] | None = None) -> None:
         self.cfg = cfg or {}
         scfg = dict(self.cfg.get("stream") or {})
         self.stream_cfg = scfg
@@ -61,9 +63,11 @@ class MarketDataRuntime:
         self._resync_min_interval_ms = max(0, int(resync_cfg.get("min_interval_ms", 1500)))
         self._queue_max = max(10, int(scfg.get("queue_maxsize", 20000)))
 
+        self._latency_min_samples = max(1, int(scfg.get("latency_min_samples", 100)))
         self.dq = dq or DataQualityMonitor(
             self.symbols, stale_ms=scfg.get("stale_ms"),
             flag_ttl_ms=int(scfg.get("flag_ttl_ms", 15000)), clock=self.clock,
+            latency_min_samples=self._latency_min_samples,
         )
         store_cfg = dict(scfg.get("storage") or {})
         self.storage_enabled = bool(store_cfg.get("enabled", True))
@@ -72,7 +76,8 @@ class MarketDataRuntime:
             self.store = store
         elif self.storage_enabled:
             self.store = MarketDataStore(root=store_root, cfg=store_cfg, clock=self.clock,
-                                         on_incident=self._on_storage_incident)
+                                         on_incident=self._on_storage_incident,
+                                         on_write=self._on_storage_write)
             self._owns_store = True
         else:
             self.store = None
@@ -87,6 +92,21 @@ class MarketDataRuntime:
             on_state=self._on_connector_state, on_error=self._on_connector_error,
             connect_factory=connect_factory, clock=self.clock,
         )
+        # Clock offset sync uses the official /fapi/v1/time endpoint. Only enable it
+        # for the real runtime (not for unit tests with mocked connectors/providers).
+        clock_cfg = scfg.get("clock_sync") or {}
+        auto_clock = (connector is None and connect_factory is None
+                      and snapshot_provider is None and start_connector)
+        provider = clock_sync_provider
+        if provider is None and (clock_sync_provider is not None or auto_clock):
+            provider = getattr(self.client, "binance_server_time", None)
+        self.clock_sync = ClockSync(
+            provider, samples=int(clock_cfg.get("samples", 5)),
+            spacing_s=float(clock_cfg.get("spacing_ms", 80)) / 1000.0,
+            interval_s=float(clock_cfg.get("interval_sec", 300)), clock=self.clock,
+        )
+        self._clock_sync_enabled = bool(clock_cfg.get("enabled", True)) and provider is not None
+        self._conn_prev_state: dict[str, str] = {}
 
         self.dq.note_connection("DISCONNECTED", detail="runtime not started")
         self._lock = threading.RLock()
@@ -170,6 +190,7 @@ class MarketDataRuntime:
             tasks.append(asyncio.create_task(self.connector.run(), name="yq-ws-connector"))
         tasks.append(asyncio.create_task(self._processor_loop(), name="yq-event-processor"))
         tasks.append(asyncio.create_task(self._watchdog_loop(), name="yq-dq-watchdog"))
+        tasks.append(asyncio.create_task(self._clock_sync_loop(), name="yq-clock-sync"))
         try:
             await self._stop_async.wait()
         finally:
@@ -231,23 +252,106 @@ class MarketDataRuntime:
             self.dq.note_malformed(record.get("symbol"), str(record.get("error") or "malformed message"))
 
     def _on_connector_state(self, status: dict) -> None:
+        self._apply_connector_status(status)
+
+    def _apply_connector_status(self, status: dict) -> None:
+        if not isinstance(status, dict):
+            return
         for name, c in (status.get("connections") or {}).items():
             self.dq.note_connection_instance(
                 name, c.get("state"), messages=c.get("messages"), errors=c.get("errors"),
                 reconnects=c.get("reconnects"), stream_count=c.get("stream_count"),
                 last_message_ts_ms=c.get("last_message_ts_ms"), last_error=c.get("last_error"),
+                attempts=c.get("attempts"), subscriptions_restored=c.get("subscriptions_restored"),
+                last_backoff_ms=c.get("last_backoff_ms"),
             )
+        self._handle_connection_transitions(status.get("connections") or {})
         cstate = status.get("state")
         mapped = {"CONNECTED": "CONNECTED", "CONNECTING": "CONNECTING",
                   "RECONNECTING": "DISCONNECTED", "DISCONNECTED": "DISCONNECTED",
                   "STOPPED": "STOPPED"}.get(cstate, "CONNECTING")
         self.dq.note_connection(mapped, detail=cstate)
 
+    def _handle_connection_transitions(self, connections: dict) -> None:
+        """Invalidate the L2 book on depth-route loss/reconnect; never trust the old book.
+
+        The public route carries depth@100ms. On disconnect the book is marked INVALID
+        and buffered deltas are cleared. On reconnect it stays INVALID and a fresh REST
+        snapshot is requested; VALID is published only after the bridge delta syncs it.
+        """
+        events: list[str] = []
+        for name, c in connections.items():
+            new = str(c.get("state") or "")
+            prev = self._conn_prev_state.get(name)
+            if prev == new:
+                continue
+            self._conn_prev_state[name] = new
+            if name != "public":
+                continue
+            if new in ("DISCONNECTED", "RECONNECTING") and prev == "CONNECTED":
+                events.append("disconnect")
+            elif new == "CONNECTED" and prev in ("DISCONNECTED", "RECONNECTING"):
+                events.append("reconnect")
+        if not events:
+            return
+        with self._lock:
+            for sym in self.symbols:
+                st = self._state.get(sym)
+                if st is None:
+                    continue
+                book: LocalOrderBook = st["book"]
+                if book.last_update_id is None and book.status == "EMPTY":
+                    continue
+                if "disconnect" in events:
+                    if book.status != "INVALID":
+                        book.mark_invalid("WS_DISCONNECT")
+                    self.dq.note_book(sym, "INVALID", "WS_DISCONNECT")
+                    st["last_depth_reason"] = "WS_DISCONNECT"
+                    self._reset_path_state(st)
+                    st["book_buffer"].clear()
+                    st["update_ts"].clear()
+                if "reconnect" in events:
+                    if book.status != "INVALID":
+                        book.mark_invalid("WS_RECONNECT")
+                    self.dq.note_book(sym, "INVALID", "WS_RECONNECT")
+                    st["last_depth_reason"] = "WS_RECONNECT"
+                    self._reset_path_state(st)
+                    st["book_buffer"].clear()
+                    st["update_ts"].clear()
+                    st["snapshot_inflight"] = False
+                    st["snapshot_requested_mono_ms"] = 0.0
+                    self._request_snapshot(sym, st)
+
     def _on_connector_error(self, kind: str, detail: Any) -> None:
         self.dq.record_incident(kind, symbol=None, detail=detail)
 
     def _on_storage_incident(self, kind: str, detail: Any) -> None:
         self.dq.record_incident(f"STORAGE_{kind}", detail=detail)
+
+    def _on_storage_write(self, res: dict) -> None:
+        if not isinstance(res, dict):
+            return
+        if res.get("ok"):
+            self.dq.note_storage_write(res.get("duration_ms"), res.get("event_to_write_ms"))
+        else:
+            self.dq.note_storage(False, str(res.get("error") or "write failed"))
+
+    async def _clock_sync_loop(self) -> None:
+        if not self._clock_sync_enabled:
+            return
+        loop = asyncio.get_running_loop()
+        while True:
+            try:
+                est = await loop.run_in_executor(None, self.clock_sync.sync)
+                with self._lock:
+                    self.dq.set_clock_sync(est)
+                if not est.get("ok"):
+                    self.dq.record_incident("CLOCK_SYNC_FAILED", detail=est.get("error"))
+            except asyncio.CancelledError:
+                raise
+            except Exception as exc:
+                self.dq.record_incident("CLOCK_SYNC_FAILED", detail=f"{type(exc).__name__}: {exc}"[:200])
+            await asyncio.sleep(self.clock_sync.interval_s)
 
     # ------------------------------------------------------------- queue
     def _enqueue_event(self, event: dict) -> bool:
@@ -307,20 +411,43 @@ class MarketDataRuntime:
                 except asyncio.QueueEmpty:
                     break
             for item in batch:
-                t0 = time.perf_counter()
                 try:
-                    with self._lock:
-                        self._process_event(item)
+                    self._process_event(item)
                 except Exception as exc:
                     self.dq.record_incident("PROCESSOR_ERROR", symbol=item.get("symbol") if isinstance(item, dict) else None,
                                             detail=f"{type(exc).__name__}: {exc}"[:240])
-                finally:
-                    self.dq.note_processing((time.perf_counter() - t0) * 1000.0)
             await asyncio.sleep(0)
 
     def _process_event(self, ev: dict) -> None:
+        """Process one event and stamp local timing stages, then enqueue for storage.
+
+        Timestamps kept separate: exchange_ts_ms, receive_ts_ms (wall),
+        receive_mono_ns, processing_start_mono_ns, processing_done_mono_ns;
+        storage adds storage_write_ts_ms when the Parquet file is finalized.
+        """
         if not isinstance(ev, dict):
             return
+        t_start = time.monotonic_ns()
+        ev["processing_start_mono_ns"] = t_start
+        try:
+            with self._lock:
+                self._process_event_inner(ev)
+        finally:
+            t_done = time.monotonic_ns()
+            ev["processing_done_mono_ns"] = t_done
+            rx_mono = ev.get("receive_mono_ns")
+            queue_ms = max(0.0, (t_start - int(rx_mono)) / 1_000_000.0) \
+                if isinstance(rx_mono, (int, float)) else None
+            proc_ms = max(0.0, (t_done - t_start) / 1_000_000.0)
+            self.dq.note_processing(proc_ms, queue_ms)
+            if self.store is not None:
+                try:
+                    self.store.write_event(ev)
+                except Exception as exc:
+                    self.dq.record_incident("STORAGE_ENQUEUE_FAILED", symbol=ev.get("symbol"),
+                                            detail=f"{type(exc).__name__}: {exc}"[:240])
+
+    def _process_event_inner(self, ev: dict) -> None:
         sym = str(ev.get("symbol") or "").upper()
         st = self._state.get(sym)
         if st is None:
@@ -335,9 +462,6 @@ class MarketDataRuntime:
             st["last_receive_ts_ms"] = int(ev["receive_ts_ms"])
         else:
             st["last_receive_ts_ms"] = now_rx
-
-        if self.store is not None:
-            self.store.write_event(ev)
 
         kind = EVENT_KIND.get(et)
         if kind:
@@ -529,6 +653,7 @@ class MarketDataRuntime:
                     stream="rest_snapshot", source="rest_snapshot",
                     exchange_ts_ms=int(snap_ts), sequence_id=snap.get("last_update_id", snap.get("lastUpdateId")),
                     receive_ts_ms=snap.get("receive_ts_ms") or self.clock(),
+                    receive_mono_ns=time.monotonic_ns(),
                 ))
             except Exception as exc:
                 self.dq.record_incident("STORAGE_SNAPSHOT_WRITE_FAILED", symbol=sym,
@@ -597,11 +722,9 @@ class MarketDataRuntime:
         if not self._start_connector:
             return
         cstatus = self.connector.status()
-        mapped = {"CONNECTED": "CONNECTED", "CONNECTING": "CONNECTING",
-                  "RECONNECTING": "DISCONNECTED", "DISCONNECTED": "DISCONNECTED",
-                  "STOPPED": "STOPPED"}.get(cstatus.get("state"), "CONNECTING")
-        if self.dq.connection != mapped:
-            self.dq.note_connection(mapped, detail=cstatus.get("state"))
+        # Applies per-connection state and reconnect book invalidation even if the
+        # connector did not deliver a state callback (e.g. stub connectors/tests).
+        self._apply_connector_status(cstatus)
 
     # ------------------------------------------------------------- read API
     def _flow_window(self, flow: dict | None) -> dict:
@@ -610,7 +733,7 @@ class MarketDataRuntime:
         wins = flow.get("windows") or {}
         return wins.get("60000") or (wins[max(wins.keys(), key=int)] if wins else {})
 
-    def _symbol_summary_locked(self, sym: str, now: int) -> dict:
+    def _symbol_summary_locked(self, sym: str, now: int, storage_status: dict | None = None) -> dict:
         st = self._state[sym]
         dq_s = self.dq.symbol_status(sym, now)
         book: LocalOrderBook = st["book"]
@@ -621,11 +744,13 @@ class MarketDataRuntime:
         best_bid = ob["bids"][0] if ob.get("bids") else None
         best_ask = ob["asks"][0] if ob.get("asks") else None
         storage_dropped = 0
-        if self.store is not None:
+        if storage_status is None and self.store is not None:
             try:
-                storage_dropped = self.store.get_storage_status().get("dropped_events", 0)
+                storage_status = self.store.get_storage_status()
             except Exception:
-                storage_dropped = 0
+                storage_status = None
+        if storage_status is not None:
+            storage_dropped = int(storage_status.get("dropped_events") or 0)
         return {
             "symbol": sym, "venue": self.venue, "market_type": self.market_type,
             "feed_status": dq_s["status"], "reasons": dq_s["reasons"], "flags": dq_s["flags"],
@@ -685,12 +810,15 @@ class MarketDataRuntime:
             feats["flow"] = flow
             running = self._running and not self._stopping
             storage_brief = None
-            if self.store is not None:
-                s = self.store.get_storage_status()
+            s = self.store.get_storage_status() if self.store is not None else None
+            if s is not None:
                 storage_brief = {"status": s["status"], "events_written": s["events_written"],
                                  "raw_written": s["raw_written"], "dropped_events": s["dropped_events"],
                                  "queue_depth": s["queue"]["events_pending"],
+                                 "files": s.get("files"), "avg_file_bytes": s.get("avg_file_bytes"),
+                                 "buffers": s.get("buffers"),
                                  "write_latency_ms": s["write_latency_ms"],
+                                 "event_to_write_latency_ms": s.get("event_to_write_latency_ms"),
                                  "disk_free_mb": (s.get("disk") or {}).get("free_mb")}
             elif not self.storage_enabled:
                 storage_brief = {"status": "DISABLED"}
@@ -725,6 +853,7 @@ class MarketDataRuntime:
                     "calc_version": MICRO_CALC_VERSION,
                 },
                 "storage": storage_brief,
+                "clock": self.clock_sync.status(),
                 "dropped_events": int(dq_s.get("counts", {}).get("dropped_events", 0))
                 + int((storage_brief or {}).get("dropped_events", 0)) + self._dropped_queue,
                 "connector_state": self.connector.state if self._start_connector else "DISABLED",
@@ -732,7 +861,7 @@ class MarketDataRuntime:
             # Flattened summary fields (best_bid, spread_bps, microprice, OBI, flow deltas,
             # sequence_gaps, update_rate_per_sec, ...) so the terminal stream panel can read
             # one object; nested book/features/flow/book_status/details stay as-is.
-            summary = self._symbol_summary_locked(sym, now)
+            summary = self._symbol_summary_locked(sym, now, s)
             for k in ("best_bid", "best_bid_qty", "best_ask", "best_ask_qty", "spread", "spread_bps",
                       "mid", "microprice", "microprice_dev_bps", "obi_5", "obi_20",
                       "weighted_imbalance_20", "buy_volume", "sell_volume", "trade_delta",
@@ -745,15 +874,16 @@ class MarketDataRuntime:
         """Lightweight status payload for /api/stream/status and the Data screen."""
         now = self.clock()
         with self._lock:
-            summaries = {sym: self._symbol_summary_locked(sym, now) for sym in self.symbols}
+            storage = None
+            if self.store is not None:
+                storage = self.store.get_storage_status()
+            elif not self.storage_enabled:
+                storage = {"status": "DISABLED"}
+            summaries = {sym: self._symbol_summary_locked(sym, now, storage if self.store is not None else None)
+                         for sym in self.symbols}
             q = self._event_queue
             queue_depth = q.qsize() if q is not None else 0
         dq_snap = self.dq.snapshot(now)
-        storage = None
-        if self.store is not None:
-            storage = self.store.get_storage_status()
-        elif not self.storage_enabled:
-            storage = {"status": "DISABLED"}
         conn_status = self.connector.status() if self._start_connector else {"state": "DISABLED_NO_CONNECTOR"}
         running = self._running and not self._stopping
         return {
@@ -774,6 +904,7 @@ class MarketDataRuntime:
             "dropped_events": int(dq_snap["totals"].get("dropped_events", 0)) + self._dropped_queue
             + int((storage or {}).get("dropped_events", 0)),
             "latency_ms": dq_snap["latency_ms"],
+            "clock": self.clock_sync.status(),
             "book_resync_total": sum(s["book_resyncs"] for s in summaries.values()),
             "sequence_gap_total": sum(s["sequence_gaps"] for s in summaries.values()),
             "generated_at_ms": now,

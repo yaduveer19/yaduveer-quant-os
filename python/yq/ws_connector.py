@@ -104,15 +104,25 @@ def build_stream_plan(stream_cfg: dict) -> dict[str, dict]:
     trade_stream = str(stream_cfg.get("trade_stream") or "aggTrade")
     mark_stream = str(stream_cfg.get("mark_price_stream") or "markPrice@1s")
     bbo_stream = str(stream_cfg.get("book_ticker_stream") or "bookTicker")
+    # Phase 3 subscription options: bookTicker is optional (it was ~94% of live
+    # messages in Phase 2). Empty/"none"/"off" or explicit false disables it.
+    def _enabled(flag_key: str, name: str) -> bool:
+        if stream_cfg.get(flag_key) is False:
+            return False
+        return name.strip().lower() not in ("", "none", "off", "false", "disabled")
+    use_bbo = _enabled("book_ticker_enabled", bbo_stream)
+    use_mark = _enabled("mark_price_enabled", mark_stream)
     bases = stream_base_urls(stream_cfg)
     public_streams: list[str] = []
     market_streams: list[str] = []
     for sym in symbols:
         low = sym.lower()
         public_streams.append(f"{low}@{depth_stream}")
-        public_streams.append(f"{low}@{bbo_stream}")
+        if use_bbo:
+            public_streams.append(f"{low}@{bbo_stream}")
         market_streams.append(f"{low}@{trade_stream}")
-        market_streams.append(f"{low}@{mark_stream}")
+        if use_mark:
+            market_streams.append(f"{low}@{mark_stream}")
     plan: dict[str, dict] = {}
     if public_streams:
         plan["public"] = {
@@ -124,12 +134,13 @@ def build_stream_plan(stream_cfg: dict) -> dict[str, dict]:
             "url": f"{bases['market']}/stream?streams=" + "/".join(market_streams),
             "streams": market_streams,
         }
-    return {"symbols": symbols, "connections": plan, "max_symbols": max_symbols}
+    return {"symbols": symbols, "connections": plan, "max_symbols": max_symbols,
+            "book_ticker_enabled": use_bbo, "mark_price_enabled": use_mark}
 
 
 def normalize_ws_message(stream_name: str, data: dict, receive_ts_ms: int, *,
                          venue: str = "BINANCE", market_type: str = "PERP_USDT",
-                         source: str = "ws_native") -> dict:
+                         source: str = "ws_native", receive_mono_ns: int | None = None) -> dict:
     """Validate and normalize one Binance USD-M WS payload into the project envelope.
 
     Raises MalformedMessage for unknown event types, missing/invalid fields.
@@ -173,7 +184,7 @@ def normalize_ws_message(stream_name: str, data: dict, receive_ts_ms: int, *,
             "BOOK_DELTA", venue, market_type, symbol, payload,
             stream=stream_name or f"{symbol.lower()}@depth", source=source,
             exchange_ts_ms=event_ts, sequence_id=last_id, prev_sequence_id=prev_id,
-            receive_ts_ms=receive_ts_ms,
+            receive_ts_ms=receive_ts_ms, receive_mono_ns=receive_mono_ns,
         )
 
     if etype == "aggTrade":
@@ -198,6 +209,7 @@ def normalize_ws_message(stream_name: str, data: dict, receive_ts_ms: int, *,
             "TRADE", venue, market_type, symbol, payload,
             stream=stream_name or f"{symbol.lower()}@aggTrade", source=source,
             exchange_ts_ms=event_ts, sequence_id=agg_id, receive_ts_ms=receive_ts_ms,
+            receive_mono_ns=receive_mono_ns,
         )
 
     if etype == "markPriceUpdate":
@@ -213,6 +225,7 @@ def normalize_ws_message(stream_name: str, data: dict, receive_ts_ms: int, *,
             "MARK_PRICE", venue, market_type, symbol, payload,
             stream=stream_name or f"{symbol.lower()}@markPrice", source=source,
             exchange_ts_ms=event_ts, sequence_id=None, receive_ts_ms=receive_ts_ms,
+            receive_mono_ns=receive_mono_ns,
         )
 
     if etype == "bookTicker":
@@ -230,6 +243,7 @@ def normalize_ws_message(stream_name: str, data: dict, receive_ts_ms: int, *,
             "BBO", venue, market_type, symbol, payload,
             stream=stream_name or f"{symbol.lower()}@bookTicker", source=source,
             exchange_ts_ms=event_ts, sequence_id=payload["update_id"], receive_ts_ms=receive_ts_ms,
+            receive_mono_ns=receive_mono_ns,
         )
 
     raise MalformedMessage(f"unsupported event type {etype!r}")
@@ -272,6 +286,7 @@ class BinanceFuturesWSConnector:
                  connect_factory: Callable[..., Any] | None = None,
                  clock: Callable[[], int] | None = None,
                  clock_monotonic: Callable[[], float] | None = None,
+                 clock_monotonic_ns: Callable[[], int] | None = None,
                  rng: random.Random | None = None) -> None:
         stream_cfg = dict(cfg.get("stream", cfg) if isinstance(cfg, dict) else {})
         self.stream_cfg = stream_cfg
@@ -287,6 +302,7 @@ class BinanceFuturesWSConnector:
         self._connect_factory = connect_factory
         self._clock = clock or now_ms
         self._mono = clock_monotonic or time.monotonic
+        self._mono_ns = clock_monotonic_ns or time.monotonic_ns
         self._rng = rng or random.Random()
         rc = stream_cfg.get("reconnect") or {}
         self.backoff_base_s = max(0.01, float(rc.get("base_ms", 500)) / 1000.0)
@@ -302,7 +318,9 @@ class BinanceFuturesWSConnector:
         self._conns: dict[str, dict] = {
             name: {"name": name, "state": "STOPPED", "url": info["url"], "stream_count": len(info["streams"]),
                    "connected_at_ms": None, "last_message_ts_ms": None, "messages": 0,
-                   "reconnects": 0, "errors": 0, "last_error": None}
+                   "reconnects": 0, "errors": 0, "last_error": None, "attempts": 0,
+                   "last_disconnected_at_ms": None, "last_backoff_ms": None,
+                   "subscriptions_restored": 0, "last_connect_url": None}
             for name, info in self.plan["connections"].items()
         }
         self.messages_received = 0
@@ -357,8 +375,10 @@ class BinanceFuturesWSConnector:
         else:
             self.state = "CONNECTING"
 
-    def _handle_message(self, connection_name: str, raw_text: str | bytes, receive_ts_ms: int) -> None:
+    def _handle_message(self, connection_name: str, raw_text: str | bytes, receive_ts_ms: int,
+                        receive_mono_ns: int | None = None) -> None:
         """Parse one frame. Never raises: malformed frames are counted and reported."""
+        rx_mono_ns = int(receive_mono_ns) if receive_mono_ns is not None else int(self._mono_ns())
         self.messages_received += 1
         self.last_message_ts_ms = int(receive_ts_ms)
         conn = self._conns.get(connection_name)
@@ -375,6 +395,7 @@ class BinanceFuturesWSConnector:
             event = normalize_ws_message(
                 stream_name or "", data, int(receive_ts_ms),
                 venue=self.venue, market_type=self.market_type, source="ws_native",
+                receive_mono_ns=rx_mono_ns,
             )
         except MalformedMessage as exc:
             self.malformed_messages += 1
@@ -422,9 +443,12 @@ class BinanceFuturesWSConnector:
                 self.callback_errors += 1
 
     def ingest_raw_frame(self, connection_name: str, raw_text: str | bytes,
-                         receive_ts_ms: int | None = None) -> None:
+                         receive_ts_ms: int | None = None,
+                         receive_mono_ns: int | None = None) -> None:
         """Feed one frame manually (used by tests and replay-style injection)."""
-        self._handle_message(connection_name, raw_text, receive_ts_ms if receive_ts_ms is not None else self._clock())
+        self._handle_message(connection_name, raw_text,
+                             receive_ts_ms if receive_ts_ms is not None else self._clock(),
+                             receive_mono_ns)
 
     # ------------------------------------------------------------- connection loop
     def _connect_kwargs(self) -> dict:
@@ -446,8 +470,12 @@ class BinanceFuturesWSConnector:
         attempt = 0
         assert self._stop_event is not None
         while not self._stop_event.is_set():
+            was_reconnect = attempt > 0
+            prior_connected = self._ever_connected
             state = first_attempt_state if attempt == 0 else "RECONNECTING"
-            self._set_conn(name, state, last_error=None if attempt == 0 else self._conns[name].get("last_error"))
+            self._conns[name]["attempts"] = int(self._conns[name].get("attempts", 0)) + 1
+            self._set_conn(name, state, last_error=None if attempt == 0 else self._conns[name].get("last_error"),
+                           last_connect_url=url)
             if attempt > 0:
                 self._conns[name]["reconnects"] += 1
                 self.reconnects += 1
@@ -458,7 +486,10 @@ class BinanceFuturesWSConnector:
                     conn_started = self._mono()
                     attempt = 0
                     self._ever_connected = True
-                    self._set_conn(name, "CONNECTED", connected_at_ms=self._clock(), last_error=None)
+                    extra = {"connected_at_ms": self._clock(), "last_error": None, "last_connect_url": url}
+                    if was_reconnect and prior_connected:
+                        extra["subscriptions_restored"] = int(self._conns[name].get("subscriptions_restored", 0)) + 1
+                    self._set_conn(name, "CONNECTED", **extra)
                     self._emit_state()
                     backoff = self.backoff_base_s
                     last_rx = self._mono()
@@ -478,22 +509,23 @@ class BinanceFuturesWSConnector:
                             self._conns[name]["last_error"] = "SOCKET_CLOSED"
                             break
                         last_rx = self._mono()
-                        self._handle_message(name, raw, self._clock())
-                    self._set_conn(name, "DISCONNECTED")
+                        self._handle_message(name, raw, self._clock(), self._mono_ns())
+                    self._set_conn(name, "DISCONNECTED", last_disconnected_at_ms=self._clock())
             except asyncio.CancelledError:
-                self._set_conn(name, "DISCONNECTED", last_error="CANCELLED")
+                self._set_conn(name, "DISCONNECTED", last_error="CANCELLED", last_disconnected_at_ms=self._clock())
                 raise
             except Exception as exc:
                 self.connection_errors += 1
                 msg = f"{type(exc).__name__}: {exc}"[:240]
                 self._conns[name]["errors"] += 1
-                self._set_conn(name, "DISCONNECTED", last_error=msg)
+                self._set_conn(name, "DISCONNECTED", last_error=msg, last_disconnected_at_ms=self._clock())
                 self._error("CONNECTION_ERROR", {"connection": name, "error": msg})
             if self._stop_event.is_set():
                 break
             attempt += 1
             # Exponential backoff with jitter, interruptible by stop.
             delay = min(self.backoff_max_s, backoff) * (1.0 + self._rng.uniform(0.0, self.jitter))
+            self._conns[name]["last_backoff_ms"] = round(delay * 1000.0, 1)
             try:
                 await asyncio.wait_for(self._stop_event.wait(), timeout=max(0.01, delay))
                 break
@@ -534,6 +566,9 @@ class BinanceFuturesWSConnector:
             "symbols": list(self.symbols),
             "max_symbols": self.plan["max_symbols"],
             "streams": {name: info["streams"] for name, info in self.plan["connections"].items()},
+            "subscriptions": {name: info["streams"] for name, info in self.plan["connections"].items()},
+            "subscription_options": {"book_ticker_enabled": self.plan.get("book_ticker_enabled"),
+                                    "mark_price_enabled": self.plan.get("mark_price_enabled")},
             "connections": {name: dict(c) for name, c in self._conns.items()},
             "messages_received": self.messages_received,
             "events_emitted": self.events_emitted,

@@ -13,9 +13,9 @@ from dataclasses import dataclass, field, asdict
 from pathlib import Path
 from typing import Any
 
-SCHEMA_VERSION = "0.2.0"
+SCHEMA_VERSION = "0.2.0"  # Phase 3 adds optional timestamp fields without breaking 0.2.0 readers
 APP_NAME = "YADUVEER QUANT AI"
-APP_VERSION = "0.2.0-phase2"
+APP_VERSION = "0.3.0-phase3"
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 PYTHON_DIR = PROJECT_ROOT / "python"
@@ -100,6 +100,7 @@ def make_event(
     confidence: float = 1.0,
     receive_ts_ms: int | None = None,
     ingest_ts_ms: int | None = None,
+    receive_mono_ns: int | None = None,
 ) -> dict:
     """Common event envelope from MARKET_DATA_SCHEMA.md (v0.2.0).
 
@@ -119,6 +120,7 @@ def make_event(
         "event_type": event_type,
         "exchange_ts_ms": exchange_ts_ms,
         "receive_ts_ms": rx,
+        "receive_mono_ns": int(receive_mono_ns) if receive_mono_ns is not None else None,
         "ingest_ts_ms": ing,
         "sequence_id": sequence_id,
         "prev_sequence_id": prev_sequence_id,

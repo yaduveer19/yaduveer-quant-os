@@ -15,6 +15,7 @@ return None / empty and the caller must apply a fresh snapshot.
 """
 from __future__ import annotations
 
+import heapq
 import threading
 from decimal import Decimal, InvalidOperation
 from typing import Any, Iterable
@@ -91,13 +92,21 @@ class LocalOrderBook:
     def apply_snapshot(self, snapshot: dict) -> dict:
         """Load a REST depth snapshot. Book becomes SYNCING until a delta bridges it."""
         last_id = snapshot.get("last_update_id")
-        if not isinstance(last_id, int) or last_id < 0:
+        if isinstance(last_id, bool) or not isinstance(last_id, int) or last_id < 0:
             try:
+                if isinstance(last_id, bool):
+                    raise TypeError("bool")
                 last_id = int(last_id)
+                if last_id < 0:
+                    raise ValueError("negative")
             except (TypeError, ValueError):
-                return {"applied": False, "status": self.status, "reason": "BAD_SNAPSHOT_ID"}
-        bids = parse_levels(snapshot.get("bids") or [])
-        asks = parse_levels(snapshot.get("asks") or [])
+                return {"applied": False, "status": self.status, "reason": "BAD_SNAPSHOT_ID", "need_snapshot": False}
+        try:
+            bids = parse_levels(snapshot.get("bids") or [])
+            asks = parse_levels(snapshot.get("asks") or [])
+        except (ValueError, TypeError) as exc:
+            return {"applied": False, "status": self.status, "reason": "MALFORMED_LEVELS",
+                    "detail": str(exc)[:120], "need_snapshot": False}
         with self._lock:
             self.bids = {px: qty for px, qty in bids if qty > 0}
             self.asks = {px: qty for px, qty in asks if qty > 0}
@@ -107,12 +116,15 @@ class LocalOrderBook:
             self.last_snapshot_ts_ms = snapshot.get("receive_ts_ms") or snapshot.get("time_ms")
             if snapshot.get("event_ts_ms") is not None:
                 self.last_event_ts_ms = int(snapshot["event_ts_ms"])
-            if self.bids and self.asks:
+            shape = self._structure_reason_locked()
+            if shape is None:
                 self.status = BOOK_SYNCING
                 self.last_reason = "SNAPSHOT_LOADED"
             else:
                 self.status = BOOK_INVALID
-                self.last_reason = "EMPTY_SNAPSHOT"
+                self.last_reason = {"EMPTY_BID_SIDE": "EMPTY_SNAPSHOT",
+                                    "EMPTY_ASK_SIDE": "EMPTY_SNAPSHOT"}.get(shape, shape)
+                self.resync_count += 1
             return {"applied": True, "status": self.status, "last_update_id": last_id,
                     "reason": self.last_reason}
 
@@ -152,6 +164,10 @@ class LocalOrderBook:
                     self._apply_levels_locked(bid_updates, ask_updates)
                     self.last_update_id = last_id
                     self._touch_timestamps(delta)
+                    shape = self._structure_reason_locked()
+                    if shape is not None:
+                        self._invalidate_locked(shape)
+                        return {"applied": False, "status": self.status, "reason": shape, "need_snapshot": True}
                     self.status = BOOK_VALID
                     self.applied_updates += 1
                     self.last_reason = "BRIDGED_SNAPSHOT"
@@ -181,6 +197,12 @@ class LocalOrderBook:
             self._apply_levels_locked(bid_updates, ask_updates)
             self.last_update_id = last_id
             self._touch_timestamps(delta)
+            shape = self._structure_reason_locked()
+            if shape is not None:
+                # A diff can remove the last level of a side or cross the book. Never
+                # leave status=VALID for an invalid shape; force a fresh snapshot.
+                self._invalidate_locked(shape)
+                return {"applied": False, "status": self.status, "reason": shape, "need_snapshot": True}
             self.applied_updates += 1
             self.last_reason = "OK"
             return {"applied": True, "status": self.status, "reason": "OK", "need_snapshot": False}
@@ -237,18 +259,34 @@ class LocalOrderBook:
             self.asks = {px: self.asks[px] for px in keep}
 
     def _sorted_bids(self, depth: int | None = None) -> list[tuple[Decimal, Decimal]]:
-        rows = sorted(self.bids.items(), key=lambda kv: kv[0], reverse=True)
-        return rows if depth is None else rows[: max(0, depth)]
+        # Top-N only: avoid sorting ~1000-2000 levels on every tick (Phase 3 optimization).
+        if depth is None or depth >= len(self.bids):
+            return sorted(self.bids.items(), key=lambda kv: kv[0], reverse=True)
+        if depth <= 0:
+            return []
+        return heapq.nlargest(depth, self.bids.items(), key=lambda kv: kv[0])
 
     def _sorted_asks(self, depth: int | None = None) -> list[tuple[Decimal, Decimal]]:
-        rows = sorted(self.asks.items(), key=lambda kv: kv[0])
-        return rows if depth is None else rows[: max(0, depth)]
+        if depth is None or depth >= len(self.asks):
+            return sorted(self.asks.items(), key=lambda kv: kv[0])
+        if depth <= 0:
+            return []
+        return heapq.nsmallest(depth, self.asks.items(), key=lambda kv: kv[0])
+
+    def _structure_reason_locked(self) -> str | None:
+        """Return a structural invalidity reason, or None when book shape is valid."""
+        if not self.bids:
+            return "EMPTY_BID_SIDE"
+        if not self.asks:
+            return "EMPTY_ASK_SIDE"
+        if max(self.bids) >= min(self.asks):
+            return "CROSSED_BOOK"
+        return None
 
     # ------------------------------------------------------------- public interface
     def is_valid(self) -> bool:
         with self._lock:
-            return self.status == BOOK_VALID and bool(self.bids) and bool(self.asks) \
-                and max(self.bids) < min(self.asks)
+            return self.status == BOOK_VALID and self._structure_reason_locked() is None
 
     def get_best_bid(self) -> tuple[float, float] | None:
         """(best bid price, best bid quantity) or None when the book is not VALID."""
@@ -337,11 +375,13 @@ class LocalOrderBook:
 
     def get_book_status(self) -> dict:
         with self._lock:
-            valid = self.status == BOOK_VALID and bool(self.bids) and bool(self.asks) \
-                and max(self.bids) < min(self.asks)
+            shape = self._structure_reason_locked()
+            valid = self.status == BOOK_VALID and shape is None
             display_status = self.status
             if not valid and display_status == BOOK_VALID:
-                display_status = BOOK_INVALID  # e.g. crossed book after bridge
+                display_status = BOOK_INVALID  # defensive: never publish an invalid shape as VALID
+                self.last_reason = shape or "INVALID_BOOK_SHAPE"
+                self.status = BOOK_INVALID
             return {
                 "symbol": self.symbol,
                 "venue": self.venue,

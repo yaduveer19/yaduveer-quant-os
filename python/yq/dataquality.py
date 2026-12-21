@@ -48,10 +48,12 @@ def percentile(sorted_values: list[float], p: float) -> float | None:
 class LatencyTracker:
     """Bounded latency observations (milliseconds) with p50 / p95 / p99."""
 
-    def __init__(self, max_samples: int = 20000) -> None:
+    def __init__(self, max_samples: int = 20000, min_samples: int = 1) -> None:
         self._samples: deque[float] = deque(maxlen=max(100, int(max_samples)))
         self._lock = threading.Lock()
         self.count = 0
+        self.min_samples = max(1, int(min_samples))
+        self._cache: dict | None = None
 
     def add(self, value_ms: float | None) -> None:
         if value_ms is None or not isinstance(value_ms, (int, float)) or not math.isfinite(value_ms):
@@ -59,27 +61,38 @@ class LatencyTracker:
         with self._lock:
             self._samples.append(float(value_ms))
             self.count += 1
+            self._cache = None
 
     def reset(self) -> None:
         with self._lock:
             self._samples.clear()
             self.count = 0
+            self._cache = None
 
     def stats(self) -> dict:
         with self._lock:
+            if self._cache is not None:
+                return dict(self._cache)
             vals = sorted(self._samples)
-        if not vals:
-            return {"count": 0, "p50_ms": None, "p95_ms": None, "p99_ms": None,
-                    "min_ms": None, "max_ms": None, "mean_ms": None}
-        return {
-            "count": len(vals),
-            "p50_ms": round(percentile(vals, 50), 3),
-            "p95_ms": round(percentile(vals, 95), 3),
-            "p99_ms": round(percentile(vals, 99), 3),
-            "min_ms": round(vals[0], 3),
-            "max_ms": round(vals[-1], 3),
-            "mean_ms": round(sum(vals) / len(vals), 3),
-        }
+            n = len(vals)
+            sufficient = n >= self.min_samples
+            if not n:
+                out = {"count": 0, "p50_ms": None, "p95_ms": None, "p99_ms": None,
+                       "min_ms": None, "max_ms": None, "mean_ms": None,
+                       "sufficient": False, "min_samples": self.min_samples}
+            else:
+                out = {
+                    "count": n,
+                    "p50_ms": round(percentile(vals, 50), 3) if sufficient else None,
+                    "p95_ms": round(percentile(vals, 95), 3) if sufficient else None,
+                    "p99_ms": round(percentile(vals, 99), 3) if sufficient else None,
+                    "min_ms": round(vals[0], 3),
+                    "max_ms": round(vals[-1], 3),
+                    "mean_ms": round(sum(vals) / n, 3),
+                    "sufficient": sufficient, "min_samples": self.min_samples,
+                }
+            self._cache = out
+            return dict(out)
 
 
 class DataQualityMonitor:
@@ -90,6 +103,7 @@ class DataQualityMonitor:
                  flag_ttl_ms: int = DEFAULT_FLAG_TTL_MS,
                  clock: Callable[[], int] | None = None,
                  latency_max_samples: int = 20000,
+                 latency_min_samples: int = 1,
                  incident_limit: int = 100) -> None:
         self.symbols = [s.upper() for s in symbols]
         self.stale_ms = {**DEFAULT_STALE_MS, **(stale_ms or {})}
@@ -100,9 +114,16 @@ class DataQualityMonitor:
         self.connection_since_ms = self.clock()
         self.connection_reason: str | None = None
         self.connections: dict[str, dict] = {}
-        self.feed_latency = LatencyTracker(latency_max_samples)
-        self.processing_latency = LatencyTracker(latency_max_samples)
-        self.exchange_delay = LatencyTracker(latency_max_samples)
+        self.feed_latency = LatencyTracker(latency_max_samples, latency_min_samples)
+        self.clock_corrected_latency = LatencyTracker(latency_max_samples, latency_min_samples)
+        self.processing_latency = LatencyTracker(latency_max_samples, latency_min_samples)
+        self.queue_latency = LatencyTracker(latency_max_samples, latency_min_samples)
+        self.storage_write_latency = LatencyTracker(latency_max_samples, latency_min_samples)
+        self.storage_event_latency = LatencyTracker(latency_max_samples, latency_min_samples)
+        self.exchange_delay = LatencyTracker(latency_max_samples, latency_min_samples)
+        self._clock_sync: dict | None = None
+        self._clock_offset_ms = 0.0
+        self._clock_synced = False
         self._incidents: deque[dict] = deque(maxlen=max(10, int(incident_limit)))
         self._global_malformed = 0  # malformed frames with no resolvable symbol
         self._state: dict[str, dict] = {}
@@ -154,6 +175,18 @@ class DataQualityMonitor:
                     st["counts"]["malformed_messages"] += 1
                     st["active_flags"]["MALFORMED_MESSAGE"] = self.clock()
 
+    def set_clock_sync(self, estimate: dict | None) -> None:
+        """Attach the latest exchange-vs-local clock offset estimate."""
+        with self._lock:
+            if not isinstance(estimate, dict):
+                return
+            self._clock_sync = dict(estimate)
+            off = estimate.get("offset_ms")
+            if isinstance(off, (int, float)) and math.isfinite(float(off)):
+                # Keep applying the last good offset if a later refresh attempt fails.
+                self._clock_offset_ms = float(off)
+                self._clock_synced = True
+
     # ------------------------------------------------------------- event notes
     def note_event(self, symbol: str, kind: str, *, exchange_ts_ms: int | None,
                    receive_ts_ms: int | None, now_ms: int | None = None) -> None:
@@ -177,11 +210,21 @@ class DataQualityMonitor:
                 delay = rx - int(exchange_ts_ms)
                 self.feed_latency.add(delay)
                 self.exchange_delay.add(now - int(exchange_ts_ms))
+                if self._clock_synced:
+                    # offset = exchange clock - local clock. Corrected local receive time
+                    # is rx - offset, so corrected delay = observed delay - offset.
+                    self.clock_corrected_latency.add(delay - self._clock_offset_ms)
             else:
                 self.feed_latency.add(now - rx)
 
-    def note_processing(self, latency_ms: float | None) -> None:
+    def note_processing(self, latency_ms: float | None, queue_ms: float | None = None) -> None:
         self.processing_latency.add(latency_ms)
+        self.queue_latency.add(queue_ms)
+
+    def note_storage_write(self, duration_ms: float | None, event_to_write_ms: list[float] | None = None) -> None:
+        self.storage_write_latency.add(duration_ms)
+        for v in event_to_write_ms or []:
+            self.storage_event_latency.add(v)
 
     def note_malformed(self, symbol: str | None, detail: str) -> None:
         sym = symbol.upper() if symbol else None
@@ -436,10 +479,22 @@ class DataQualityMonitor:
             "incidents": incidents,
             "totals": totals,
             "latency_ms": {
+                # Observed age: receive_wall - exchange_ts. Includes local clock offset.
+                "observed_event_age": self.feed_latency.stats(),
                 "feed_exchange_to_receive": self.feed_latency.stats(),
+                # Estimated one-way delay after subtracting the estimated clock offset.
+                "clock_corrected_one_way_delay": self.clock_corrected_latency.stats(),
+                # Local monotonic stages (no clock-offset dependence).
+                "queue_delay": self.queue_latency.stats(),
                 "processing": self.processing_latency.stats(),
+                "storage_write": self.storage_write_latency.stats(),
+                "event_to_storage_write": self.storage_event_latency.stats(),
+                # Legacy alias used by the Phase 2 UI/smoke script.
                 "exchange_ts_delay": self.exchange_delay.stats(),
             },
+            "clock": dict(self._clock_sync) if self._clock_sync else {
+                "ok": False, "offset_ms": None, "uncertainty_ms": None,
+                "note": "no clock sync yet; corrected one-way delay is not reported"},
             "stale_ms": dict(self.stale_ms),
             "evaluated_at_ms": now,
         }

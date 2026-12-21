@@ -373,6 +373,8 @@ def build_features(snap: dict, cfg: dict, now: int | None = None) -> dict:
     stream = snap.get("stream") if isinstance(snap.get("stream"), dict) else None
     stream_flow: dict | None = None
     stream_status_name: str | None = None
+    stream_trusted = False
+    stream_block_reasons: list[str] = []
     if stream is not None:
         stream_status_name = stream.get("feed_status")
         sfeats = stream.get("features") or {}
@@ -398,10 +400,32 @@ def build_features(snap: dict, cfg: dict, now: int | None = None) -> dict:
             "data_level": stream.get("data_level"),
         }
         if stream_status_name == "HEALTHY":
-            # Streaming L2 book is the trusted book; REST book staleness flags are not applicable.
-            dq_flags = [f for f in dq_flags if f not in
-                        ("SNAPSHOT_PARTIAL", "STALE", "BOOK_TS_MISSING", "BOOK_MISSING", "CROSSED_BOOK")]
-            if sbook.get("bids") and sbook.get("asks"):
+            # Defense in depth: a HEALTHY label alone is not enough. Reject replay,
+            # missing/mismatched provenance, a non-VALID book, or empty depth.
+            stream_mode = str(stream.get("mode") or "")
+            stream_src = str(stream.get("source") or "")
+            stream_label = str(stream.get("label") or "")
+            stream_prov = stream.get("provenance") if isinstance(stream.get("provenance"), dict) else None
+            bstat = stream.get("book_status") if isinstance(stream.get("book_status"), dict) else {}
+            if ("REPLAY" in stream_mode.upper() or "REPLAY" in stream_label.upper()
+                    or stream_src == "replay" or (stream_prov or {}).get("source") == "replay"):
+                stream_block_reasons.append("NOT_LIVE_REPLAY")
+            if stream_src != "ws_native" or stream_mode != "LIVE_PUBLIC_STREAM":
+                stream_block_reasons.append("NOT_LIVE")
+            if (not stream_prov or stream_prov.get("source") != "ws_native"
+                    or not stream_prov.get("venue") or not stream_prov.get("symbol")
+                    or str(stream_prov.get("data_quality")) != "HEALTHY"):
+                stream_block_reasons.append("PROVENANCE_MISSING")
+            if str(stream_prov.get("symbol") if stream_prov else "").upper() != str(snap.get("symbol") or "").upper() \
+                    or str(stream.get("symbol") or "").upper() != str(snap.get("symbol") or "").upper():
+                stream_block_reasons.append("SYMBOL_MISMATCH")
+            if bstat.get("status") != "VALID" or bstat.get("valid") is not True \
+                    or sbook.get("valid") is not True or not sbook.get("bids") or not sbook.get("asks"):
+                stream_block_reasons.append("BOOK_INVALID")
+            if not stream_block_reasons:
+                # Streaming L2 book is the trusted book; REST book staleness flags are not applicable.
+                dq_flags = [f for f in dq_flags if f not in
+                            ("SNAPSHOT_PARTIAL", "STALE", "BOOK_TS_MISSING", "BOOK_MISSING", "CROSSED_BOOK")]
                 book_feats = {
                     "book_status": "OK",
                     "source": "ws_native_l2",
@@ -427,6 +451,7 @@ def build_features(snap: dict, cfg: dict, now: int | None = None) -> dict:
                     "stream_ts_ms": stream.get("last_event_ts_ms"),
                 }
                 book_status = "OK"
+                stream_trusted = True
                 feats["book"] = book_feats
                 feats["has_book"] = True
                 if sbook.get("mid"):
@@ -445,26 +470,35 @@ def build_features(snap: dict, cfg: dict, now: int | None = None) -> dict:
                     "sequence_gaps": stream_flow.get("sequence_gaps"),
                 }
                 feats["flow_source"] = "binance_agg_trade_stream"
-        else:
-            # A configured stream that is not HEALTHY blocks trusted features.
-            # REST data is never silently substituted as fresh evidence.
-            book_feats = {**book_feats, "book_status": f"STREAM_{stream_status_name or 'UNKNOWN'}",
+        if not stream_trusted:
+            # A configured stream that is not HEALTHY, or claims HEALTHY while its
+            # book/provenance is not trustworthy, blocks trusted features. REST data
+            # is never silently substituted as fresh evidence.
+            dq_flags = [f for f in dq_flags if f not in ("SNAPSHOT_PARTIAL", "STALE")]
+            if stream_block_reasons:
+                dq_flags.append("STREAM_INVALID")
+                for rsn in stream_block_reasons:
+                    dq_flags.append("STREAM_" + str(rsn))
+                status_label = "STREAM_INVALID"
+            else:
+                dq_flags.append("STREAM_" + str(stream_status_name or "UNKNOWN"))
+                for rsn in (stream.get("reasons") or [])[:4]:
+                    dq_flags.append("STREAM_" + str(rsn))
+                status_label = f"STREAM_{stream_status_name or 'UNKNOWN'}"
+            book_feats = {**book_feats, "book_status": status_label,
                           "stale": True, "rest_fallback_not_trusted": True}
             feats["book"] = book_feats
             feats["has_book"] = False
             book_status = "INVALID"
-            dq_flags = [f for f in dq_flags if f not in ("SNAPSHOT_PARTIAL", "STALE")]
-            dq_flags.append("STREAM_" + str(stream_status_name or "UNKNOWN"))
-            for rsn in (stream.get("reasons") or [])[:4]:
-                dq_flags.append("STREAM_" + str(rsn))
 
     # data quality (agent 19)
     status = "OK"
+    age_ms = None
     if stream is not None:
         age_ms = stream.get("feed_age_ms")
-        if stream_status_name == "HEALTHY" and book_status == "OK":
+        if stream_trusted and book_status == "OK":
             status = "OK"
-        elif stream_status_name == "DEGRADED":
+        elif stream_status_name == "DEGRADED" and not stream_block_reasons:
             status = "DEGRADED"
         else:
             status = "INVALID"
@@ -486,12 +520,12 @@ def build_features(snap: dict, cfg: dict, now: int | None = None) -> dict:
     feats["dq"] = {"status": status, "flags": flags, "confidence": conf, "age_ms": age_ms,
                    "book_status": book_status, "errors": errors,
                    "optional_errors": list(snap.get("optional_errors") or []),
-                   "source": ("ws_native" if (stream is not None and stream_status_name == "HEALTHY") else
+                   "source": ("ws_native" if stream_trusted else
                               ("stream_blocked" if stream is not None else "rest_snapshot")),
                    "stream_status": stream_status_name}
     feats["snapshot_ts_ms"] = snap.get("fetched_at_ms")
     feats["as_of_ts_ms"] = (stream.get("last_event_ts_ms")
-                            if (stream is not None and stream_status_name == "HEALTHY")
+                            if stream_trusted
                             else (snap.get("fetched_at_ms") or now))
     feats["provenance"] = _provenance(feats)
     return feats
