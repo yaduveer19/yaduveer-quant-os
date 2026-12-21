@@ -1,6 +1,6 @@
 # PHASE STATUS
 
-Last update: 2026-12-22 (Phase 4 Quant Research Engine complete; see `docs/PHASE4_REPORT.md`).
+Last update: 2026-12-22 (Phase 5 reliability & resilience layer complete; see `docs/PHASE5_REPORT.md`).
 
 ## Phase overview
 
@@ -11,6 +11,7 @@ Last update: 2026-12-22 (Phase 4 Quant Research Engine complete; see `docs/PHASE
 | 2 (project brief) | Event-driven public market data: WebSocket streams, L2 book, microstructure/flow, Parquet + DuckDB, replay, data quality, agent gate, UI | **COMPLETE** | Python implementation on official Binance USD-M public streams; evidence in `docs/PHASE2_REPORT.md`, `docs/PHASE2_SMOKE_RESULTS.json` |
 | 3 (project brief) | Hardening: buffered Parquet rotation, clock offset & latency separation, order-book invariants + top-N `heapq`, WS recovery & optional streams, agent defense-in-depth | **COMPLETE** | App `0.3.0-phase3`; 19 new tests (119 passed, 1 skipped total) + 30.7 s live smoke (54 files vs 1,092; CPU 50.5% vs 83.2%; clock offset −162.3 ± 98.3 ms; identical replay digest); evidence in `docs/PHASE3_REPORT.md`, `docs/PHASE3_SMOKE_RESULTS.json`, `docs/CLOCK_AND_LATENCY_SPEC.md` |
 | 4 (project brief) | Quant Research & Strategy Intelligence Engine (features, footprint/absorption, regime, 10 strategies + MTF, Council v4, research backtest, validation/DSR/PBO, ML pipeline, portfolio/challenge sim, locked execution readiness, UI) | **COMPLETE** | App `0.4.0-phase4`, schema `0.4.0`; 15 new tests (134 passed, 1 skipped total); 12 new spec docs + 10 updated; `LIVE_AUTHORIZED` unreachable (`7` blockers open); evidence in `docs/PHASE4_REPORT.md`, `docs/PHASE4_EVAL_RESULTS.json` |
+| 5 (project brief) | Production reliability: health model, event-loss ledger, queue backpressure/slow consumer, clock-jump detection, DQ gate + feature dependencies, order-book STALE, storage/restart recovery, multi-venue contract, reliability API + Reliability Center UI, soak/benchmark tooling | **COMPLETE** | App `0.5.0-phase5`, persisted schema unchanged (`0.2.0`); 22 new tests (156 passed, 1 skipped total); 45.02 s live public smoke (6/6 VALID, 0 dropped, queue p95 86.4 ms) + offline 6 006-event benchmark (digest identical, 6/6 VALID); evidence in `docs/PHASE5_REPORT.md`, `PHASE5_SOAK_RESULTS.json`, `PHASE5_BENCHMARK_RESULTS.json` |
 | 2 (roadmap) | Desktop application shell (Tauri + React/TS) | PARTIAL | Local FastAPI backend + pywebview/Edge app window works; Tauri packaging deferred |
 | 3 | Exchange adapter framework (streaming) | PARTIAL | Binance USD-M public WS + REST depth snapshot delivered in brief Phase 2; Bybit/OKX/Hyperliquid/Deribit streaming not started |
 | 4 | WebSocket event pipeline | PARTIAL (single venue) | Connector, normalization, bounded queues, backpressure, DQ, latency metrics, Parquet capture, reconnect/backoff implemented + tested; live multi-venue and Rust path later |
@@ -108,6 +109,23 @@ Last update: 2026-12-22 (Phase 4 Quant Research Engine complete; see `docs/PHASE
   reference-only and not wired into runtime, no ML/LLM in the loop, paper trading only.
 - **Phase 3 not started** (per instruction): no multi-venue streaming, no strategy/agent replay,
   no dataset export/compaction, no research/ML work.
+
+## Phase 5 verified by execution on 2026-12-22
+
+1. Phase 0 formula checks: `28/28` (`scripts/phase0_formula_check.py`).
+2. Python `pytest`: **156 passed, 1 skipped** (156+1 collected; the skip is the opt-in live smoke).
+   Phase 5 adds 22 tests in `tests/test_phase5_reliability.py`.
+3. Rust `cargo test --workspace`: **10 passed**.
+4. `node --check desktop/app.js`: syntax OK after adding the Reliability Center.
+5. Live read-only soak (45.02 s, 6 symbols, public WS, temp store): `COMPLETE`, coverage 100 %,
+   9/9 samples `DEGRADED` (storage write p95 2 506.8 ms > 2 500 ms threshold; clock uncertainty
+   reported), feed 6/6 `HEALTHY` from t=5.63 s, books 6/6 `VALID` at every sample, 4 865 messages =
+   4 865 normalized events, 0 dropped/rejected, queue delay p50 0.73 / p95 86.42 / p99 164.06 ms,
+   processing p50 2.06 / p95 5.14 / p99 8.21 ms, feed p50 298 / p95 398 ms, RSS 142.4 MB, storage
+   30 files / 166 240 B avg / 4.99 MB / 0 drops.
+6. Offline benchmark (6 006 synthetic events): 4 430.4 ev/s, 82.99 % of one core, 24 files,
+   35 139 B avg, replay digest identical on two runs, 6/6 final books `VALID`.
+7. Reliability Center UI: **not visually inspected** in a browser this phase (JS syntax + API tests only).
 
 ## Next gate (needs user review before starting)
 

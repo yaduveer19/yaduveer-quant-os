@@ -240,3 +240,22 @@ Research path (separate, read-only): MarketDataStore -> DuckDB/Parquet -> Replay
 - FastAPI exposes `/api/research/{catalog,overview,portfolio,readiness,challenge-sim}`; desktop
   app adds the **Quant Research** screen.
 - Nothing in `yq.research` places orders; `LIVE_AUTHORIZED` is unreachable in Phase 4.
+
+## Phase 5 — Reliability & resilience layer (`python/yq/reliability.py`)
+- Aggregation only: `build_reliability_report()` combines existing payloads into one verdict
+  (`HEALTHY / DEGRADED / UNHEALTHY / UNKNOWN`), with required subsystems gating and a
+  missing-measurement rule that never reports HEALTHY.
+- New deterministic components: `EventLedger` (received→queued→processed→persisted→rejected/
+  dropped, bounded loss reasons), `QueueMonitor` (occupancy, overload, slow consumer, recovery),
+  `ClockJumpDetector`, `evaluate_data_quality_gate()` with explicit `FEATURE_DEPENDENCIES`, and
+  cached `resource_snapshot()` (CPU/RAM/RSS/disk).
+- Connector adds a retry cap, lifecycle log, per-connection health (open-but-silent = DEGRADED)
+  and downtime accounting; the order book adds an explicit `STALE` state; storage failures are
+  now recorded as drops in the ledger, never as persisted events.
+- `python/yq/venue_contract.py` declares the multi-venue contract (Binance implemented; Bybit,
+  OKX, Hyperliquid, Deribit contract-only, no L3 anywhere). One venue stays connected.
+- API: `/api/reliability`, `/api/venues/contract`; UI: **Reliability Center** screen.
+- No new execution path; live trading remains locked.
+- Specs: `docs/PHASE5_RELIABILITY_SPEC.md`, `PHASE5_DATA_INTEGRITY_SPEC.md`,
+  `PHASE5_RECOVERY_SPEC.md`, `PHASE5_OBSERVABILITY_SPEC.md`, `PHASE5_SOAK_TEST_SPEC.md`,
+  `PHASE5_REPORT.md`.

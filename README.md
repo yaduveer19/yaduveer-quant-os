@@ -2,9 +2,11 @@
 
 A multi-exchange cryptocurrency quantitative research and paper-trading platform for Windows.
 Phase 0 (audit, plugin research, specifications), Phase 1 (working foundation + vertical slice)
-and the **Phase 2 event-driven market data plane** (WebSocket-first public Binance USD-M streams,
+the **Phase 2 event-driven market data plane** (WebSocket-first public Binance USD-M streams,
 L2 book, microstructure/flow features, Parquet + DuckDB storage, deterministic replay, data
-quality, agent integration, UI, tests) are complete. No trading code places real orders.
+quality, agent integration, UI, tests) are complete, and **Phase 5 adds a production reliability
+layer** (health model, event-loss accounting, queue backpressure, clock-jump detection,
+storage/restart recovery, Reliability Center UI). No trading code places real orders.
 No exchange keys were requested.
 
 > **Honest status:** every target in this project is a research objective, not a promise.
@@ -22,6 +24,7 @@ No exchange keys were requested.
 | 2 | Event-driven public market data: WebSocket streams, L2 book, microstructure/flow, Parquet + DuckDB storage, replay, data quality, agent gate, UI | **Complete** (Python; report: `docs/PHASE2_REPORT.md`) |
 | 3 | Hardening: storage compaction/rotation, clock offset & latency separation, order-book invariants + `heapq` top-N, WS reconnect invalidation & optional streams, agent defense-in-depth | **Complete** (`0.3.0-phase3`; report: `docs/PHASE3_REPORT.md`) |
 | 4 | Quant Research & Strategy Intelligence Engine (`python/yq/research/`): features, footprint/absorption, regime, 10 strategies + MTF, Council v4, research backtest, purged validation/DSR/PBO, sklearn ML, portfolio/challenge sim, locked readiness, Quant Research UI | **Complete** (`0.4.0-phase4`; report: `docs/PHASE4_REPORT.md`) |
+| 5 | Production reliability: health model, event-loss ledger, queue backpressure, clock-jump detection, DQ gate with feature dependencies, storage/restart recovery, venue contract, reliability API + Reliability Center UI, soak & benchmark tooling | **Complete** (`0.5.0-phase5`; report: `docs/PHASE5_REPORT.md`) |
 | 3 (roadmap) | Desktop application shell (Tauri packaging) | Partially started (local web app + pywebview/Edge window; Tauri deferred) |
 | 4-19 | Multi-venue adapters, research/ML, calibrated agents, live execution, validation gates | Not started |
 

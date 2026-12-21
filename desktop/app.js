@@ -41,10 +41,10 @@ const sideBadge = (side) => {
 const badgeKind = (text) => {
   const t = String(text || "").toUpperCase();
   if (["ACTIVE", "OK", "APPROVE", "APPROVED", "TARGET", "TARGETS", "BUY", "LONG", "HOOK_ONLY", "HEALTHY", "VALID", "LIVE_PUBLIC_STREAM", "CONNECTED"].includes(t)) return "green";
-  if (["REJECT", "REJECTED", "INVALID", "STALE", "STOP", "SELL", "SHORT", "STOPPED", "HALT", "DISCONNECTED", "ERROR", "LOW_DISK", "NOT_CONFIGURED"].includes(t)) return "red";
+  if (["REJECT", "REJECTED", "INVALID", "STALE", "STOP", "SELL", "SHORT", "STOPPED", "HALT", "DISCONNECTED", "ERROR", "LOW_DISK", "NOT_CONFIGURED", "UNHEALTHY", "FAILED", "MISMATCH"].includes(t)) return "red";
   if (["DEGRADED", "PARTIAL", "PAPER_ONLY", "RECONNECTING"].includes(t)) return "amber";
   if (["FORMULAS_ONLY", "CODE_READY_UNREACHABLE", "NO_TRADE", "NOT_APPLICABLE_PAPER"].includes(t)) return "blue";
-  if (["PLANNED", "OFFLINE", "DISABLED", "STREAM_OFF"].includes(t)) return "gray";
+  if (["PLANNED", "OFFLINE", "DISABLED", "STREAM_OFF", "UNKNOWN", "NOT_RUN"].includes(t)) return "gray";
   return "cyan";
 };
 const badge = (text, kind) => `<span class="badge ${kind || badgeKind(text)}">${esc(String(text ?? "—").replace(/_/g, " "))}</span>`;
@@ -59,6 +59,7 @@ const VIEWS = {
   paper: ["Paper Trading", "Simulated account · no exchange keys · no real orders"],
   risk: ["Risk Center", "Deterministic limits, veto log and kill switch"],
   arena: ["Challenge Arena", "INR 1,000 → USD 1,000,000 target: honest math and paper tracker"],
+  reliability: ["Reliability Center", "Phase 5: connection, order-book, queue, storage, clock and event-loss health"],
   data: ["Data & Settings", "WebSocket feed health, storage, sources, safety state and audit log"],
 };
 
@@ -73,6 +74,7 @@ const S = {
   labBusy: false,
   stream: null,
   streamSymbol: null,
+  reliability: null,
   timers: [],
 };
 
@@ -1168,6 +1170,139 @@ function renderData() {
   ]), "No audit entries yet.");
 }
 
+/* ------------------------------------------------------------------ reliability */
+function renderReliability(r) {
+  r = r || {};
+  const sub = r.subsystems || {};
+  const feat = (k, v, s = "") => `<div class="feat"><div class="k">${esc(k)}</div><div class="v">${v}</div>${s ? `<div class="s">${esc(s)}</div>` : ""}</div>`;
+  const latRow = (label, l) => {
+    l = l || {};
+    return [label, l.count ? String(l.count) : "0", l.p50_ms != null ? `${fmt(l.p50_ms, 2)} ms` : "—",
+      l.p95_ms != null ? `${fmt(l.p95_ms, 2)} ms` : "—", l.p99_ms != null ? `${fmt(l.p99_ms, 2)} ms` : "—"];
+  };
+  const overall = r.overall || "UNKNOWN";
+  $("#rel-overall").innerHTML = `${badge(overall)} <span class="muted">${esc(r.label || "")}</span>`;
+  $("#rel-stamp").textContent = r.error ? `report error: ${r.error}` : `evaluated ${timeStr(r.evaluated_at_ms)} · ${r.version || ""}`;
+  const noteEl = $("#rel-note");
+  if (noteEl) {
+    if (r.error) noteEl.innerHTML = `<div class="banner red"><strong>Reliability report failed.</strong> ${esc(r.error)}</div>`;
+    else if (overall === "UNHEALTHY") noteEl.innerHTML = `<div class="banner red"><strong>System UNHEALTHY.</strong> Dependent strategies force ABSTAIN / NO_TRADE. Blockers: ${esc((r.blockers || []).join(", ") || "—")}.</div>`;
+    else if (overall === "DEGRADED") noteEl.innerHTML = `<div class="banner"><strong>System DEGRADED.</strong> ${esc((r.blockers || []).join(", ") || "a measurement is outside its normal band")}. Strategies may abstain.</div>`;
+    else if (overall === "UNKNOWN") noteEl.innerHTML = `<div class="banner"><strong>System UNKNOWN.</strong> Required measurements are missing; this is not a healthy claim. ${esc((r.blockers || []).join(", ") || "")}</div>`;
+    else noteEl.innerHTML = `<div class="banner"><strong>All required measurements are inside their thresholds.</strong> Reliability does not imply a trading edge.</div>`;
+  }
+
+  const conn = sub.connection || {};
+  const dq = sub.data_quality || {};
+  const book = sub.orderbook || {};
+  const queue = sub.queue || {};
+  const storage = sub.storage || {};
+  const clock = sub.clock || {};
+  const res = sub.resources || {};
+  const tp = sub.throughput || {};
+  $("#rel-subsystems").innerHTML = [
+    feat("Connection", badge(conn.health || "UNKNOWN"), `${conn.state || "—"} · ${conn.reason || ""} · reconnects ${conn.reconnects ?? "—"}`),
+    feat("Data quality", badge(dq.health || "UNKNOWN"), `${dq.status || "—"} · malformed ${(dq.totals || {}).malformed_messages ?? "—"}`),
+    feat("Order books", badge(book.health || "UNKNOWN"), `${book.valid_symbols ?? 0}/${book.symbols ?? 0} VALID`),
+    feat("Queue", badge(queue.health || "UNKNOWN"), `${queue.depth ?? "—"} / ${queue.capacity ?? "—"} (${queue.occupancy_pct ?? 0}%) · ${queue.reason || ""}`),
+    feat("Storage", badge(storage.health || "UNKNOWN"), `${storage.status || "—"} · pending ${storage.pending_events ?? "—"} · ${(storage.files ?? "—")} files`),
+    feat("Clock sync", badge(clock.health || "UNKNOWN"), `offset ${fmt(clock.offset_ms, 2)} ms ± ${fmt(clock.uncertainty_ms, 2)} ms · age ${fmt(clock.age_ms, 0)} ms`),
+    feat("Throughput", `${fmt(tp.events_per_sec, 1)} ev/s`, `${fmt(tp.messages_per_sec, 1)} msg/s · sample ${fmt(tp.sample_interval_ms, 0)} ms`),
+    feat("CPU / RAM", `${fmt(res.cpu_pct, 1)}% / ${fmt(res.ram_pct, 1)}%`, `RSS ${fmt(res.rss_mb, 1)} MB · disk free ${fmt(res.disk_free_mb, 0)} MB`),
+  ].join("");
+
+  const perBook = book.per_symbol || {};
+  $("#rel-books").innerHTML = table(
+    ["Symbol", "Book", "Update id", "Gaps", "Resyncs", { label: "Depth age ms", num: true }, "Reason"],
+    Object.entries(perBook).map(([sym, b]) => [
+      `<strong>${esc(sym)}</strong>`, badge(b.book_status || "—", b.book_status === "VALID" ? "green" : "red"),
+      String(b.last_update_id ?? "—"), String(b.sequence_gaps ?? 0), String(b.resyncs ?? 0),
+      fmt(b.depth_age_ms, 0), `<span class="muted" style="font-size:11px">${esc(b.reason || "—")}</span>`,
+    ]), "No per-symbol book status (stream runtime not running)."
+  );
+
+  const acc = r.accounting || {};
+  const counts = acc.counts || {};
+  const lossReasons = acc.loss_reasons || [];
+  $("#rel-ledger").innerHTML = `
+    <div class="kv">
+      <span class="k">Received</span><span>${counts.received ?? 0}</span>
+      <span class="k">Queued</span><span>${counts.queued ?? 0}</span>
+      <span class="k">Processed</span><span>${counts.processed ?? 0}</span>
+      <span class="k">Persisted (write confirmed)</span><span>${counts.persisted ?? 0}</span>
+      <span class="k">Rejected</span><span>${counts.rejected ?? 0}</span>
+      <span class="k">Dropped</span><span>${counts.dropped ?? 0}</span>
+    </div>
+    <div class="hint">${esc(acc.boundary || "Counters since process start; bounded memory.")}</div>`;
+
+  const lat = sub.latency || {};
+  $("#rel-latency").innerHTML = table(
+    ["Stage", { label: "Samples", num: true }, { label: "p50", num: true }, { label: "p95", num: true }, { label: "p99", num: true }],
+    [
+      latRow("Queue delay (local)", lat.queue_delay_ms),
+      latRow("Processing (local)", lat.processing_ms),
+      latRow("Feed (exchange → receive)", lat.feed_ms),
+      latRow("Corrected one-way (estimate)", lat.corrected_one_way_ms),
+      latRow("Storage write (batch)", lat.storage_write_ms),
+      latRow("Event → storage write", lat.event_to_storage_ms),
+    ], "No latency samples yet."
+  );
+
+  const conns = conn.connections || {};
+  const connRows = Object.entries(conns).map(([name, c]) => [
+    `<strong>${esc(name)}</strong>`, badge(c.state || "—", badgeKind(c.state)), badge(c.health || "UNKNOWN", badgeKind(c.health)),
+    String(c.reconnects ?? 0), `${fmt(c.downtime_ms, 0)} ms`, fmt(c.message_age_ms, 0), `${c.stream_count ?? "—"} streams`,
+    `<span class="muted" style="font-size:11px">${esc(c.last_error || "—")}</span>`,
+  ]);
+  const lifecycle = (conn.lifecycle || []).slice(0, 10).map((e) => [
+    timeStr(e.ts_ms), `c${esc(e.connection)}`, `${esc(e.from)} → ${esc(e.to)}`, `<span class="muted" style="font-size:11px">${esc(e.reason || "—")}</span>`,
+  ]);
+  const jumps = ((r.clock_jumps || {}).events || []).slice(0, 5).map((j) => [
+    timeStr(j.ts_ms), `<strong>CLOCK_JUMP</strong>`, `${fmt(j.from_ms, 2)} → ${fmt(j.to_ms, 2)} ms`,
+  ]);
+  $("#rel-conn").innerHTML = table(
+    ["Route", "Socket", "Health", { label: "Reconnects", num: true }, { label: "Downtime", num: true }, { label: "Msg age ms", num: true }, "Streams", "Last error"],
+    connRows, "No connection objects (stream runtime not running)."
+  ) + `<div class="hint" style="margin:8px 0 4px">Lifecycle (latest)</div>` +
+    table(["Time", "Route", "Transition", "Reason"], lifecycle, "No lifecycle transitions recorded.") +
+    (jumps.length ? `<div class="hint" style="margin:8px 0 4px">Clock jumps</div>` + table(["Time", "Kind", "Offset change"], jumps, "") : "");
+
+  $("#rel-loss").innerHTML = table(
+    ["Stage", "Reason", "Type", "Symbol", { label: "Count", num: true }, "First", "Last"],
+    lossReasons.map((x) => [esc(x.stage), `<strong>${esc(x.reason)}</strong>`, esc(x.event_type), esc(x.symbol),
+      String(x.count ?? 0), timeStr(x.first_ts_ms), timeStr(x.last_ts_ms)]),
+    "No dropped or rejected events recorded."
+  );
+
+  const rec = r.recovery || {};
+  const incidents = ((S.state || {}).stream && ((S.state.stream.dq || {}).incidents || [])) || [];
+  $("#rel-events").innerHTML = `
+    <div class="kv">
+      <span class="k">Books needing snapshot</span><span>${esc((rec.books_need_snapshot || []).join(", ") || "none")}</span>
+      <span class="k">Storage tmp files removed</span><span>${rec.storage_tmp_removed ?? "—"}</span>
+      <span class="k">Corrupt files quarantined</span><span>${rec.storage_corrupt_quarantined ?? "—"}</span>
+      <span class="k">Clock jumps</span><span>${(r.clock_jumps || {}).jumps ?? 0}</span>
+    </div>
+    <div class="hint" style="margin-top:6px">${esc(rec.note || "")}</div>` +
+    table(["Time", "Kind", "Symbol", "Detail"], incidents.slice(0, 12).map((i) => [
+      timeStr(i.ts_ms), `<strong>${esc(i.kind)}</strong>`, esc(i.symbol || "—"),
+      `<span class="mono" style="font-size:11px;word-break:break-all">${esc(typeof i.detail === "string" ? i.detail : JSON.stringify(i.detail)).slice(0, 140)}</span>`,
+    ]), "No recent incidents.");
+}
+
+async function loadReliability() {
+  try {
+    const r = await api("/api/reliability");
+    S.reliability = r;
+    if (S.view === "reliability") renderReliability(r);
+    return r;
+  } catch (e) {
+    S.reliability = { overall: "UNKNOWN", label: "SYSTEM UNKNOWN", error: e.message, subsystems: {}, blockers: ["API_UNREACHABLE"] };
+    if (S.view === "reliability") renderReliability(S.reliability);
+    return null;
+  }
+}
+
 /* ------------------------------------------------------------------ navigation & polling */
 function renderCurrent() {
   switch (S.view) {
@@ -1175,6 +1310,7 @@ function renderCurrent() {
     case "paper": renderPaper(); break;
     case "risk": renderRisk(); break;
     case "data": renderData(); break;
+    case "reliability": renderReliability(S.reliability); break;
     case "swarm": if (S.cached) renderSwarm(); break;
     default: break;
   }
@@ -1188,6 +1324,7 @@ function setView(view) {
   if (location.hash !== `#${view}`) history.replaceState(null, "", `#${view}`);
   updateChrome();
   if (view === "dashboard" || view === "paper" || view === "risk" || view === "data") renderCurrent();
+  if (view === "reliability") { if (S.reliability) renderReliability(S.reliability); loadReliability(); }
   if (view === "terminal") { loadMarket(false); loadStream(); }
   if (view === "swarm") loadCached();
   if (view === "research") loadResearch();
@@ -1314,6 +1451,9 @@ function bindEvents() {
   $("#risk-kill-on").addEventListener("click", () => onKill(true));
   $("#risk-kill-off").addEventListener("click", () => onKill(false));
 
+  // reliability
+  $("#rel-refresh").addEventListener("click", () => loadReliability());
+
   window.addEventListener("hashchange", () => {
     const v = (location.hash || "#dashboard").slice(1);
     if (VIEWS[v] && v !== S.view) setView(v);
@@ -1338,6 +1478,10 @@ function startTimers() {
     if (document.visibilityState === "hidden" || S.view !== "terminal") return;
     loadStream();
   }, 2000);
+  setInterval(() => {
+    if (document.visibilityState === "hidden" || S.view !== "reliability") return;
+    loadReliability();
+  }, 3000);
 }
 
 document.addEventListener("DOMContentLoaded", async () => {

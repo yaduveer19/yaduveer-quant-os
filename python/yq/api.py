@@ -156,6 +156,18 @@ def storage_status():
     return get_os().storage_status()
 
 
+@app.get("/api/reliability")
+def reliability():
+    """Phase 5 operational health: connections, queue, storage, clock, data integrity."""
+    return get_os().reliability_status()
+
+
+@app.get("/api/venues/contract")
+def venue_contract():
+    from .venue_contract import capability_matrix
+    return capability_matrix()
+
+
 @app.get("/api/research/catalog")
 def research_catalog():
     return get_os().research_catalog()

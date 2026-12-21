@@ -308,3 +308,51 @@ Date: 2026-12-22. Status: Accepted. Six operational modes are defined; `LIVE_AUT
 `PermissionError` in `assert_mode_allowed` and triggers `LIVE_AUTHORIZED_FORBIDDEN` in `risk.py`.
 Readiness assessment reports `7` open blockers; no live execution code is activated.
 
+## D-041 Reliability verdict is separate from socket state
+
+Date: 2026-12-22. Status: Accepted. Socket states stay `STOPPED/CONNECTING/CONNECTED/RECONNECTING/DISCONNECTED`;
+`DEGRADED` is a health verdict computed from message recency and required measurements. This avoids
+fake state transitions while still refusing to call an open-but-silent socket healthy.
+
+## D-042 A missing required measurement is never HEALTHY
+
+Date: 2026-12-22. Status: Accepted. `worst_health()` ranks `UNHEALTHY > DEGRADED > HEALTHY > UNKNOWN`,
+and an `UNKNOWN` required subsystem caps `overall` at `DEGRADED`. `UNKNOWN` is shown in the UI rather
+than a green badge.
+
+## D-043 Event loss is explicitly accounted, persisted means confirmed
+
+Date: 2026-12-22. Status: Accepted. `EventLedger` tracks received/queued/processed/persisted/rejected/
+dropped with bounded loss-reason rows. `persisted` increments only after the storage write cycle
+renames the Parquet file; a failed cycle increments `dropped` (`STORAGE_WRITE_FAILURE`).
+
+## D-044 Reliability thresholds are configuration, not code
+
+Date: 2026-12-22. Status: Accepted. `stream.reliability` in `config/default.json` holds every threshold
+(queue, latency, clock, storage, disk, CPU/RAM). Defaults mirror `DEFAULT_THRESHOLDS` in
+`python/yq/reliability.py`; no threshold is hidden in the UI.
+
+## D-045 Data-quality gate uses declared feature dependencies
+
+Date: 2026-12-22. Status: Accepted. `FEATURE_DEPENDENCIES` maps features to `depth`/`trades`/
+`mark_price` sources; missing or stale sources mark dependent features blocked and force
+`ABSTAIN`/`NO_TRADE`. Missing data is never converted to zero.
+
+## D-046 Order book gains an explicit STALE state
+
+Date: 2026-12-22. Status: Accepted. `mark_stale()` keeps levels for diagnostics but publishes no
+derived value; runtime DQ `STALE` remains the authoritative freshness gate. `is_stale(now_ms, max_age_ms)`
+is available to callers. Book levels only ever come from aggregated L2; no L3 claim.
+
+## D-047 Multi-venue contract is metadata-only in Phase 5
+
+Date: 2026-12-22. Status: Accepted. `python/yq/venue_contract.py` declares capabilities for Binance,
+Bybit, OKX, Hyperliquid and Deribit. Only Binance is connected; other venues are marked
+`CONTRACT_ONLY_NOT_CONNECTED` and `UNSUPPORTED` where not implemented. No venue is claimed to offer L3.
+
+## D-048 Soak results must state their real duration and coverage
+
+Date: 2026-12-22. Status: Accepted. `phase5_soak_test.py` marks a run `COMPLETE` only at ≥95% coverage;
+otherwise `INCOMPLETE` with a reason. The Phase 5 evidence is a 45.02 s development smoke, not a 24 h
+soak, and is labelled as such in every report. A synthetic benchmark is never described as live.
+

@@ -161,3 +161,17 @@ Backward-compatible fail-closed gates added without weakening existing limits:
 - `SLIPPAGE_TOO_HIGH` (`max_slippage_bps`), `FUNDING_RATE_EXTREME` (`max_funding_rate_bps`)
 - `MAX_ACCOUNT_LEVERAGE` (`max_account_leverage`), `MAX_CORRELATED_EXPOSURE` (`max_correlated_exposure_pct`)
 Details: `docs/PORTFOLIO_RISK_SPEC.md`.
+
+## Phase 5 additions (reliability inputs, no gate weakened)
+- The deterministic Risk Engine stays independent of LLMs and strategy agents and keeps the
+  final veto. Phase 5 adds **inputs**, not bypasses:
+  - `evaluate_data_quality_gate()` returns `ALLOW` only for `HEALTHY` status with a `VALID` book
+    and fresh required sources; `ABSTAIN`/`NO_TRADE` otherwise. Blocked features are listed, never
+    zero-filled.
+  - Reliability blockers (`UNHEALTHY` connection, data quality, book, storage or clock) are
+    visible at `/api/reliability`; a non-`HEALTHY` feed continues to add `DATA_QUALITY_GATE` and
+    `STREAM_<status>` to the council rationale.
+  - No new order route, no hidden override, no environment shortcut. `LIVE_AUTHORIZED` remains
+    unreachable and `live_locked` stays `true`.
+- Reliability health is not a risk approval: a `HEALTHY` infrastructure report does not authorize
+  a trade and does not imply an edge.

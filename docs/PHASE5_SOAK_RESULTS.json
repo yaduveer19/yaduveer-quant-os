@@ -1,0 +1,975 @@
+{
+  "phase": 5,
+  "kind": "LIVE_PUBLIC_READ_ONLY_SOAK",
+  "label": "Phase 5 development smoke (45 s, not a 24 h soak)",
+  "status": "COMPLETE",
+  "error": null,
+  "started_at": "2026-12-21T23:01:20.821000+00:00",
+  "target_seconds": 45.0,
+  "elapsed_seconds": 45.02,
+  "coverage_pct": 100.0,
+  "sample_interval_s": 5.0,
+  "sample_count": 9,
+  "max_sample_gap_s": 5.06,
+  "first_healthy_s": 5.63,
+  "health_counts": {
+    "DEGRADED": 9
+  },
+  "symbols": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "SOLUSDT",
+    "XRPUSDT",
+    "BNBUSDT",
+    "DOGEUSDT"
+  ],
+  "book_ticker_enabled": false,
+  "machine": {
+    "platform": "Windows-11-10.0.26300-SP0",
+    "python": "3.14.5",
+    "cpu_logical": 8,
+    "ram_gb": 5.83
+  },
+  "final": {
+    "feed_status": "HEALTHY",
+    "books": {
+      "BTCUSDT": "VALID",
+      "ETHUSDT": "VALID",
+      "SOLUSDT": "VALID",
+      "XRPUSDT": "VALID",
+      "BNBUSDT": "VALID",
+      "DOGEUSDT": "VALID"
+    },
+    "dq_status": {
+      "BTCUSDT": "HEALTHY",
+      "ETHUSDT": "HEALTHY",
+      "SOLUSDT": "HEALTHY",
+      "XRPUSDT": "HEALTHY",
+      "BNBUSDT": "HEALTHY",
+      "DOGEUSDT": "HEALTHY"
+    },
+    "reconnects": 0,
+    "messages": 4865,
+    "events": 4865,
+    "dropped_events": 0,
+    "accounting": {
+      "received": 4865,
+      "queued": 4865,
+      "processed": 4865,
+      "persisted": 362,
+      "rejected": 0,
+      "dropped": 0
+    }
+  },
+  "storage_final": {
+    "status": "STOPPED",
+    "events_written": 4871,
+    "raw_written": 4865,
+    "files": 30,
+    "avg_file_bytes": 166240.1,
+    "dataset_bytes": 4987204,
+    "dropped_events": 0,
+    "rejected_events": 0,
+    "queue": {
+      "events_pending": 0,
+      "raw_pending": 0,
+      "maxsize": 50000,
+      "depth_pct": 0.0
+    },
+    "write_latency_ms": {
+      "count": 6,
+      "p50_ms": 40.945,
+      "p95_ms": 2506.808,
+      "p99_ms": 2506.808,
+      "min_ms": 10.438,
+      "max_ms": 2506.808,
+      "mean_ms": 512.902
+    },
+    "incidents": []
+  },
+  "samples": [
+    {
+      "t_s": 5.63,
+      "ts_ms": 1797894086455,
+      "overall": "DEGRADED",
+      "feed_status": "HEALTHY",
+      "connector_state": "CONNECTED",
+      "reconnects": 0,
+      "messages": 446,
+      "events": 446,
+      "throughput": {
+        "messages_per_sec": null,
+        "events_per_sec": null,
+        "sample_interval_ms": null,
+        "messages_total": 446,
+        "events_total": 446,
+        "definition": "delta between consecutive /api/stream|reliability calls"
+      },
+      "queue": {
+        "depth": 0,
+        "maxsize": 20000,
+        "dropped_by_consumer": 0
+      },
+      "dropped_events": 0,
+      "books": {
+        "BTCUSDT": "VALID",
+        "ETHUSDT": "VALID",
+        "SOLUSDT": "VALID",
+        "XRPUSDT": "VALID",
+        "BNBUSDT": "VALID",
+        "DOGEUSDT": "VALID"
+      },
+      "dq_status": {
+        "BTCUSDT": "HEALTHY",
+        "ETHUSDT": "HEALTHY",
+        "SOLUSDT": "HEALTHY",
+        "XRPUSDT": "HEALTHY",
+        "BNBUSDT": "HEALTHY",
+        "DOGEUSDT": "HEALTHY"
+      },
+      "storage_status": "HEALTHY",
+      "storage_files": 0,
+      "latency": {
+        "queue_delay": {
+          "count": 446,
+          "p50_ms": 0.544,
+          "p95_ms": 17.27,
+          "p99_ms": 24.843,
+          "min_ms": 0.073,
+          "max_ms": 29.323,
+          "mean_ms": 3.917
+        },
+        "processing": {
+          "count": 446,
+          "p50_ms": 1.539,
+          "p95_ms": 2.954,
+          "p99_ms": 4.523,
+          "min_ms": 0.008,
+          "max_ms": 15.939,
+          "mean_ms": 1.566
+        },
+        "feed": {
+          "count": 446,
+          "p50_ms": 297.0,
+          "p95_ms": 365.0,
+          "p99_ms": 382.0,
+          "min_ms": 286.0,
+          "max_ms": 395.0,
+          "mean_ms": 307.226
+        },
+        "storage_write": {
+          "count": 0,
+          "p50_ms": null,
+          "p95_ms": null,
+          "p99_ms": null,
+          "min_ms": null,
+          "max_ms": null,
+          "mean_ms": null
+        }
+      },
+      "resources": {
+        "health": "HEALTHY",
+        "reasons": [],
+        "ok": true,
+        "cpu_pct": 50.0,
+        "ram_pct": 87.8,
+        "rss_mb": 97.88,
+        "disk_free_mb": 324360.8,
+        "sampled_at_ms": 1797894086454
+      },
+      "accounting": {
+        "received": 446,
+        "queued": 446,
+        "processed": 446,
+        "persisted": 0,
+        "rejected": 0,
+        "dropped": 0
+      }
+    },
+    {
+      "t_s": 10.65,
+      "ts_ms": 1797894091470,
+      "overall": "DEGRADED",
+      "feed_status": "HEALTHY",
+      "connector_state": "CONNECTED",
+      "reconnects": 0,
+      "messages": 922,
+      "events": 922,
+      "throughput": {
+        "messages_per_sec": 95.01,
+        "events_per_sec": 95.01,
+        "sample_interval_ms": 5010,
+        "messages_total": 922,
+        "events_total": 922,
+        "definition": "delta between consecutive /api/stream|reliability calls"
+      },
+      "queue": {
+        "depth": 0,
+        "maxsize": 20000,
+        "dropped_by_consumer": 0
+      },
+      "dropped_events": 0,
+      "books": {
+        "BTCUSDT": "VALID",
+        "ETHUSDT": "VALID",
+        "SOLUSDT": "VALID",
+        "XRPUSDT": "VALID",
+        "BNBUSDT": "VALID",
+        "DOGEUSDT": "VALID"
+      },
+      "dq_status": {
+        "BTCUSDT": "HEALTHY",
+        "ETHUSDT": "HEALTHY",
+        "SOLUSDT": "HEALTHY",
+        "XRPUSDT": "HEALTHY",
+        "BNBUSDT": "HEALTHY",
+        "DOGEUSDT": "HEALTHY"
+      },
+      "storage_status": "HEALTHY",
+      "storage_files": 0,
+      "latency": {
+        "queue_delay": {
+          "count": 922,
+          "p50_ms": 0.434,
+          "p95_ms": 16.358,
+          "p99_ms": 22.64,
+          "min_ms": 0.073,
+          "max_ms": 29.323,
+          "mean_ms": 2.905
+        },
+        "processing": {
+          "count": 922,
+          "p50_ms": 1.598,
+          "p95_ms": 3.03,
+          "p99_ms": 4.404,
+          "min_ms": 0.007,
+          "max_ms": 15.939,
+          "mean_ms": 1.672
+        },
+        "feed": {
+          "count": 922,
+          "p50_ms": 295.0,
+          "p95_ms": 357.0,
+          "p99_ms": 381.0,
+          "min_ms": 286.0,
+          "max_ms": 395.0,
+          "mean_ms": 302.821
+        },
+        "storage_write": {
+          "count": 0,
+          "p50_ms": null,
+          "p95_ms": null,
+          "p99_ms": null,
+          "min_ms": null,
+          "max_ms": null,
+          "mean_ms": null
+        }
+      },
+      "resources": {
+        "health": "HEALTHY",
+        "reasons": [],
+        "ok": true,
+        "cpu_pct": 23.9,
+        "ram_pct": 87.9,
+        "rss_mb": 102.2,
+        "disk_free_mb": 324360.2,
+        "sampled_at_ms": 1797894091469
+      },
+      "accounting": {
+        "received": 922,
+        "queued": 922,
+        "processed": 922,
+        "persisted": 0,
+        "rejected": 0,
+        "dropped": 0
+      }
+    },
+    {
+      "t_s": 15.66,
+      "ts_ms": 1797894096482,
+      "overall": "DEGRADED",
+      "feed_status": "HEALTHY",
+      "connector_state": "CONNECTED",
+      "reconnects": 0,
+      "messages": 1599,
+      "events": 1599,
+      "throughput": {
+        "messages_per_sec": 135.238,
+        "events_per_sec": 135.238,
+        "sample_interval_ms": 5006,
+        "messages_total": 1599,
+        "events_total": 1599,
+        "definition": "delta between consecutive /api/stream|reliability calls"
+      },
+      "queue": {
+        "depth": 0,
+        "maxsize": 20000,
+        "dropped_by_consumer": 0
+      },
+      "dropped_events": 0,
+      "books": {
+        "BTCUSDT": "VALID",
+        "ETHUSDT": "VALID",
+        "SOLUSDT": "VALID",
+        "XRPUSDT": "VALID",
+        "BNBUSDT": "VALID",
+        "DOGEUSDT": "VALID"
+      },
+      "dq_status": {
+        "BTCUSDT": "HEALTHY",
+        "ETHUSDT": "HEALTHY",
+        "SOLUSDT": "HEALTHY",
+        "XRPUSDT": "HEALTHY",
+        "BNBUSDT": "HEALTHY",
+        "DOGEUSDT": "HEALTHY"
+      },
+      "storage_status": "HEALTHY",
+      "storage_files": 1,
+      "latency": {
+        "queue_delay": {
+          "count": 1599,
+          "p50_ms": 0.692,
+          "p95_ms": 67.488,
+          "p99_ms": 121.523,
+          "min_ms": 0.073,
+          "max_ms": 156.935,
+          "mean_ms": 10.489
+        },
+        "processing": {
+          "count": 1599,
+          "p50_ms": 1.785,
+          "p95_ms": 4.598,
+          "p99_ms": 6.173,
+          "min_ms": 0.007,
+          "max_ms": 15.939,
+          "mean_ms": 2.076
+        },
+        "feed": {
+          "count": 1599,
+          "p50_ms": 298.0,
+          "p95_ms": 396.0,
+          "p99_ms": 456.0,
+          "min_ms": 286.0,
+          "max_ms": 570.0,
+          "mean_ms": 313.031
+        },
+        "storage_write": {
+          "count": 1,
+          "p50_ms": 2506.808,
+          "p95_ms": 2506.808,
+          "p99_ms": 2506.808,
+          "min_ms": 2506.808,
+          "max_ms": 2506.808,
+          "mean_ms": 2506.808
+        }
+      },
+      "resources": {
+        "health": "HEALTHY",
+        "reasons": [],
+        "ok": true,
+        "cpu_pct": 51.3,
+        "ram_pct": 87.4,
+        "rss_mb": 150.73,
+        "disk_free_mb": 324359.8,
+        "sampled_at_ms": 1797894096481
+      },
+      "accounting": {
+        "received": 1599,
+        "queued": 1599,
+        "processed": 1599,
+        "persisted": 0,
+        "rejected": 0,
+        "dropped": 0
+      }
+    },
+    {
+      "t_s": 20.68,
+      "ts_ms": 1797894101500,
+      "overall": "DEGRADED",
+      "feed_status": "HEALTHY",
+      "connector_state": "CONNECTED",
+      "reconnects": 0,
+      "messages": 2003,
+      "events": 2003,
+      "throughput": {
+        "messages_per_sec": 80.703,
+        "events_per_sec": 80.703,
+        "sample_interval_ms": 5006,
+        "messages_total": 2003,
+        "events_total": 2003,
+        "definition": "delta between consecutive /api/stream|reliability calls"
+      },
+      "queue": {
+        "depth": 0,
+        "maxsize": 20000,
+        "dropped_by_consumer": 0
+      },
+      "dropped_events": 0,
+      "books": {
+        "BTCUSDT": "VALID",
+        "ETHUSDT": "VALID",
+        "SOLUSDT": "VALID",
+        "XRPUSDT": "VALID",
+        "BNBUSDT": "VALID",
+        "DOGEUSDT": "VALID"
+      },
+      "dq_status": {
+        "BTCUSDT": "HEALTHY",
+        "ETHUSDT": "HEALTHY",
+        "SOLUSDT": "HEALTHY",
+        "XRPUSDT": "HEALTHY",
+        "BNBUSDT": "HEALTHY",
+        "DOGEUSDT": "HEALTHY"
+      },
+      "storage_status": "HEALTHY",
+      "storage_files": 1,
+      "latency": {
+        "queue_delay": {
+          "count": 2003,
+          "p50_ms": 0.517,
+          "p95_ms": 55.131,
+          "p99_ms": 116.415,
+          "min_ms": 0.073,
+          "max_ms": 156.935,
+          "mean_ms": 8.828
+        },
+        "processing": {
+          "count": 2003,
+          "p50_ms": 1.785,
+          "p95_ms": 4.597,
+          "p99_ms": 6.526,
+          "min_ms": 0.007,
+          "max_ms": 87.967,
+          "mean_ms": 2.15
+        },
+        "feed": {
+          "count": 2003,
+          "p50_ms": 296.0,
+          "p95_ms": 381.0,
+          "p99_ms": 454.0,
+          "min_ms": 286.0,
+          "max_ms": 570.0,
+          "mean_ms": 310.384
+        },
+        "storage_write": {
+          "count": 1,
+          "p50_ms": 2506.808,
+          "p95_ms": 2506.808,
+          "p99_ms": 2506.808,
+          "min_ms": 2506.808,
+          "max_ms": 2506.808,
+          "mean_ms": 2506.808
+        }
+      },
+      "resources": {
+        "health": "HEALTHY",
+        "reasons": [],
+        "ok": true,
+        "cpu_pct": 30.8,
+        "ram_pct": 87.1,
+        "rss_mb": 151.43,
+        "disk_free_mb": 324359.2,
+        "sampled_at_ms": 1797894101496
+      },
+      "accounting": {
+        "received": 2003,
+        "queued": 2003,
+        "processed": 2003,
+        "persisted": 0,
+        "rejected": 0,
+        "dropped": 0
+      }
+    },
+    {
+      "t_s": 25.7,
+      "ts_ms": 1797894106518,
+      "overall": "DEGRADED",
+      "feed_status": "HEALTHY",
+      "connector_state": "CONNECTED",
+      "reconnects": 0,
+      "messages": 2606,
+      "events": 2606,
+      "throughput": {
+        "messages_per_sec": 120.287,
+        "events_per_sec": 120.287,
+        "sample_interval_ms": 5013,
+        "messages_total": 2606,
+        "events_total": 2606,
+        "definition": "delta between consecutive /api/stream|reliability calls"
+      },
+      "queue": {
+        "depth": 0,
+        "maxsize": 20000,
+        "dropped_by_consumer": 0
+      },
+      "dropped_events": 0,
+      "books": {
+        "BTCUSDT": "VALID",
+        "ETHUSDT": "VALID",
+        "SOLUSDT": "VALID",
+        "XRPUSDT": "VALID",
+        "BNBUSDT": "VALID",
+        "DOGEUSDT": "VALID"
+      },
+      "dq_status": {
+        "BTCUSDT": "HEALTHY",
+        "ETHUSDT": "HEALTHY",
+        "SOLUSDT": "HEALTHY",
+        "XRPUSDT": "HEALTHY",
+        "BNBUSDT": "HEALTHY",
+        "DOGEUSDT": "HEALTHY"
+      },
+      "storage_status": "HEALTHY",
+      "storage_files": 2,
+      "latency": {
+        "queue_delay": {
+          "count": 2606,
+          "p50_ms": 0.545,
+          "p95_ms": 51.084,
+          "p99_ms": 107.009,
+          "min_ms": 0.073,
+          "max_ms": 156.935,
+          "mean_ms": 8.822
+        },
+        "processing": {
+          "count": 2606,
+          "p50_ms": 1.875,
+          "p95_ms": 4.609,
+          "p99_ms": 6.526,
+          "min_ms": 0.007,
+          "max_ms": 87.967,
+          "mean_ms": 2.2
+        },
+        "feed": {
+          "count": 2606,
+          "p50_ms": 296.0,
+          "p95_ms": 378.0,
+          "p99_ms": 454.0,
+          "min_ms": 286.0,
+          "max_ms": 570.0,
+          "mean_ms": 309.178
+        },
+        "storage_write": {
+          "count": 2,
+          "p50_ms": 33.328,
+          "p95_ms": 2506.808,
+          "p99_ms": 2506.808,
+          "min_ms": 33.328,
+          "max_ms": 2506.808,
+          "mean_ms": 1270.068
+        }
+      },
+      "resources": {
+        "health": "HEALTHY",
+        "reasons": [],
+        "ok": true,
+        "cpu_pct": 24.1,
+        "ram_pct": 87.5,
+        "rss_mb": 155.49,
+        "disk_free_mb": 324358.8,
+        "sampled_at_ms": 1797894106515
+      },
+      "accounting": {
+        "received": 2607,
+        "queued": 2607,
+        "processed": 2607,
+        "persisted": 0,
+        "rejected": 0,
+        "dropped": 0
+      }
+    },
+    {
+      "t_s": 30.71,
+      "ts_ms": 1797894111531,
+      "overall": "DEGRADED",
+      "feed_status": "HEALTHY",
+      "connector_state": "CONNECTED",
+      "reconnects": 0,
+      "messages": 3163,
+      "events": 3163,
+      "throughput": {
+        "messages_per_sec": 110.956,
+        "events_per_sec": 110.956,
+        "sample_interval_ms": 5011,
+        "messages_total": 3163,
+        "events_total": 3163,
+        "definition": "delta between consecutive /api/stream|reliability calls"
+      },
+      "queue": {
+        "depth": 0,
+        "maxsize": 20000,
+        "dropped_by_consumer": 0
+      },
+      "dropped_events": 0,
+      "books": {
+        "BTCUSDT": "VALID",
+        "ETHUSDT": "VALID",
+        "SOLUSDT": "VALID",
+        "XRPUSDT": "VALID",
+        "BNBUSDT": "VALID",
+        "DOGEUSDT": "VALID"
+      },
+      "dq_status": {
+        "BTCUSDT": "HEALTHY",
+        "ETHUSDT": "HEALTHY",
+        "SOLUSDT": "HEALTHY",
+        "XRPUSDT": "HEALTHY",
+        "BNBUSDT": "HEALTHY",
+        "DOGEUSDT": "HEALTHY"
+      },
+      "storage_status": "HEALTHY",
+      "storage_files": 3,
+      "latency": {
+        "queue_delay": {
+          "count": 3163,
+          "p50_ms": 0.546,
+          "p95_ms": 59.835,
+          "p99_ms": 107.75,
+          "min_ms": 0.073,
+          "max_ms": 156.935,
+          "mean_ms": 9.671
+        },
+        "processing": {
+          "count": 3163,
+          "p50_ms": 1.906,
+          "p95_ms": 4.541,
+          "p99_ms": 6.179,
+          "min_ms": 0.006,
+          "max_ms": 87.967,
+          "mean_ms": 2.213
+        },
+        "feed": {
+          "count": 3163,
+          "p50_ms": 296.0,
+          "p95_ms": 369.0,
+          "p99_ms": 451.0,
+          "min_ms": 286.0,
+          "max_ms": 570.0,
+          "mean_ms": 309.389
+        },
+        "storage_write": {
+          "count": 3,
+          "p50_ms": 33.328,
+          "p95_ms": 2506.808,
+          "p99_ms": 2506.808,
+          "min_ms": 10.438,
+          "max_ms": 2506.808,
+          "mean_ms": 850.191
+        }
+      },
+      "resources": {
+        "health": "HEALTHY",
+        "reasons": [],
+        "ok": true,
+        "cpu_pct": 18.7,
+        "ram_pct": 88.4,
+        "rss_mb": 158.61,
+        "disk_free_mb": 324358.5,
+        "sampled_at_ms": 1797894111530
+      },
+      "accounting": {
+        "received": 3163,
+        "queued": 3163,
+        "processed": 3163,
+        "persisted": 0,
+        "rejected": 0,
+        "dropped": 0
+      }
+    },
+    {
+      "t_s": 35.72,
+      "ts_ms": 1797894116545,
+      "overall": "DEGRADED",
+      "feed_status": "HEALTHY",
+      "connector_state": "CONNECTED",
+      "reconnects": 0,
+      "messages": 3780,
+      "events": 3780,
+      "throughput": {
+        "messages_per_sec": 123.252,
+        "events_per_sec": 123.252,
+        "sample_interval_ms": 5006,
+        "messages_total": 3780,
+        "events_total": 3780,
+        "definition": "delta between consecutive /api/stream|reliability calls"
+      },
+      "queue": {
+        "depth": 0,
+        "maxsize": 20000,
+        "dropped_by_consumer": 0
+      },
+      "dropped_events": 0,
+      "books": {
+        "BTCUSDT": "VALID",
+        "ETHUSDT": "VALID",
+        "SOLUSDT": "VALID",
+        "XRPUSDT": "VALID",
+        "BNBUSDT": "VALID",
+        "DOGEUSDT": "VALID"
+      },
+      "dq_status": {
+        "BTCUSDT": "HEALTHY",
+        "ETHUSDT": "HEALTHY",
+        "SOLUSDT": "HEALTHY",
+        "XRPUSDT": "HEALTHY",
+        "BNBUSDT": "HEALTHY",
+        "DOGEUSDT": "HEALTHY"
+      },
+      "storage_status": "HEALTHY",
+      "storage_files": 3,
+      "latency": {
+        "queue_delay": {
+          "count": 3780,
+          "p50_ms": 0.61,
+          "p95_ms": 76.027,
+          "p99_ms": 135.315,
+          "min_ms": 0.073,
+          "max_ms": 183.212,
+          "mean_ms": 12.257
+        },
+        "processing": {
+          "count": 3780,
+          "p50_ms": 1.958,
+          "p95_ms": 4.546,
+          "p99_ms": 6.344,
+          "min_ms": 0.006,
+          "max_ms": 87.967,
+          "mean_ms": 2.26
+        },
+        "feed": {
+          "count": 3780,
+          "p50_ms": 297.0,
+          "p95_ms": 394.0,
+          "p99_ms": 459.0,
+          "min_ms": 286.0,
+          "max_ms": 570.0,
+          "mean_ms": 312.66
+        },
+        "storage_write": {
+          "count": 3,
+          "p50_ms": 33.328,
+          "p95_ms": 2506.808,
+          "p99_ms": 2506.808,
+          "min_ms": 10.438,
+          "max_ms": 2506.808,
+          "mean_ms": 850.191
+        }
+      },
+      "resources": {
+        "health": "HEALTHY",
+        "reasons": [],
+        "ok": true,
+        "cpu_pct": 17.4,
+        "ram_pct": 88.1,
+        "rss_mb": 125.18,
+        "disk_free_mb": 324358.6,
+        "sampled_at_ms": 1797894116544
+      },
+      "accounting": {
+        "received": 3780,
+        "queued": 3780,
+        "processed": 3780,
+        "persisted": 0,
+        "rejected": 0,
+        "dropped": 0
+      }
+    },
+    {
+      "t_s": 40.78,
+      "ts_ms": 1797894121604,
+      "overall": "DEGRADED",
+      "feed_status": "HEALTHY",
+      "connector_state": "CONNECTED",
+      "reconnects": 0,
+      "messages": 4343,
+      "events": 4343,
+      "throughput": {
+        "messages_per_sec": 112.286,
+        "events_per_sec": 112.286,
+        "sample_interval_ms": 5014,
+        "messages_total": 4343,
+        "events_total": 4343,
+        "definition": "delta between consecutive /api/stream|reliability calls"
+      },
+      "queue": {
+        "depth": 0,
+        "maxsize": 20000,
+        "dropped_by_consumer": 0
+      },
+      "dropped_events": 0,
+      "books": {
+        "BTCUSDT": "VALID",
+        "ETHUSDT": "VALID",
+        "SOLUSDT": "VALID",
+        "XRPUSDT": "VALID",
+        "BNBUSDT": "VALID",
+        "DOGEUSDT": "VALID"
+      },
+      "dq_status": {
+        "BTCUSDT": "HEALTHY",
+        "ETHUSDT": "HEALTHY",
+        "SOLUSDT": "HEALTHY",
+        "XRPUSDT": "HEALTHY",
+        "BNBUSDT": "HEALTHY",
+        "DOGEUSDT": "HEALTHY"
+      },
+      "storage_status": "HEALTHY",
+      "storage_files": 5,
+      "latency": {
+        "queue_delay": {
+          "count": 4335,
+          "p50_ms": 0.619,
+          "p95_ms": 80.353,
+          "p99_ms": 146.559,
+          "min_ms": 0.073,
+          "max_ms": 185.885,
+          "mean_ms": 13.066
+        },
+        "processing": {
+          "count": 4335,
+          "p50_ms": 1.994,
+          "p95_ms": 4.63,
+          "p99_ms": 6.358,
+          "min_ms": 0.006,
+          "max_ms": 87.967,
+          "mean_ms": 2.306
+        },
+        "feed": {
+          "count": 4335,
+          "p50_ms": 297.0,
+          "p95_ms": 390.0,
+          "p99_ms": 463.0,
+          "min_ms": 286.0,
+          "max_ms": 570.0,
+          "mean_ms": 312.714
+        },
+        "storage_write": {
+          "count": 5,
+          "p50_ms": 40.945,
+          "p95_ms": 2506.808,
+          "p99_ms": 2506.808,
+          "min_ms": 10.438,
+          "max_ms": 2506.808,
+          "mean_ms": 534.448
+        }
+      },
+      "resources": {
+        "health": "HEALTHY",
+        "reasons": [],
+        "ok": true,
+        "cpu_pct": 19.4,
+        "ram_pct": 88.0,
+        "rss_mb": 143.5,
+        "disk_free_mb": 324357.5,
+        "sampled_at_ms": 1797894121595
+      },
+      "accounting": {
+        "received": 4343,
+        "queued": 4343,
+        "processed": 4337,
+        "persisted": 362,
+        "rejected": 0,
+        "dropped": 0
+      }
+    },
+    {
+      "t_s": 45.02,
+      "ts_ms": 1797894125838,
+      "overall": "DEGRADED",
+      "feed_status": "HEALTHY",
+      "connector_state": "CONNECTED",
+      "reconnects": 0,
+      "messages": 4865,
+      "events": 4865,
+      "throughput": {
+        "messages_per_sec": 123.142,
+        "events_per_sec": 123.142,
+        "sample_interval_ms": 4239,
+        "messages_total": 4865,
+        "events_total": 4865,
+        "definition": "delta between consecutive /api/stream|reliability calls"
+      },
+      "queue": {
+        "depth": 0,
+        "maxsize": 20000,
+        "dropped_by_consumer": 0
+      },
+      "dropped_events": 0,
+      "books": {
+        "BTCUSDT": "VALID",
+        "ETHUSDT": "VALID",
+        "SOLUSDT": "VALID",
+        "XRPUSDT": "VALID",
+        "BNBUSDT": "VALID",
+        "DOGEUSDT": "VALID"
+      },
+      "dq_status": {
+        "BTCUSDT": "HEALTHY",
+        "ETHUSDT": "HEALTHY",
+        "SOLUSDT": "HEALTHY",
+        "XRPUSDT": "HEALTHY",
+        "BNBUSDT": "HEALTHY",
+        "DOGEUSDT": "HEALTHY"
+      },
+      "storage_status": "HEALTHY",
+      "storage_files": 5,
+      "latency": {
+        "queue_delay": {
+          "count": 4865,
+          "p50_ms": 0.728,
+          "p95_ms": 86.423,
+          "p99_ms": 164.062,
+          "min_ms": 0.073,
+          "max_ms": 222.076,
+          "mean_ms": 15.191
+        },
+        "processing": {
+          "count": 4865,
+          "p50_ms": 2.063,
+          "p95_ms": 5.135,
+          "p99_ms": 8.213,
+          "min_ms": 0.006,
+          "max_ms": 87.967,
+          "mean_ms": 2.479
+        },
+        "feed": {
+          "count": 4865,
+          "p50_ms": 298.0,
+          "p95_ms": 398.0,
+          "p99_ms": 475.0,
+          "min_ms": 286.0,
+          "max_ms": 588.0,
+          "mean_ms": 314.717
+        },
+        "storage_write": {
+          "count": 5,
+          "p50_ms": 40.945,
+          "p95_ms": 2506.808,
+          "p99_ms": 2506.808,
+          "min_ms": 10.438,
+          "max_ms": 2506.808,
+          "mean_ms": 534.448
+        }
+      },
+      "resources": {
+        "health": "HEALTHY",
+        "reasons": [],
+        "ok": true,
+        "cpu_pct": 39.6,
+        "ram_pct": 88.1,
+        "rss_mb": 142.39,
+        "disk_free_mb": 324357.3,
+        "sampled_at_ms": 1797894125837
+      },
+      "accounting": {
+        "received": 4865,
+        "queued": 4865,
+        "processed": 4865,
+        "persisted": 362,
+        "rejected": 0,
+        "dropped": 0
+      }
+    }
+  ],
+  "note": "Live public Binance USD-M streams, read-only. Not a profitability test. Only a COMPLETE run of >= 95% coverage may be called a soak."
+}

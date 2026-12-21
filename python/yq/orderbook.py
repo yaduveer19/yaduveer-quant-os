@@ -24,6 +24,7 @@ BOOK_EMPTY = "EMPTY"
 BOOK_SYNCING = "SYNCING"
 BOOK_VALID = "VALID"
 BOOK_INVALID = "INVALID"
+BOOK_STALE = "STALE"  # explicit: sequence may be intact but data is too old to trade
 
 _MAX_LEVELS_DEFAULT = 2000
 _VIEW_DEFAULT = 20
@@ -84,6 +85,7 @@ class LocalOrderBook:
         self.gap_count = 0
         self.resync_count = 0
         self.duplicate_count = 0
+        self.stale_count = 0
         self.applied_updates = 0
         self.last_reason: str | None = None
         self._lock = threading.RLock()
@@ -212,6 +214,22 @@ class LocalOrderBook:
             self._invalidate_locked(reason)
             return self.get_book_status()
 
+    def mark_stale(self, reason: str = "STALE_FEED") -> dict:
+        """Mark the book STALE without destroying levels; no derived value is published."""
+        with self._lock:
+            if self.status != BOOK_STALE:
+                self.stale_count += 1
+            self.status = BOOK_STALE
+            self.last_reason = reason
+            return self.get_book_status()
+
+    def is_stale(self, now_ms: int, max_age_ms: int) -> bool:
+        """True when the last applied book update is older than max_age_ms."""
+        with self._lock:
+            if self.last_event_ts_ms is None:
+                return True
+            return (int(now_ms) - int(self.last_event_ts_ms)) > int(max_age_ms)
+
     def reset(self) -> None:
         with self._lock:
             self.bids.clear()
@@ -287,6 +305,10 @@ class LocalOrderBook:
     def is_valid(self) -> bool:
         with self._lock:
             return self.status == BOOK_VALID and self._structure_reason_locked() is None
+
+    def status_label(self) -> str:
+        """Explicit lifecycle label for the UI/API: EMPTY/SYNCING/VALID/INVALID/STALE."""
+        return self.get_book_status()["status"]
 
     def get_best_bid(self) -> tuple[float, float] | None:
         """(best bid price, best bid quantity) or None when the book is not VALID."""
@@ -398,6 +420,7 @@ class LocalOrderBook:
                 "sequence_gaps": self.gap_count,
                 "resync_requests": self.resync_count,
                 "duplicates_ignored": self.duplicate_count,
+                "stale_transitions": self.stale_count,
                 "levels_bid": len(self.bids),
                 "levels_ask": len(self.asks),
                 "reason": self.last_reason,

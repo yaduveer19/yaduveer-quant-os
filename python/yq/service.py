@@ -253,6 +253,20 @@ class QuantOS:
                 "flow_now": None, "recent_trades": [], "dropped_events": 0,
                 "label": "STREAM OFF - REST FALLBACK"}
 
+    def reliability_status(self, replay: dict | None = None) -> dict:
+        """Phase 5 reliability/observability report (never claims HEALTHY without evidence)."""
+        if self.market_runtime is not None:
+            try:
+                return json_safe(self.market_runtime.reliability(replay=replay))
+            except Exception as exc:
+                return {"overall": "UNKNOWN", "label": "SYSTEM UNKNOWN",
+                        "error": f"{type(exc).__name__}: {exc}", "subsystems": {}, "blockers": [],
+                        "accounting": {}, "note": "Reliability report failed; treat the system as UNKNOWN."}
+        return {"overall": "UNKNOWN", "label": "SYSTEM UNKNOWN", "subsystems": {},
+                "blockers": ["stream_runtime_not_started"], "accounting": {},
+                "note": ("Stream runtime is not running, so no live reliability measurements exist. "
+                         "REST fallback path only.")}
+
     def storage_status(self) -> dict:
         if self.market_runtime is not None:
             try:

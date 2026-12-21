@@ -174,3 +174,11 @@ evidence-based Strategy Council, research-grade backtester, purged/embargoed val
 DSR/PBO, sklearn ML pipeline + calibration + drift + JSON registry, portfolio analytics +
 challenge simulator, strengthened Risk Engine, locked execution readiness contracts, APIs,
 Quant Research UI tab, offline tests, and 12 spec docs. See `docs/PHASE4_REPORT.md`.
+
+**Phase 5 (project brief) — production reliability:** health model with `HEALTHY/DEGRADED/
+UNHEALTHY/UNKNOWN`, event-loss ledger, queue backpressure + slow-consumer detection, clock-jump
+detection, data-quality gate with declared feature dependencies, storage/restart recovery tests,
+multi-venue capability contract, `/api/reliability`, Reliability Center UI, soak and benchmark
+tooling. Evidence: 45.02 s live public smoke (6/6 VALID books, 0 dropped, queue p95 86.4 ms) and an
+offline 6 006-event benchmark (deterministic replay digest, 6/6 VALID books). See
+`docs/PHASE5_REPORT.md`. Not done: 24 h soak, forced live disconnect drill, second venue.

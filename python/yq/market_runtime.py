@@ -21,6 +21,8 @@ from .exchange import MarketDataClient
 from .microstructure import (CALC_VERSION as MICRO_CALC_VERSION, compute_book_features, depth_changes,
                              ofi_from_top, update_rate)
 from .orderbook import LocalOrderBook
+from .reliability import (ClockJumpDetector, EventLedger, build_reliability_report,
+                          resource_snapshot)
 from .storage import MarketDataStore
 from .tradeflow import TradeWindow
 from .ws_connector import BinanceFuturesWSConnector
@@ -107,6 +109,16 @@ class MarketDataRuntime:
         )
         self._clock_sync_enabled = bool(clock_cfg.get("enabled", True)) and provider is not None
         self._conn_prev_state: dict[str, str] = {}
+
+        # Phase 5: explicit event accounting + rate sampling + clock-jump detection.
+        self.ledger = EventLedger(clock=self.clock)
+        self.jump_detector = ClockJumpDetector(
+            jump_ms=float((scfg.get("reliability") or {}).get("clock_jump_ms", 250.0)), clock=self.clock)
+        self._reliability_thresholds = dict(scfg.get("reliability") or {})
+        self._rate_sample: dict[str, Any] = {"ts_ms": None, "messages": 0, "events": 0,
+                                              "messages_per_sec": None, "events_per_sec": None}
+        self._last_reliability: dict | None = None
+        self._reliability_built_at_ms = 0
 
         self.dq.note_connection("DISCONNECTED", detail="runtime not started")
         self._lock = threading.RLock()
@@ -243,6 +255,8 @@ class MarketDataRuntime:
 
     # ------------------------------------------------------------- callbacks (loop thread)
     def _on_connector_event(self, event: dict) -> None:
+        self.ledger.received(1, event_type=(event or {}).get("event_type"),
+                             symbol=(event or {}).get("symbol"))
         self._enqueue_event(event)
 
     def _on_connector_raw(self, record: dict) -> None:
@@ -332,8 +346,15 @@ class MarketDataRuntime:
         if not isinstance(res, dict):
             return
         if res.get("ok"):
+            # Persisted is only counted after storage finalized the Parquet file(s).
+            n = int(res.get("events_written") or 0)
+            if n:
+                self.ledger.persisted(n)
             self.dq.note_storage_write(res.get("duration_ms"), res.get("event_to_write_ms"))
         else:
+            lost = int(res.get("events_written") or 0)
+            self.ledger.dropped("STORAGE_WRITE_FAILURE", max(1, lost),
+                                detail=str(res.get("error") or "write failed")[:200])
             self.dq.note_storage(False, str(res.get("error") or "write failed"))
 
     async def _clock_sync_loop(self) -> None:
@@ -343,6 +364,10 @@ class MarketDataRuntime:
         while True:
             try:
                 est = await loop.run_in_executor(None, self.clock_sync.sync)
+                jump = self.jump_detector.observe(est.get("offset_ms"))
+                if jump is not None:
+                    self.dq.record_incident("CLOCK_JUMP", detail=jump)
+                    self.ledger.rejected("CLOCK_JUMP", 0, detail=jump)
                 with self._lock:
                     self.dq.set_clock_sync(est)
                 if not est.get("ok"):
@@ -358,12 +383,16 @@ class MarketDataRuntime:
         q = self._event_queue
         if q is None:
             return False
+        ev = event if isinstance(event, dict) else {}
         try:
             q.put_nowait(event)
+            self.ledger.queued(1, event_type=ev.get("event_type"), symbol=ev.get("symbol"))
             return True
         except asyncio.QueueFull:
             self._dropped_queue += 1
-            self.dq.note_overflow(event.get("symbol") if isinstance(event, dict) else None, 1)
+            self.ledger.dropped("QUEUE_OVERFLOW", 1, event_type=ev.get("event_type"),
+                                symbol=ev.get("symbol"), detail={"queue_maxsize": self._queue_max})
+            self.dq.note_overflow(ev.get("symbol"), 1)
             return False
 
     def submit_event(self, event: dict) -> bool:
@@ -440,6 +469,7 @@ class MarketDataRuntime:
                 if isinstance(rx_mono, (int, float)) else None
             proc_ms = max(0.0, (t_done - t_start) / 1_000_000.0)
             self.dq.note_processing(proc_ms, queue_ms)
+            self.ledger.processed(1, event_type=ev.get("event_type"), symbol=ev.get("symbol"))
             if self.store is not None:
                 try:
                     self.store.write_event(ev)
@@ -886,6 +916,7 @@ class MarketDataRuntime:
         dq_snap = self.dq.snapshot(now)
         conn_status = self.connector.status() if self._start_connector else {"state": "DISABLED_NO_CONNECTOR"}
         running = self._running and not self._stopping
+        throughput = self._update_throughput(conn_status, now)
         return {
             "enabled": self.enabled,
             "running": running,
@@ -907,6 +938,9 @@ class MarketDataRuntime:
             "clock": self.clock_sync.status(),
             "book_resync_total": sum(s["book_resyncs"] for s in summaries.values()),
             "sequence_gap_total": sum(s["sequence_gaps"] for s in summaries.values()),
+            "throughput": throughput,
+            "ledger": self.ledger.snapshot(),
+            "reliability_overall": (self._last_reliability or {}).get("overall"),
             "generated_at_ms": now,
             "note": ("Event-driven public market data over official Binance USD-M WebSocket streams "
                      "(aggregated L2 depth, aggTrade, markPrice, bookTicker). Paper/research only; no orders."),
@@ -922,3 +956,52 @@ class MarketDataRuntime:
         if self.store is None:
             return {"status": "DISABLED", "note": "Storage is disabled in config."}
         return self.store.get_storage_status()
+
+    def _update_throughput(self, connector_status: dict, now: int) -> dict:
+        """Messages/events per second between consecutive status calls (bounded, no timers)."""
+        msgs = int(connector_status.get("messages_received") or 0)
+        evs = int(connector_status.get("events_emitted") or 0)
+        with self._lock:
+            prev_ts = self._rate_sample.get("ts_ms")
+            if prev_ts is not None and now > int(prev_ts):
+                dt = (now - int(prev_ts)) / 1000.0
+                dm = max(0, msgs - int(self._rate_sample.get("messages") or 0))
+                de = max(0, evs - int(self._rate_sample.get("events") or 0))
+                self._rate_sample["messages_per_sec"] = round(dm / dt, 3)
+                self._rate_sample["events_per_sec"] = round(de / dt, 3)
+            self._rate_sample.update({"ts_ms": now, "messages": msgs, "events": evs})
+            return {"messages_per_sec": self._rate_sample["messages_per_sec"],
+                    "events_per_sec": self._rate_sample["events_per_sec"],
+                    "sample_interval_ms": (now - int(prev_ts)) if prev_ts is not None else None,
+                    "messages_total": msgs, "events_total": evs,
+                    "definition": "delta between consecutive /api/stream|reliability calls"}
+
+    def reliability(self, *, replay: dict | None = None) -> dict:
+        """Phase 5 operational report: subsystem health + loss accounting."""
+        st = self.status()
+        storage = st.get("storage")
+        report = build_reliability_report(
+            stream=st, dq=st.get("dq"), storage=storage if isinstance(storage, dict) else None,
+            clock=st.get("clock"), replay=replay, ledger=self.ledger.snapshot(),
+            resources=resource_snapshot(cache_ms=int((self._reliability_thresholds or {}).get(
+                "resource_sample_cache_ms", 2000))),
+            thresholds=self._reliability_thresholds,
+            storage_enabled=self.storage_enabled,
+            now_ms=st.get("generated_at_ms"),
+        )
+        report["clock_jumps"] = self.jump_detector.snapshot()
+        report["recovery"] = self._recovery_status(storage)
+        self._last_reliability = report
+        self._reliability_built_at_ms = int(st.get("generated_at_ms") or self.clock())
+        return report
+
+    def _recovery_status(self, storage: dict | None) -> dict:
+        rec = (storage or {}).get("recovery") or {}
+        return {
+            "storage_tmp_removed": rec.get("tmp_removed"),
+            "storage_corrupt_quarantined": rec.get("corrupt_quarantined"),
+            "books_need_snapshot": [sym for sym, s in (self.dq.snapshot().get("symbols") or {}).items()
+                                    if str(s.get("book_status")) not in ("VALID",)],
+            "note": ("On restart the book is EMPTY/INVALID until a fresh REST snapshot bridges the "
+                     "stream; pre-crash book state is never treated as current market state."),
+        }

@@ -298,3 +298,14 @@ data/market/
 - `check_mode_mixing()` prevents silently combining historical/replay/paper/live batches.
 - Phase 3 additive Parquet columns (`receive_mono_ns`, `processing_start_mono_ns`,
   `processing_done_mono_ns`, `storage_write_ts_ms`) remain nullable and compatible with `0.2.0` readers.
+
+## 10. Phase 5 reliability metadata (no schema break)
+- Persisted schema stays `0.2.0`; Phase 5 adds no Parquet columns. Reliability information lives
+  in runtime/API payloads (`/api/reliability`, `/api/stream/status`) and is derived from the
+  existing envelope fields.
+- Event accounting uses `event_type` + `symbol` from the envelope plus the storage dedupe key;
+  it never re-labels or rewrites stored events.
+- Book state vocabulary gains `STALE` (runtime DQ `STALE` remains the authoritative freshness
+  gate). `data_level` stays `L2_AGGREGATED`; no L3 is claimed.
+- All timestamps remain separate; `feed_ms` includes local clock offset and
+  `corrected_one_way_ms` is explicitly an estimate with `uncertainty_ms`.

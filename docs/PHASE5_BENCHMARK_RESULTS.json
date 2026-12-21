@@ -1,0 +1,85 @@
+{
+  "phase": 5,
+  "kind": "OFFLINE_SYNTHETIC_BENCHMARK_NOT_LIVE",
+  "workload": {
+    "events": 6006,
+    "symbols": [
+      "BTCUSDT",
+      "ETHUSDT",
+      "SOLUSDT",
+      "XRPUSDT",
+      "BNBUSDT",
+      "DOGEUSDT"
+    ],
+    "event_mix": "50% BOOK_DELTA, 30% TRADE, 10% BBO, 10% MARK_PRICE",
+    "batch_size": 500,
+    "flush_interval_ms": 2000,
+    "storage_enabled": true,
+    "raw_enabled": false
+  },
+  "machine": {
+    "platform": "Windows-11-10.0.26300-SP0",
+    "python": "3.14.5",
+    "cpu_logical": 8,
+    "ram_gb": 5.83
+  },
+  "results": {
+    "flush_confirmed": true,
+    "write_elapsed_s": 1.356,
+    "events_per_sec": 4430.4,
+    "process_cpu_s": 1.125,
+    "process_cpu_pct_of_one_core": 82.99,
+    "rss_mb_before": 70.55,
+    "rss_mb_after": 125.35,
+    "storage": {
+      "status": "HEALTHY",
+      "events_written": 6006,
+      "dropped_events": 0,
+      "rejected_events": 0,
+      "files": 24,
+      "avg_file_bytes": 35139.0,
+      "dataset_bytes": 843336,
+      "write_latency_ms": {
+        "count": 1,
+        "p50_ms": 1273.723,
+        "p95_ms": 1273.723,
+        "p99_ms": 1273.723
+      },
+      "event_to_write_latency_ms": {
+        "count": 5000,
+        "p50_ms": 35093.0,
+        "p95_ms": 62093.0,
+        "p99_ms": 64493.0
+      },
+      "queue": {
+        "events_pending": 0,
+        "raw_pending": 0,
+        "maxsize": 50000,
+        "depth_pct": 0.0
+      }
+    },
+    "replay": {
+      "events": 6006,
+      "run1_s": 1.242,
+      "run2_s": 1.183,
+      "digest": "ff34129044e666e7b72c3d3a0bd0f902b7d9c142ed0cfb06bdc2c64c55b1dce0",
+      "deterministic": true,
+      "out_of_order_events": 0,
+      "final_books_valid": 6
+    },
+    "queue_monitor_sample": {
+      "health": "HEALTHY",
+      "depth": 1000,
+      "capacity": 20000,
+      "occupancy_pct": 5.0,
+      "p95_delay_ms": 1273.723,
+      "overloaded": false,
+      "slow_consumer": false,
+      "overload_events": 0,
+      "slow_consumer_events": 0,
+      "recoveries": 0,
+      "last_overload_ts_ms": null
+    }
+  },
+  "note": "Offline synthetic workload measured on this machine. Phase 3 numbers came from a 30 s live public-stream smoke and are provided for context only, not as a like-for-like baseline."
+}

@@ -21,6 +21,7 @@ import asyncio
 import json
 import random
 import time
+from collections import deque
 from typing import Any, Callable
 
 from .core import log, make_event, now_ms
@@ -28,6 +29,10 @@ from .orderbook import parse_levels
 from .tradeflow import interpret_aggressor
 
 CONNECTION_STATES = ("CONNECTING", "CONNECTED", "RECONNECTING", "DISCONNECTED", "STOPPED")
+# A socket that is open but silent is not healthy. `DEGRADED` is therefore a
+# *health verdict* (see per-connection `health`), not a socket state: the socket
+# is still CONNECTED, but the feed is behind. This avoids fake state transitions.
+CONNECTION_HEALTH = ("HEALTHY", "DEGRADED", "UNHEALTHY", "UNKNOWN")
 MAX_RAW_CHARS = 65536
 
 
@@ -310,6 +315,12 @@ class BinanceFuturesWSConnector:
         self.jitter = max(0.0, float(rc.get("jitter", 0.25)))
         self.max_connection_s = max(5.0, float(stream_cfg.get("max_connection_seconds", 82800)))
         self.recv_timeout_s = max(1.0, float(stream_cfg.get("recv_timeout_sec", 30.0)))
+        # Phase 5: explicit retry policy (0 = unlimited), health window and lifecycle log.
+        self.max_retries = max(0, int(rc.get("max_retries", 0)))
+        self.degraded_after_ms = max(1000, int(stream_cfg.get("degraded_after_ms", 15000)))
+        self.retries_exhausted = 0
+        self._lifecycle: deque[dict] = deque(maxlen=200)
+        self._downtime_total_ms = 0.0
 
         self._stop_event: asyncio.Event | None = None
         self._tasks: list[asyncio.Task] = []
@@ -320,7 +331,9 @@ class BinanceFuturesWSConnector:
                    "connected_at_ms": None, "last_message_ts_ms": None, "messages": 0,
                    "reconnects": 0, "errors": 0, "last_error": None, "attempts": 0,
                    "last_disconnected_at_ms": None, "last_backoff_ms": None,
-                   "subscriptions_restored": 0, "last_connect_url": None}
+                   "subscriptions_restored": 0, "last_connect_url": None,
+                   "downtime_ms": 0.0, "last_downtime_ms": None, "health": "UNKNOWN",
+                   "message_age_ms": None, "retries_exhausted": 0}
             for name, info in self.plan["connections"].items()
         }
         self.messages_received = 0
@@ -353,8 +366,13 @@ class BinanceFuturesWSConnector:
 
     def _set_conn(self, name: str, state: str, **extra: Any) -> None:
         c = self._conns[name]
+        prev = c["state"]
         c["state"] = state
         c.update(extra)
+        if prev != state:
+            self._lifecycle.appendleft({"ts_ms": self._clock(), "connection": name,
+                                        "from": prev, "to": state,
+                                        "reason": extra.get("last_error")})
         self._emit_state()
 
     def _update_overall_state(self) -> None:
@@ -485,6 +503,12 @@ class BinanceFuturesWSConnector:
                 async with opener as ws:
                     conn_started = self._mono()
                     attempt = 0
+                    if was_reconnect and self._conns[name].get("last_disconnected_at_ms"):
+                        down = max(0, self._clock() - int(self._conns[name]["last_disconnected_at_ms"]))
+                        self._conns[name]["last_downtime_ms"] = down
+                        self._conns[name]["downtime_ms"] = round(
+                            float(self._conns[name].get("downtime_ms") or 0.0) + down, 1)
+                        self._downtime_total_ms += down
                     self._ever_connected = True
                     extra = {"connected_at_ms": self._clock(), "last_error": None, "last_connect_url": url}
                     if was_reconnect and prior_connected:
@@ -523,6 +547,13 @@ class BinanceFuturesWSConnector:
             if self._stop_event.is_set():
                 break
             attempt += 1
+            if self.max_retries and attempt > self.max_retries:
+                self.retries_exhausted += 1
+                self._conns[name]["retries_exhausted"] += 1
+                self._conns[name]["last_error"] = f"MAX_RETRIES_EXCEEDED({self.max_retries})"
+                self._set_conn(name, "DISCONNECTED", last_error=self._conns[name]["last_error"])
+                self._error("MAX_RETRIES_EXCEEDED", {"connection": name, "retries": self.max_retries})
+                break
             # Exponential backoff with jitter, interruptible by stop.
             delay = min(self.backoff_max_s, backoff) * (1.0 + self._rng.uniform(0.0, self.jitter))
             self._conns[name]["last_backoff_ms"] = round(delay * 1000.0, 1)
@@ -557,8 +588,30 @@ class BinanceFuturesWSConnector:
         if self._stop_event is not None:
             self._stop_event.set()
 
+    def _decorate_connection_health(self) -> None:
+        """Compute per-connection health; an open but silent socket is DEGRADED."""
+        now = self._clock()
+        for c in self._conns.values():
+            age = (now - int(c["last_message_ts_ms"])) if c.get("last_message_ts_ms") else None
+            c["message_age_ms"] = age
+            state = c.get("state")
+            if state == "CONNECTED":
+                if age is None:
+                    c["health"] = "DEGRADED"       # connected, no data yet
+                elif age > self.degraded_after_ms:
+                    c["health"] = "DEGRADED"       # connected but silent
+                else:
+                    c["health"] = "HEALTHY"
+            elif state in ("CONNECTING", "RECONNECTING"):
+                c["health"] = "UNKNOWN"
+            elif state == "STOPPED":
+                c["health"] = "UNKNOWN"
+            else:
+                c["health"] = "UNHEALTHY"
+
     def status(self) -> dict:
         self._update_overall_state()
+        self._decorate_connection_health()
         return {
             "venue": self.venue,
             "market_type": self.market_type,
@@ -569,6 +622,8 @@ class BinanceFuturesWSConnector:
             "subscriptions": {name: info["streams"] for name, info in self.plan["connections"].items()},
             "subscription_options": {"book_ticker_enabled": self.plan.get("book_ticker_enabled"),
                                     "mark_price_enabled": self.plan.get("mark_price_enabled")},
+            "subscription_acks": {"acks_received": self.acks_received,
+                                  "mode": "combined-stream URL subscription (no SUBSCRIBE frames sent)"},
             "connections": {name: dict(c) for name, c in self._conns.items()},
             "messages_received": self.messages_received,
             "events_emitted": self.events_emitted,
@@ -578,6 +633,11 @@ class BinanceFuturesWSConnector:
             "reconnects": self.reconnects,
             "connection_errors": self.connection_errors,
             "callback_errors": self.callback_errors,
+            "retries_exhausted": self.retries_exhausted,
+            "max_retries": self.max_retries,
+            "downtime_ms": round(self._downtime_total_ms, 1),
+            "lifecycle": list(self._lifecycle)[:50],
+            "connection_health": ([c["health"] for c in self._conns.values()] or ["UNKNOWN"]),
             "last_message_ts_ms": self.last_message_ts_ms,
             "last_event_ts_ms": self.last_event_ts_ms,
             "source": "ws_native",

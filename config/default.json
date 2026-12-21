@@ -1,7 +1,7 @@
 {
   "app": {
     "name": "YADUVEER QUANT AI",
-    "version": "0.4.0-phase4",
+    "version": "0.5.0-phase5",
     "mode": "PAPER",
     "live_locked": true
   },
@@ -49,7 +49,27 @@
     "reconnect": {
       "base_ms": 500,
       "max_ms": 30000,
-      "jitter": 0.25
+      "jitter": 0.25,
+      "max_retries": 0
+    },
+    "degraded_after_ms": 15000,
+    "reliability": {
+      "connection_message_age_ms": 15000,
+      "queue_warn_pct": 50.0,
+      "queue_critical_pct": 80.0,
+      "queue_delay_p95_ms": 500.0,
+      "queue_delay_p99_ms": 1500.0,
+      "slow_consumer_p95_ms": 750.0,
+      "clock_uncertainty_warn_ms": 50.0,
+      "clock_uncertainty_block_ms": 250.0,
+      "clock_age_warn_ms": 900000,
+      "clock_jump_ms": 250.0,
+      "storage_pending_warn_pct": 50.0,
+      "storage_write_p95_warn_ms": 2500.0,
+      "disk_free_warn_mb": 2048.0,
+      "cpu_warn_pct": 90.0,
+      "ram_warn_pct": 90.0,
+      "resource_sample_cache_ms": 2000
     },
     "resync": {
       "min_interval_ms": 1500,

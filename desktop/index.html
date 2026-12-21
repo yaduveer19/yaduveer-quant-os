@@ -25,12 +25,13 @@
       <button class="nav-item" data-view="paper"><i>▣</i><span>Paper Trading</span></button>
       <button class="nav-item" data-view="risk"><i>⛨</i><span>Risk Center</span></button>
       <button class="nav-item" data-view="arena"><i>◎</i><span>Challenge Arena</span></button>
+      <button class="nav-item" data-view="reliability"><i>⛨</i><span>Reliability</span></button>
       <button class="nav-item" data-view="data"><i>⛁</i><span>Data &amp; Settings</span></button>
     </nav>
     <div class="side-foot">
       <div class="mode-pill">PAPER MODE</div>
       <div class="live-lock">LIVE TRADING LOCKED</div>
-      <div class="ver" id="side-version">v0.4.0-phase4</div>
+      <div class="ver" id="side-version">v0.5.0-phase5</div>
     </div>
   </aside>
 
@@ -208,6 +209,29 @@
       <!-- ================= ARENA ================= -->
       <section id="view-arena" class="view">
         <div id="arena-out"><div class="empty">Loading challenge tracker...</div></div>
+      </section>
+
+      <!-- ================= RELIABILITY ================= -->
+      <section id="view-reliability" class="view">
+        <div class="toolbar card">
+          <button id="rel-refresh" class="btn">Refresh now</button>
+          <span id="rel-overall"></span>
+          <span class="hint" id="rel-stamp">Loading reliability report…</span>
+        </div>
+        <div id="rel-note" class="banner"></div>
+        <div id="rel-subsystems" class="feature-grid"></div>
+        <div class="grid-2">
+          <div class="card"><div class="card-h"><h2>Order Book Integrity</h2><span class="hint">aggregated L2 · reset on any doubt</span></div><div id="rel-books" class="table-wrap"></div></div>
+          <div class="card"><div class="card-h"><h2>Event Accounting</h2><span class="hint">received → persisted</span></div><div id="rel-ledger"></div></div>
+        </div>
+        <div class="grid-2">
+          <div class="card"><div class="card-h"><h2>Latency</h2><span class="hint">p50 / p95 / p99</span></div><div id="rel-latency" class="table-wrap"></div></div>
+          <div class="card"><div class="card-h"><h2>Connections &amp; Reconnects</h2><span class="hint">socket state + health</span></div><div id="rel-conn"></div></div>
+        </div>
+        <div class="grid-2">
+          <div class="card"><div class="card-h"><h2>Dropped / Rejected Reasons</h2><span class="hint">explicit, never silent</span></div><div id="rel-loss" class="table-wrap"></div></div>
+          <div class="card"><div class="card-h"><h2>Recent Errors &amp; Recovery</h2></div><div id="rel-events"></div></div>
+        </div>
       </section>
 
       <!-- ================= DATA ================= -->
