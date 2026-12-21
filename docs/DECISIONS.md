@@ -164,3 +164,72 @@ fees on both sides, conservative STOP-first fills when stop and target are both 
 fills at the open, and END_OF_DATA exit. Walk-forward folds are sequential segments with no fitted
 parameters. Monte Carlo resamples observed R multiples; it is labelled as not predictive.
 
+## D-023 Phase 2 scope: event-driven public market data in Python, Binance USD-M first
+
+Date: 2026-12-21. Status: Accepted. Phase 2 (project brief) implements the market data plane in
+Python inside the existing local app: WS connector, runtime, L2 book, microstructure/trade flow,
+data quality, Parquet + DuckDB storage, deterministic replay, agent gate, UI and tests. No new
+frameworks (websockets, duckdb, pyarrow already in requirements), official public APIs only, no
+keys, no orders, live trading stays locked. Rust core/Tauri/multi-venue remain later phases.
+
+## D-024 WebSocket routed paths + Happy Eyeballs + IPv4 for REST
+
+Date: 2026-12-21. Status: Accepted. Use `wss://fstream.binance.com/public` for depth@100ms and
+bookTicker and `/market` for aggTrade and markPrice@1s, combined streams `/stream?streams=...`:
+2 connections for up to 6 symbols (24 streams). This machine's IPv6 route to fstream stalls
+(handshake TimeoutError; raw TCP IPv6 > 6 s, IPv4 ~0.17 s), so `websockets.connect` is called with
+`happy_eyeballs_delay=0.25, interleave=1`; handshake measured ~1 s. REST keeps the D-017 IPv4
+transport. fapi.binance.com showed intermittent stalls (one 24 s timeout); runtime retries snapshots.
+
+## D-025 Official local-book synchronization only; invalid book produces no trusted features
+
+Date: 2026-12-21. Status: Accepted. L2 book follows the official rules exactly: buffer diffs,
+drop u < snapshot.lastUpdateId, first event U <= lastUpdateId <= u, then pu == previous u; absolute
+quantities, 0 removes, removing absent is ignored. Decimal prices/quantities; statuses
+EMPTY/SYNCING/VALID/INVALID; crossed/unsorted/invalid books are INVALID; `compute_book_features`
+returns an all-null INVALID set when any validation flag is present. Gaps trigger rate-limited REST
+resync (min interval 1.5 s, bounded delta buffer 5000). Aggregated L2 is never relabelled L3.
+
+## D-026 Data quality is fail-closed for stream data; REST path unchanged when no runtime
+
+Date: 2026-12-21. Status: Accepted. DQ states are CONNECTING/HEALTHY/DEGRADED/STALE/DISCONNECTED/
+INVALID with reasons, TTL flags and bounded latency percentiles. Only HEALTHY stream data may
+override REST book/flow in `build_features`; any other state sets has_book=False and adds
+DATA_QUALITY_GATE + STREAM_<status> to agent/council rationale, blocking council/risk. With no
+runtime attached, Phase 1 REST logic and labels remain. Runtime starts only when stream.enabled
+AND start_loop/start_stream; disabled config is never overridden.
+
+## D-027 Storage: single writer thread, Parquet norm/raw, atomic writes, DuckDB read cap, readers never prune
+
+Date: 2026-12-21. Status: Accepted. Schema 0.2.0. Parquet is partitioned by
+event_type/venue/symbol/date for normalized events and venue/date for raw frames under
+`data/market/`; manifest.json holds schema/writer version. One writer thread owns writes through
+bounded queues; overflow is dropped and counted plus DQ incident; dedupe keys; `.tmp` + atomic
+rename; recovery removes tmp files and quarantines unreadable Parquet; DuckDB reads only matching
+files with `memory_limit='256MB'`. Prune runs only when the store owns a writer
+(`start_writer=True`); read-only readers never delete data. Runtime persists each applied REST
+snapshot as a BOOK_SNAPSHOT event so recorded sessions replay deterministically.
+
+## D-028 Replay is deterministic and always labelled REPLAY - NOT LIVE
+
+Date: 2026-12-21. Status: Accepted. Replay reads recorded events in `exchange_ts_ms ASC,
+ingest_seq ASC`, applies the same book/trade/microstructure code as live, never fetches network
+snapshots, and hashes all feature snapshots + final state (SHA-256) so two runs/different replay
+speeds produce the same digest. Output label `REPLAY - NOT LIVE`, mode REPLAY, source replay;
+speed affects only wall-clock pacing. Live smoke: 29,003 events, identical digest twice.
+
+## D-029 Agent registry v1.1 with provenance and stream-aware data quality
+
+Date: 2026-12-21. Status: Accepted. Registry v1.1; calc version `agents_v1.1+microstructure_v1`.
+Microstructure calc version `microstructure_v1`, trade flow `tradeflow_v1`. Provenance (source,
+venue, symbol, event/feature timestamps, book status, calc version) is attached to feature
+snapshots, agent proposals and council decisions. Agent statuses updated honestly (order_book
+agent ACTIVE for streaming L2; footprint and liquidity remain PARTIAL).
+
+## D-030 Phase 2 live smoke is opt-in, read-only, and measured
+
+Date: 2026-12-21. Status: Accepted. Normal tests never use the network; `tests/test_live_smoke.py`
+runs only with `YQ_RUN_LIVE_SMOKE=1`. `scripts/phase2_live_smoke.py` runs a 30 s read-only capture
+on official public endpoints with a temp store and records CPU/RAM/message rate/latency/storage/
+replay metrics to `docs/PHASE2_SMOKE_RESULTS.json`. No keys, no orders, no vendor data.
+

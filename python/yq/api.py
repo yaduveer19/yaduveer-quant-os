@@ -125,9 +125,26 @@ def challenge():
     return get_os().challenge_payload()
 
 
+@app.get("/api/stream/status")
+def stream_status():
+    return get_os().stream_status()
+
+
+@app.get("/api/stream/symbol")
+def stream_symbol(symbol: str = Query(default="BTCUSDT")):
+    return get_os().stream_symbol(_symbol(symbol))
+
+
+@app.get("/api/storage/status")
+def storage_status():
+    return get_os().storage_status()
+
+
 @app.get("/api/agents")
 def agents():
-    return {"agents": AGENT_REGISTRY, "note": "Status is honest: ACTIVE means implemented for REST snapshots/paper; PLANNED means not built yet."}
+    return {"agents": AGENT_REGISTRY, "note": ("Status is honest: ACTIVE means implemented for the current data path; "
+            "PARTIAL means limited/proxy; PLANNED means not built yet. Phase 2 adds official public Binance "
+            "USD-M WebSocket streams (aggregated L2 + aggTrade); no L3 order-by-order data.")}
 
 
 @app.post("/api/kill-switch")

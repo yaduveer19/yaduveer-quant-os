@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Local check script for YADUVEER QUANT AI (Phase 1).
-# Runs: Phase 0 formula checks, Python tests, Rust workspace tests.
+# Local check script for YADUVEER QUANT AI (Phase 1 + Phase 2).
+# Runs: Phase 0 formula checks, Python tests (offline; live smoke is opt-in via
+# YQ_RUN_LIVE_SMOKE=1 or scripts/phase2_live_smoke.py), Rust workspace tests.
 set -u
 cd "$(dirname "$0")/.." || exit 1
 export PATH="$HOME/.cargo/bin:$PATH"

@@ -17,12 +17,13 @@ from .core import now_ms, safe_float
 from .exchange import (annualized_basis_bps, book_freshness_ms, closed_candles,
                        funding_apr_pct, mark_price)
 
-AGENT_VERSION = "1.0.0"
+AGENT_VERSION = "1.1.0"
+CALC_VERSION = "agents_v1.1+microstructure_v1"
 
 # --------------------------------------------------------------------------- registry
 AGENT_REGISTRY: list[dict] = [
     {"n": 1, "agent": "binance_data_agent", "name": "Binance Data Agent", "group": "data", "cls": "D", "status": "ACTIVE",
-     "note": "Public USD-M REST snapshots: klines, ticker, book, funding, OI, long/short, taker ratio. WS streaming is Phase 4."},
+     "note": "Public USD-M WebSocket streams (depth@100ms, aggTrade, markPrice@1s, bookTicker) + REST snapshots (klines, ticker, depth, funding, OI, ratios)."},
     {"n": 2, "agent": "bybit_data_agent", "name": "Bybit Data Agent", "group": "data", "cls": "D", "status": "ACTIVE",
      "note": "Public V5 linear klines and ticker for cross-exchange comparison."},
     {"n": 3, "agent": "okx_data_agent", "name": "OKX Data Agent", "group": "data", "cls": "D", "status": "CODE_READY_UNREACHABLE",
@@ -34,15 +35,15 @@ AGENT_REGISTRY: list[dict] = [
     {"n": 6, "agent": "vendor_data_agent", "name": "Vendor Data Agent", "group": "data", "cls": "D", "status": "PLANNED",
      "note": "Optional paid vendors (CoinGlass etc.). No subscription, no key in Phase 1."},
     {"n": 7, "agent": "order_book_agent", "name": "Order Book Agent", "group": "analysis", "cls": "D", "status": "ACTIVE",
-     "note": "REST L2 top-20: spread, mid, microprice, depth imbalance, walls. Streaming book is Phase 4-6."},
+     "note": "Book reconstruction: REST snapshot + diff-depth sync (U/u/pu rules), gap invalidation and resync; REST top-20 fallback when the stream runtime is off."},
     {"n": 8, "agent": "footprint_agent", "name": "Footprint Agent", "group": "analysis", "cls": "D", "status": "PARTIAL",
-     "note": "Candle taker-buy delta is available. True tick footprint and per-price bid/ask bins need trade stream (Phase 7)."},
+     "note": "aggTrade stream gives buy/sell volume, delta and CVD (100ms aggregated fills). Per-price footprint bins are not built."},
     {"n": 9, "agent": "cvd_delta_agent", "name": "CVD and Delta Agent", "group": "analysis", "cls": "D", "status": "ACTIVE",
-     "note": "Delta and CVD slope from Binance taker-buy volume (candle aggregation)."},
+     "note": "Streaming aggTrade buy/sell volume, delta and CVD from the exchange buyer-maker flag; candle taker-buy fallback when the stream is off."},
     {"n": 10, "agent": "absorption_agent", "name": "Absorption Agent", "group": "analysis", "cls": "D", "status": "ACTIVE",
-     "note": "Heuristic: high volume with small range (QF-014 proxy)."},
-    {"n": 11, "agent": "liquidity_agent", "name": "Liquidity Agent", "group": "analysis", "cls": "D", "status": "ACTIVE",
-     "note": "Depth walls, sweep-and-reclaim proxy. Heatmap and replenishment need streaming L2 (Phase 7)."},
+     "note": "Candle heuristic: high volume with small range (QF-014 proxy). Streaming trade+book absorption is not built."},
+    {"n": 11, "agent": "liquidity_agent", "name": "Liquidity Agent", "group": "analysis", "cls": "D", "status": "PARTIAL",
+     "note": "Depth walls, OBI, liquidity gaps, depth changes and sweep-and-reclaim proxy. Heatmap and replenishment are not built."},
     {"n": 12, "agent": "volume_profile_agent", "name": "Volume Profile Agent", "group": "analysis", "cls": "D", "status": "ACTIVE",
      "note": "Approximate candle volume profile: POC, VAH, VAL (70% value area)."},
     {"n": 13, "agent": "derivatives_agent", "name": "Derivatives Agent", "group": "analysis", "cls": "D", "status": "ACTIVE",
@@ -50,15 +51,15 @@ AGENT_REGISTRY: list[dict] = [
     {"n": 14, "agent": "options_gex_agent", "name": "Options and GEX Agent", "group": "analysis", "cls": "D", "status": "FORMULAS_ONLY",
      "note": "Black-Scholes, greeks, IV solver, GEX formula implemented in quant.py with tests. Options chain feed is Phase 8."},
     {"n": 15, "agent": "volatility_agent", "name": "Volatility Agent", "group": "analysis", "cls": "D", "status": "ACTIVE",
-     "note": "RV, Parkinson, Garman-Klass, EWMA, ATR, volatility regime."},
+     "note": "RV, Parkinson, Garman-Klass, EWMA, ATR, volatility regime (closed candles); outputs carry provenance."},
     {"n": 16, "agent": "statistical_quant_agent", "name": "Statistical Quant Agent", "group": "analysis", "cls": "S", "status": "ACTIVE",
      "note": "Z-score, RSI, ROC, VWAP deviation. Model probabilities are not yet calibrated."},
     {"n": 17, "agent": "cross_exchange_agent", "name": "Cross-Exchange Agent", "group": "analysis", "cls": "D", "status": "ACTIVE",
-     "note": "Binance vs Bybit last price, Binance perp vs spot, Deribit index."},
+     "note": "REST only: Binance vs Bybit klines/ticker, Binance perp vs spot, Deribit index. No cross-exchange WebSocket feed in Phase 2."},
     {"n": 18, "agent": "market_regime_agent", "name": "Market Regime Agent", "group": "analysis", "cls": "S", "status": "ACTIVE",
-     "note": "Rule-based trend/range/high-vol classification. HMM is Phase 10 research."},
+     "note": "Rule-based trend/range/high-vol classification; outputs carry provenance. HMM is Phase 10 research."},
     {"n": 19, "agent": "data_quality_agent", "name": "Data Quality Agent", "group": "analysis", "cls": "D", "status": "ACTIVE",
-     "note": "Freshness, crossed book, snapshot completeness. Can block symbols."},
+     "note": "Explicit stream states (CONNECTING/HEALTHY/DEGRADED/STALE/DISCONNECTED/INVALID), feed age, latency, sequence gaps, malformed/duplicate/overflow counters. Blocks non-healthy data."},
     {"n": 20, "agent": "order_flow_strategy_agent", "name": "Order-Flow Strategy Agent", "group": "strategy", "cls": "D/S", "status": "ACTIVE",
      "note": "Book imbalance + microprice + CVD alignment."},
     {"n": 21, "agent": "liquidity_strategy_agent", "name": "Liquidity Strategy Agent", "group": "strategy", "cls": "D", "status": "ACTIVE",
@@ -254,6 +255,7 @@ def build_features(snap: dict, cfg: dict, now: int | None = None) -> dict:
     feats = candle_features(candles, cfg)
     if not feats.get("ok"):
         feats = {"ok": False, "reason": "insufficient closed candles for indicators (need 60+ bars)"}
+    feats["symbol"] = snap.get("symbol")
     dq_flags: list[str] = []
     errors = list(snap.get("errors") or [])
     if errors:
@@ -297,7 +299,7 @@ def build_features(snap: dict, cfg: dict, now: int | None = None) -> dict:
             bid_wall_level = max(bids, key=lambda x: x[1])
             ask_wall_level = max(asks, key=lambda x: x[1])
             book_feats.update({
-                "book_status": "OK",
+                "book_status": "OK", "source": "rest_snapshot", "data_level": "L2_AGGREGATED",
                 "bid": bid, "ask": ask, "bid_qty": bid_q, "ask_qty": ask_q,
                 "mid": mid, "spread_bps": sp_bps,
                 "microprice": mp,
@@ -367,12 +369,114 @@ def build_features(snap: dict, cfg: dict, now: int | None = None) -> dict:
     }
     feats["cross"] = cross
 
+    # ---- Phase 2 streaming overlay (WebSocket L2 book + aggTrade flow)
+    stream = snap.get("stream") if isinstance(snap.get("stream"), dict) else None
+    stream_flow: dict | None = None
+    stream_status_name: str | None = None
+    if stream is not None:
+        stream_status_name = stream.get("feed_status")
+        sfeats = stream.get("features") or {}
+        sbook = stream.get("book") or {}
+        stream_flow = stream.get("flow_now") or stream.get("flow") or {}
+        feats["stream"] = {
+            "symbol": stream.get("symbol") or snap.get("symbol"),
+            "venue": stream.get("venue") or "BINANCE",
+            "market_type": stream.get("market_type") or "PERP_USDT",
+            "mode": stream.get("mode"),
+            "source": stream.get("source") or "ws_native",
+            "label": stream.get("label"),
+            "feed_status": stream_status_name,
+            "reasons": list(stream.get("reasons") or []),
+            "flags": list(stream.get("flags") or []),
+            "book_status": (stream.get("book_status") or {}).get("status"),
+            "last_event_ts_ms": stream.get("last_event_ts_ms"),
+            "last_receive_ts_ms": stream.get("last_receive_ts_ms"),
+            "feed_age_ms": stream.get("feed_age_ms"),
+            "dropped_events": stream.get("dropped_events"),
+            "calc_version": sfeats.get("calc_version"),
+            "storage": stream.get("storage"),
+            "data_level": stream.get("data_level"),
+        }
+        if stream_status_name == "HEALTHY":
+            # Streaming L2 book is the trusted book; REST book staleness flags are not applicable.
+            dq_flags = [f for f in dq_flags if f not in
+                        ("SNAPSHOT_PARTIAL", "STALE", "BOOK_TS_MISSING", "BOOK_MISSING", "CROSSED_BOOK")]
+            if sbook.get("bids") and sbook.get("asks"):
+                book_feats = {
+                    "book_status": "OK",
+                    "source": "ws_native_l2",
+                    "data_level": "L2_AGGREGATED",
+                    "bid": sbook["bids"][0][0], "bid_qty": sbook["bids"][0][1],
+                    "ask": sbook["asks"][0][0], "ask_qty": sbook["asks"][0][1],
+                    "mid": sbook.get("mid"), "spread_bps": sbook.get("spread_bps"),
+                    "microprice": sfeats.get("microprice"),
+                    "micro_dev_bps": sfeats.get("microprice_dev_bps"),
+                    "obi5": sfeats.get("obi_5"), "obi20": sfeats.get("obi_20"),
+                    "weighted_imbalance_20": sfeats.get("weighted_imbalance_20"),
+                    "bid_depth5": sfeats.get("bid_depth_5"), "ask_depth5": sfeats.get("ask_depth_5"),
+                    "bid_depth20": sfeats.get("bid_depth_20"), "ask_depth20": sfeats.get("ask_depth_20"),
+                    "gap_max_bps": sfeats.get("gap_max_bps"),
+                    "gap_count_over_threshold": sfeats.get("gap_count_over_threshold"),
+                    "ofi_last": sfeats.get("ofi_last"),
+                    "ofi_steps_20": sfeats.get("ofi_steps_20"),
+                    "ofi_cumulative": sfeats.get("ofi_cumulative"),
+                    "depth_changes": sfeats.get("depth_changes"),
+                    "update_rate_per_sec": (sfeats.get("update_rate") or {}).get("update_rate_per_sec"),
+                    "book_last_update_id": sbook.get("last_update_id"),
+                    "depth_limit": sbook.get("level_count_bid"),
+                    "stream_ts_ms": stream.get("last_event_ts_ms"),
+                }
+                book_status = "OK"
+                feats["book"] = book_feats
+                feats["has_book"] = True
+                if sbook.get("mid"):
+                    feats["price"] = sbook["mid"]
+                st60 = (stream_flow.get("windows") or {}).get("60000") or {}
+                feats["stream_flow"] = {
+                    "source": "binance_agg_trade_stream",
+                    "instrument_note": stream_flow.get("instrument_note"),
+                    "buy_volume_60s": st60.get("buy_volume"), "sell_volume_60s": st60.get("sell_volume"),
+                    "delta_60s": st60.get("delta"), "trade_count_60s": st60.get("trade_count"),
+                    "trade_intensity_60s": st60.get("trade_intensity_per_sec"),
+                    "buy_sell_ratio_60s": stream_flow.get("buy_sell_ratio"),
+                    "cvd": stream_flow.get("cvd"),
+                    "windows": stream_flow.get("windows"),
+                    "last_trade_ts_ms": stream_flow.get("last_trade_ts_ms"),
+                    "sequence_gaps": stream_flow.get("sequence_gaps"),
+                }
+                feats["flow_source"] = "binance_agg_trade_stream"
+        else:
+            # A configured stream that is not HEALTHY blocks trusted features.
+            # REST data is never silently substituted as fresh evidence.
+            book_feats = {**book_feats, "book_status": f"STREAM_{stream_status_name or 'UNKNOWN'}",
+                          "stale": True, "rest_fallback_not_trusted": True}
+            feats["book"] = book_feats
+            feats["has_book"] = False
+            book_status = "INVALID"
+            dq_flags = [f for f in dq_flags if f not in ("SNAPSHOT_PARTIAL", "STALE")]
+            dq_flags.append("STREAM_" + str(stream_status_name or "UNKNOWN"))
+            for rsn in (stream.get("reasons") or [])[:4]:
+                dq_flags.append("STREAM_" + str(rsn))
+
     # data quality (agent 19)
     status = "OK"
-    if "CROSSED_BOOK" in dq_flags or "NO_CANDLES" in dq_flags or book_status != "OK":
-        status = "INVALID"
-    elif "STALE" in dq_flags or "SNAPSHOT_PARTIAL" in dq_flags:
-        status = "DEGRADED"
+    if stream is not None:
+        age_ms = stream.get("feed_age_ms")
+        if stream_status_name == "HEALTHY" and book_status == "OK":
+            status = "OK"
+        elif stream_status_name == "DEGRADED":
+            status = "DEGRADED"
+        else:
+            status = "INVALID"
+        if stream_flow and stream_flow.get("sequence_gaps"):
+            if status == "OK":
+                status = "DEGRADED"
+            dq_flags.append("TRADE_SEQUENCE_GAP")
+    else:
+        if "CROSSED_BOOK" in dq_flags or "NO_CANDLES" in dq_flags or book_status != "OK":
+            status = "INVALID"
+        elif "STALE" in dq_flags or "SNAPSHOT_PARTIAL" in dq_flags:
+            status = "DEGRADED"
     flags = sorted(set(dq_flags))
     conf = 1.0
     if status == "DEGRADED":
@@ -381,9 +485,15 @@ def build_features(snap: dict, cfg: dict, now: int | None = None) -> dict:
         conf = 0.0
     feats["dq"] = {"status": status, "flags": flags, "confidence": conf, "age_ms": age_ms,
                    "book_status": book_status, "errors": errors,
-                   "optional_errors": list(snap.get("optional_errors") or [])}
+                   "optional_errors": list(snap.get("optional_errors") or []),
+                   "source": ("ws_native" if (stream is not None and stream_status_name == "HEALTHY") else
+                              ("stream_blocked" if stream is not None else "rest_snapshot")),
+                   "stream_status": stream_status_name}
     feats["snapshot_ts_ms"] = snap.get("fetched_at_ms")
-    feats["as_of_ts_ms"] = snap.get("fetched_at_ms") or now
+    feats["as_of_ts_ms"] = (stream.get("last_event_ts_ms")
+                            if (stream is not None and stream_status_name == "HEALTHY")
+                            else (snap.get("fetched_at_ms") or now))
+    feats["provenance"] = _provenance(feats)
     return feats
 
 
@@ -405,46 +515,110 @@ def _absent(agent: str, number: int, reason: str) -> dict:
     return _proposal(agent, number, "ABSTAIN", 0.0, 0.0, [reason])
 
 
+def _provenance(feats: dict | None) -> dict:
+    """Data provenance attached to every agent output (Phase 2 requirement)."""
+    feats = feats or {}
+    dq = feats.get("dq") or {}
+    stream = feats.get("stream") or {}
+    healthy_stream = bool(stream) and stream.get("feed_status") == "HEALTHY"
+    return {
+        "source": "ws_native" if healthy_stream else "rest_snapshot",
+        "venue": stream.get("venue") or "BINANCE",
+        "symbol": feats.get("symbol") or stream.get("symbol"),
+        "event_ts_ms": (stream.get("last_event_ts_ms") if stream else
+                        (feats.get("last_bar_close_ts") or feats.get("snapshot_ts_ms"))),
+        "receive_ts_ms": (stream.get("last_receive_ts_ms") if stream else feats.get("snapshot_ts_ms")),
+        "data_quality": dq.get("status", "UNKNOWN"),
+        "stream_status": stream.get("feed_status"),
+        "feature_ts_ms": feats.get("as_of_ts_ms") or feats.get("snapshot_ts_ms"),
+        "calc_version": CALC_VERSION,
+    }
+
+
 # --------------------------------------------------------------------------- analysis agents
 def run_analysis_agents(feats: dict) -> list[dict]:
     """Agents 7-19 observational summaries for the dashboard."""
     out: list[dict] = []
+    prov = _provenance(feats)
     if not feats.get("ok"):
         for n in range(7, 20):
             a = AGENT_BY_NUMBER[n]
-            out.append({"agent": a["agent"], "number": n, "status": "ABSTAIN", "summary": "No valid feature snapshot yet.", "features": {}})
+            out.append({"agent": a["agent"], "number": n, "status": "ABSTAIN",
+                        "summary": "No valid feature snapshot yet.", "features": {},
+                        "provenance": prov})
         return out
     book = feats.get("book") or {}
     deriv = feats.get("derivatives") or {}
     cross = feats.get("cross") or {}
     prof = feats.get("profile") or {}
+    stream = feats.get("stream") or {}
+    sf = feats.get("stream_flow") or {}
 
     def add(n: int, summary: str, data: dict, status: str = "OK") -> None:
         a = AGENT_BY_NUMBER[n]
-        out.append({"agent": a["agent"], "number": n, "status": status, "summary": summary, "features": data})
+        out.append({"agent": a["agent"], "number": n, "status": status, "summary": summary,
+                    "features": data, "provenance": prov})
 
     if feats.get("has_book"):
-        add(7, f"Spread {book.get('spread_bps'):.2f} bps, OBI(5) {book.get('obi5'):+.2f}, microprice dev {book.get('micro_dev_bps'):+.2f} bps.", {
+        book_payload = {
             "spread_bps": book.get("spread_bps"), "obi5": book.get("obi5"), "obi20": book.get("obi20"),
             "micro_dev_bps": book.get("micro_dev_bps"), "bid_wall_ratio": book.get("bid_wall_ratio"),
-            "ask_wall_ratio": book.get("ask_wall_ratio"),
-        })
+            "ask_wall_ratio": book.get("ask_wall_ratio"), "source": book.get("source") or "rest_snapshot",
+        }
+        stream_note = ""
+        if book.get("source") == "ws_native_l2":
+            book_payload.update({
+                "data_level": "L2_AGGREGATED", "book_last_update_id": book.get("book_last_update_id"),
+                "ofi_last": book.get("ofi_last"), "ofi_steps_20": book.get("ofi_steps_20"),
+                "gap_max_bps": book.get("gap_max_bps"),
+                "update_rate_per_sec": book.get("update_rate_per_sec"),
+            })
+            stream_note = f" Streaming L2 book (update {book.get('book_last_update_id')})."
+        add(7, f"Spread {safe_float(book.get('spread_bps'), 0.0):.2f} bps, OBI(5) {safe_float(book.get('obi5'), 0.0):+.2f}, "
+               f"microprice dev {safe_float(book.get('micro_dev_bps'), 0.0):+.2f} bps.{stream_note}", book_payload)
     else:
-        add(7, "Book snapshot missing; book agents abstain.", {}, "ABSTAIN")
-    add(8, f"Candle proxy only: taker-buy ratio {feats.get('taker_buy_ratio', 0):.2f}. True footprint needs trade stream.", {
-        "taker_buy_ratio": feats.get("taker_buy_ratio"), "body_ratio": feats.get("body_ratio"),
-    }, "PARTIAL")
-    add(9, f"Delta(12 bars) {feats.get('delta_12'):+.2f}, CVD slope {feats.get('cvd_slope'):+.3f}.", {
-        "delta_12": feats.get("delta_12"), "cvd_slope": feats.get("cvd_slope"),
-        "cvd_slope_change": feats.get("cvd_slope_change"),
-    })
+        if stream and stream.get("feed_status") != "HEALTHY":
+            add(7, f"Stream {stream.get('feed_status')}: book is not trusted ({', '.join(stream.get('reasons') or []) or 'not synced'}).",
+                {"stream_status": stream.get("feed_status"), "reasons": stream.get("reasons")}, "ABSTAIN")
+        else:
+            add(7, "Book snapshot missing; book agents abstain.", {}, "ABSTAIN")
+    if sf.get("windows"):
+        w60 = (sf.get("windows") or {}).get("60000") or {}
+        add(8, f"aggTrade stream (100ms aggregated fills): buy {safe_float(w60.get('buy_volume'), 0.0):.4f} / "
+               f"sell {safe_float(w60.get('sell_volume'), 0.0):.4f} in 60s, {w60.get('trade_count', 0)} trades. "
+               f"Per-price footprint bins are not built.", {
+                   "buy_volume_60s": w60.get("buy_volume"), "sell_volume_60s": w60.get("sell_volume"),
+                   "delta_60s": w60.get("delta"), "trade_count_60s": w60.get("trade_count"),
+                   "source": "binance_agg_trade_stream", "body_ratio": feats.get("body_ratio"),
+               }, "PARTIAL")
+    else:
+        add(8, f"Candle proxy only: taker-buy ratio {safe_float(feats.get('taker_buy_ratio'), 0.0):.2f}. True footprint needs trade stream.", {
+            "taker_buy_ratio": feats.get("taker_buy_ratio"), "body_ratio": feats.get("body_ratio"),
+        }, "PARTIAL")
+    if sf.get("delta_60s") is not None:
+        add(9, f"Stream delta(60s) {safe_float(sf.get('delta_60s'), 0.0):+.4f}, CVD {safe_float(sf.get('cvd'), 0.0):+.4f}, "
+               f"trades {sf.get('trade_count_60s', 0)} in 60s.", {
+                   "delta_60s": sf.get("delta_60s"), "cvd": sf.get("cvd"),
+                   "buy_volume_60s": sf.get("buy_volume_60s"), "sell_volume_60s": sf.get("sell_volume_60s"),
+                   "trade_count_60s": sf.get("trade_count_60s"),
+                   "trade_intensity_60s": sf.get("trade_intensity_60s"),
+                   "source": "binance_agg_trade_stream",
+                   "delta_12": feats.get("delta_12"), "cvd_slope": feats.get("cvd_slope"),
+               })
+    else:
+        add(9, f"Delta(12 bars) {safe_float(feats.get('delta_12'), 0.0):+.2f}, CVD slope {safe_float(feats.get('cvd_slope'), 0.0):+.3f}.", {
+            "delta_12": feats.get("delta_12"), "cvd_slope": feats.get("cvd_slope"),
+            "cvd_slope_change": feats.get("cvd_slope_change"),
+        })
     add(10, "Absorption detected (high volume, small range)." if feats.get("absorption") else "No absorption signal.", {
         "absorption": feats.get("absorption"), "volume_z": feats.get("volume_z"),
+        "note": "Candle heuristic only; streaming trade+book absorption is not built.",
     })
     add(11, ("Bullish sweep-and-reclaim." if feats.get("sweep_down") else "Bearish sweep-and-reject." if feats.get("sweep_up")
              else f"No sweep. Depth OBI(20) {book.get('obi20') if feats.get('has_book') else 'n/a'}."), {
         "sweep_down": feats.get("sweep_down"), "sweep_up": feats.get("sweep_up"),
         "bid_wall_ratio": book.get("bid_wall_ratio"), "ask_wall_ratio": book.get("ask_wall_ratio"),
+        "gap_max_bps": book.get("gap_max_bps"), "depth_changes": book.get("depth_changes"),
     })
     if prof:
         add(12, f"POC {prof.get('poc'):.4g}, VAH {prof.get('vah'):.4g}, VAL {prof.get('val'):.4g}.", prof)
@@ -469,8 +643,11 @@ def run_analysis_agents(feats: dict) -> list[dict]:
         "trend": feats.get("trend"), "trend_strength": feats.get("trend_strength"),
     })
     dq = feats.get("dq") or {}
-    add(19, f"Data quality {dq.get('status')}; flags: {', '.join(dq.get('flags') or []) or 'none'}.", dq,
-        "OK" if dq.get("status") == "OK" else dq.get("status", "DEGRADED"))
+    dq_summary = f"Data quality {dq.get('status')} (source {dq.get('source', 'rest_snapshot')}"
+    if stream:
+        dq_summary += f", stream {stream.get('feed_status')}, feed age {stream.get('feed_age_ms')} ms"
+    dq_summary += f"); flags: {', '.join(dq.get('flags') or []) or 'none'}."
+    add(19, dq_summary, dq, "OK" if dq.get("status") == "OK" else dq.get("status", "DEGRADED"))
     return out
 
 
@@ -603,6 +780,7 @@ def evaluate_strategies(feats: dict) -> list[dict]:
         except Exception as exc:  # never let an agent exception cross the boundary
             p = _proposal(fn.__name__, 0, "ABSTAIN", 0.0, 0.0, ["AGENT_ERROR", str(exc)[:80]])
         p["latency_ms"] = round((time.perf_counter() - t0) * 1000.0, 3)
+        p["provenance"] = _provenance(feats)
         proposals.append(p)
     return proposals
 
@@ -621,6 +799,7 @@ def council_decision(feats: dict, cfg: dict, proposals: list[dict] | None = None
         "stop_distance": None, "target_distance": None, "rr_gross": None,
         "rationale_codes": [], "votes": proposals, "weights": {}, "supporters": 0,
         "opponents": 0, "notes": [], "latency_ms": 0.0,
+        "provenance": _provenance(feats),
     }
     if not feats.get("ok"):
         decision["rationale_codes"] = ["NO_FEATURE_DATA"]
@@ -629,6 +808,12 @@ def council_decision(feats: dict, cfg: dict, proposals: list[dict] | None = None
     if gate_dq and (dq.get("status") != "OK" or not feats.get("has_book")):
         decision["regime"] = feats.get("regime_label", "UNKNOWN")
         decision["rationale_codes"] = ["DATA_QUALITY_GATE"] + list(dq.get("flags") or [])
+        return decision
+    stream = feats.get("stream")
+    if gate_dq and isinstance(stream, dict) and stream.get("feed_status") not in (None, "HEALTHY"):
+        decision["regime"] = feats.get("regime_label", "UNKNOWN")
+        decision["rationale_codes"] = ["DATA_QUALITY_GATE", "STREAM_" + str(stream.get("feed_status"))] + \
+            [str(r) for r in (stream.get("reasons") or [])][:3]
         return decision
     regime = feats.get("regime", "RANGE")
     weights_for_regime = REGIME_WEIGHTS.get(regime, REGIME_WEIGHTS["RANGE"])

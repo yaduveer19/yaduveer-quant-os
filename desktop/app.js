@@ -40,11 +40,11 @@ const sideBadge = (side) => {
 };
 const badgeKind = (text) => {
   const t = String(text || "").toUpperCase();
-  if (["ACTIVE", "OK", "APPROVE", "APPROVED", "TARGET", "TARGETS", "BUY", "LONG", "HOOK_ONLY"].includes(t)) return "green";
-  if (["REJECT", "REJECTED", "INVALID", "STALE", "STOP", "SELL", "SHORT", "STOPPED", "HALT"].includes(t)) return "red";
-  if (["DEGRADED", "PARTIAL", "PAPER_ONLY"].includes(t)) return "amber";
+  if (["ACTIVE", "OK", "APPROVE", "APPROVED", "TARGET", "TARGETS", "BUY", "LONG", "HOOK_ONLY", "HEALTHY", "VALID", "LIVE_PUBLIC_STREAM", "CONNECTED"].includes(t)) return "green";
+  if (["REJECT", "REJECTED", "INVALID", "STALE", "STOP", "SELL", "SHORT", "STOPPED", "HALT", "DISCONNECTED", "ERROR", "LOW_DISK", "NOT_CONFIGURED"].includes(t)) return "red";
+  if (["DEGRADED", "PARTIAL", "PAPER_ONLY", "RECONNECTING"].includes(t)) return "amber";
   if (["FORMULAS_ONLY", "CODE_READY_UNREACHABLE", "NO_TRADE", "NOT_APPLICABLE_PAPER"].includes(t)) return "blue";
-  if (["PLANNED"].includes(t)) return "gray";
+  if (["PLANNED", "OFFLINE", "DISABLED", "STREAM_OFF"].includes(t)) return "gray";
   return "cyan";
 };
 const badge = (text, kind) => `<span class="badge ${kind || badgeKind(text)}">${esc(String(text ?? "—").replace(/_/g, " "))}</span>`;
@@ -52,13 +52,13 @@ const chips = (items, kind) => (items && items.length ? `<div class="chips">${it
 
 const VIEWS = {
   dashboard: ["Command Center", "Live public market scan · paper execution only"],
-  terminal: ["Market Terminal", "Live public data, features, agent votes and the risk verdict"],
+  terminal: ["Market Terminal", "Live public WebSocket stream (L2 + trades), features, agents and the risk verdict"],
   swarm: ["Agent Swarm", "35 agents · deterministic specialists + Signal Council"],
   lab: ["Backtest Lab", "Historical simulation with costs — not live results"],
   paper: ["Paper Trading", "Simulated account · no exchange keys · no real orders"],
   risk: ["Risk Center", "Deterministic limits, veto log and kill switch"],
   arena: ["Challenge Arena", "INR 1,000 → USD 1,000,000 target: honest math and paper tracker"],
-  data: ["Data & Settings", "Sources, safety state, public config and audit log"],
+  data: ["Data & Settings", "WebSocket feed health, storage, sources, safety state and audit log"],
 };
 
 const S = {
@@ -70,6 +70,8 @@ const S = {
   backtest: null,
   terminalBusy: false,
   labBusy: false,
+  stream: null,
+  streamSymbol: null,
   timers: [],
 };
 
@@ -374,6 +376,103 @@ function renderBook(book) {
     bids.map((l) => row(l, "bid")).join("");
 }
 
+/* ------------------------------------------------------------------ live stream panel */
+function renderStreamPanel(ss, st, err) {
+  const mode = $("#term-stream-mode");
+  const warn = $("#term-stream-warn");
+  const box = $("#term-stream");
+  const bookHint = $("#term-book-hint");
+  if (!mode || !warn || !box) return;
+  if (err) {
+    mode.innerHTML = badge("STREAM ERROR", "red");
+    warn.innerHTML = `<div class="banner red"><strong>Stream status unavailable:</strong> ${esc(err)}. The Order Book card shows REST snapshot data only.</div>`;
+    box.innerHTML = "";
+    return;
+  }
+  const s = st || {};
+  const snap = ss || {};
+  const running = !!s.running;
+  const feed = snap.feed_status || "UNKNOWN";
+  const reasons = (snap.reasons || []).join(", ");
+  mode.innerHTML = `${badge(s.data_mode === "LIVE_PUBLIC_STREAM" ? "LIVE PUBLIC STREAM" : "OFFLINE", s.data_mode === "LIVE_PUBLIC_STREAM" ? "green" : "gray")} ${badge(feed, badgeKind(feed))}`;
+  if (!running) {
+    warn.innerHTML = `<div class="banner"><strong>STREAM OFF — REST snapshot fallback.</strong> The WebSocket runtime is not running, so no live book or flow is shown here. Other cards on this screen use REST snapshot data (not streaming).${s.note ? ` ${esc(s.note)}` : ""}</div>`;
+    box.innerHTML = '<div class="empty">Streaming runtime is off. REST snapshot fallback is active — this is not live streaming.</div>';
+    if (bookHint) bookHint.textContent = "REST top 12 (not streaming)";
+    return;
+  }
+  if (snap.mode === "OFFLINE" || !snap.symbol) {
+    warn.innerHTML = `<div class="banner"><strong>STREAM OFFLINE.</strong> No live stream data for this symbol.</div>`;
+    box.innerHTML = '<div class="empty">No live stream data for this symbol.</div>';
+    if (bookHint) bookHint.textContent = "REST top 12 (not streaming)";
+    return;
+  }
+  if (feed !== "HEALTHY") {
+    warn.innerHTML = `<div class="banner red"><strong>FEED ${esc(feed)} — streaming data is not trusted.</strong> ${reasons ? `Reasons: ${esc(reasons)}. ` : ""}The Signal Council and Risk Engine are blocked for this symbol until the feed is HEALTHY (fail-closed).</div>`;
+  } else {
+    warn.innerHTML = '<div class="banner cyan"><strong>Live public WebSocket stream · HEALTHY.</strong> Official Binance USD-M Futures public streams: aggregated L2 depth@100ms + aggTrade + markPrice@1s + bookTicker. Aggregated L2 only — not L3 order-by-order data. Paper/research only; no orders.</div>';
+  }
+  const b = snap.book || {};
+  const f = snap.features || {};
+  const fl = snap.flow || {};
+  const storage = snap.storage || {};
+  const bookStatus = snap.book_status || {};
+  const dropped = isNum(snap.dropped_events) ? snap.dropped_events : (isNum(s.dropped_events) ? s.dropped_events : 0);
+  const feat = (k, v, sub = "") => `<div class="feat"><div class="k">${esc(k)}</div><div class="v">${v}</div>${sub ? `<div class="s">${esc(sub)}</div>` : ""}</div>`;
+  box.innerHTML = `
+    <div class="stream-grid">
+      <div>
+        <div class="feature-grid" style="margin-bottom:10px">
+          ${feat("Feed status", badge(feed, badgeKind(feed)), `book ${bookStatus.status || "—"} · ${bookStatus.reason || "—"}`)}
+          ${feat("Best bid", fmtPrice(snap.best_bid), isNum(snap.best_bid_qty) ? `qty ${fmt(snap.best_bid_qty, 4)}` : "")}
+          ${feat("Best ask", fmtPrice(snap.best_ask), isNum(snap.best_ask_qty) ? `qty ${fmt(snap.best_ask_qty, 4)}` : "")}
+          ${feat("Spread", isNum(snap.spread_bps) ? fmt(snap.spread_bps, 2) + " bps" : "—", isNum(snap.spread) ? fmtPrice(snap.spread) : "")}
+          ${feat("Mid-price", fmtPrice(snap.mid))}
+          ${feat("Microprice", fmtPrice(snap.microprice), isNum(snap.microprice_dev_bps) ? `dev ${fmt(snap.microprice_dev_bps, 2)} bps` : "")}
+          ${feat("Book imbalance OBI(5)", isNum(snap.obi_5) ? fmt(snap.obi_5, 3) : "—", `OBI(20) ${isNum(snap.obi_20) ? fmt(snap.obi_20, 3) : "—"}`)}
+          ${feat("Weighted imbalance 20", isNum(snap.weighted_imbalance_20) ? fmt(snap.weighted_imbalance_20, 3) : "—", "depth-weighted, top 20")}
+          ${feat("Buy volume (60s)", fmt(snap.buy_volume, 4), `sell ${fmt(snap.sell_volume, 4)}`)}
+          ${feat("Trade delta (60s)", `<span class="${(snap.trade_delta || 0) >= 0 ? "pos" : "neg"}">${fmt(snap.trade_delta, 4)}</span>`, "aggTrade-derived, separate from OFI")}
+          ${feat("CVD (session)", fmt(fl.cvd, 4), "cumulative trade delta")}
+          ${feat("Trade count (60s)", fmt(snap.trade_count, 0), `intensity ${fmt(snap.trade_intensity_per_sec, 2)}/s`)}
+          ${feat("OFI last / 20 steps", isNum(f.ofi_last) ? fmt(f.ofi_last, 3) : "—", `steps ${fmt(f.ofi_steps_20, 3)} · cum ${fmt(f.ofi_cumulative, 2)}`)}
+          ${feat("Book update rate", isNum(snap.update_rate_per_sec) ? fmt(snap.update_rate_per_sec, 1) + "/s" : "—", `last update id ${snap.last_update_id ?? "—"}`)}
+          ${feat("Book sync", badge(bookStatus.status || "—", bookStatus.status === "VALID" ? "green" : "red"), `levels ${snap.levels_bid ?? "—"} bid / ${snap.levels_ask ?? "—"} ask`)}
+          ${feat("Feed freshness", isNum(snap.feed_age_ms) ? fmt(snap.feed_age_ms, 0) + " ms" : "—", `last event ${timeStr(snap.last_event_ts_ms)}`)}
+          ${feat("Dropped events", String(dropped), `sequence gaps ${snap.sequence_gaps ?? 0} · resyncs ${snap.book_resyncs ?? 0}`)}
+          ${feat("Storage", badge(storage.status || "—", badgeKind(storage.status)), isNum(storage.events_written) ? `${storage.events_written} events saved` : "Parquet + DuckDB")}
+        </div>
+        <div class="hint">Calc version ${esc((f.provenance || {}).calc_version || "—")} · last event ${timeStr(snap.last_event_ts_ms)} · received ${timeStr(snap.last_receive_ts_ms)} · source ${esc(snap.source || "ws_native")} (${esc(snap.venue || "BINANCE")} ${esc(snap.market_type || "PERP_USDT")}) · data ${esc(snap.data_level || "L2_AGGREGATED+DEPTH_AND_AGGTRADE")}</div>
+      </div>
+      <div>
+        <div class="hint" style="margin-bottom:6px">Live L2 depth · aggregated, not L3</div>
+        <div id="term-stream-dom" class="book">${b.valid ? renderBook(b) : '<div class="empty">Book not synchronized — no trusted depth.</div>'}</div>
+      </div>
+    </div>
+    <div class="card-h" style="margin-top:12px"><h2>Recent Trades · aggTrade</h2><span class="hint">buyer-maker flag → aggressor side · aggregated fills, not full order history</span></div>
+    <div class="table-wrap small trades-list">${table(["Time", "Side", "Price", { label: "Qty", num: true }, { label: "Delta", num: true }], (snap.recent_trades || []).map((t) => [
+      timeStr(t.exchange_ts_ms),
+      sideBadge(t.aggressor === "BUY" ? "BUY" : t.aggressor === "SELL" ? "SELL" : "—"),
+      `<span class="mono">${fmtPrice(t.px)}</span>`,
+      fmt(t.qty, 4),
+      `<span class="${t.delta > 0 ? "pos" : "neg"}">${fmt(t.delta, 4)}</span>`,
+    ]), "No trades received yet.")}</div>`;
+  if (bookHint) bookHint.textContent = bookStatus.status === "VALID" ? "WebSocket L2 · top 12 (aggregated)" : "REST top 12 — stream book not valid";
+}
+
+async function loadStream() {
+  if (S.view !== "terminal") return;
+  const sym = $("#term-symbol").value || "BTCUSDT";
+  try {
+    const [st, ss] = await Promise.all([api("/api/stream/status"), api(`/api/stream/symbol?symbol=${encodeURIComponent(sym)}`)]);
+    S.stream = st;
+    S.streamSymbol = ss;
+    renderStreamPanel(ss, st);
+  } catch (e) {
+    renderStreamPanel(null, null, e.message);
+  }
+}
+
 function renderTerminal(a) {
   const f = a.features || {};
   const dec = a.decision || {};
@@ -394,10 +493,13 @@ function renderTerminal(a) {
       <span class="${(ticker.change_pct || 0) >= 0 ? "pos" : "neg"}" style="font-weight:700">${fmtPct(ticker.change_pct, 2)} <span class="muted" style="font-weight:400">24h</span></span>
       ${badge(dec.regime || f.regime_label || "UNKNOWN", "cyan")}
       ${badge("DQ " + (dq.status || "?"), dq.status === "OK" ? "green" : dq.status === "DEGRADED" ? "amber" : "red")}
-      <span class="muted">mark ${fmtPrice(d.mark)} · funding ${fmt(d.funding_apr_pct, 2)}% APR · book age ${dq.age_ms === null || dq.age_ms === undefined ? "—" : fmt(dq.age_ms, 0) + " ms"}</span>`;
+      ${f.stream ? badge("FEED " + (f.stream.feed_status || "?"), badgeKind(f.stream.feed_status)) : badge("REST SNAPSHOT · NOT STREAMING", "gray")}
+      <span class="muted">mark ${fmtPrice(d.mark)} · funding ${fmt(d.funding_apr_pct, 2)}% APR · ${f.dq && f.dq.source === "ws_native" ? "stream feed age" : "REST book age"} ${dq.age_ms === null || dq.age_ms === undefined ? "—" : fmt(dq.age_ms, 0) + " ms"}</span>`;
   }
   drawCandles($("#term-chart"), a.candles || [], { height: 380, showBars: parseInt($("#term-bars").value, 10) || 200 });
   $("#term-book").innerHTML = renderBook(a.book_view);
+  const bookHintEl = $("#term-book-hint");
+  if (bookHintEl) bookHintEl.textContent = (a.book_view && a.book_view.source === "ws_native_l2") ? "WebSocket L2 · top 12 (aggregated)" : "REST top 12 (not streaming)";
   const feat = (k, v, s = "") => `<div class="feat"><div class="k">${esc(k)}</div><div class="v">${v}</div>${s ? `<div class="s">${esc(s)}</div>` : ""}</div>`;
   $("#term-features").innerHTML = [
     feat("Spread", isNum(book.spread_bps) ? fmt(book.spread_bps, 2) + " bps" : "—", `max ${fmt((S.state && S.state.config_public.risk.max_spread_bps), 1)} bps`),
@@ -414,6 +516,10 @@ function renderTerminal(a) {
     feat("Basis", isNum(cross.spot_perp_basis_bps) ? fmt(cross.spot_perp_basis_bps, 2) + " bps" : "—", `Bybit diff ${fmt(cross.bybit_diff_bps, 2)} bps`),
     feat("Volume z", fmt(f.volume_z, 2), feats_label(f)),
     feat("Value area", prof.poc ? fmtPrice(prof.poc) : "—", prof.poc ? `VAH ${fmtPrice(prof.vah)} · VAL ${fmtPrice(prof.val)}` : "profile unavailable"),
+    ...(f.stream_flow ? [
+      feat("Stream delta 60s", isNum(f.stream_flow.delta_60s) ? fmt(f.stream_flow.delta_60s, 4) : "—", `trades ${fmt(f.stream_flow.trade_count_60s, 0)} · aggTrade`),
+      feat("CVD (stream)", isNum(f.stream_flow.cvd) ? fmt(f.stream_flow.cvd, 4) : "—", `buy ${fmt(f.stream_flow.buy_volume_60s, 4)} / sell ${fmt(f.stream_flow.sell_volume_60s, 4)}`),
+    ] : []),
   ].join("");
 
   const decHtml = dec.side === "NO_TRADE"
@@ -492,6 +598,7 @@ async function loadMarket(showError = true) {
     if (seq !== terminalAutoSeq) return;
     S.analysis = a;
     renderTerminal(a);
+    loadStream();
     status.textContent = `updated ${timeStr(Date.now())} · ${fmt(a.latency_ms, 0)} ms${a.errors && a.errors.length ? ` · partial: ${a.errors.join(", ")}` : ""}`;
     $("#term-narrative").textContent = "Rule-based summary (no LLM configured). The LLM hook is offline-only and never sends orders.";
   } catch (e) {
@@ -830,6 +937,89 @@ function renderArena(c) {
 }
 
 /* ------------------------------------------------------------------ data */
+function renderDataStream() {
+  const st = S.state || {};
+  const s = st.stream || {};
+  const storage = st.storage || {};
+  const dq = s.dq || {};
+  const modeEl = $("#data-stream-mode");
+  if (!modeEl) return;
+  const feat = (k, v, sub = "") => `<div class="feat"><div class="k">${esc(k)}</div><div class="v">${v}</div>${sub ? `<div class="s">${esc(sub)}</div>` : ""}</div>`;
+  modeEl.innerHTML = `${badge(s.data_mode === "LIVE_PUBLIC_STREAM" ? "LIVE PUBLIC STREAM" : "OFFLINE", s.data_mode === "LIVE_PUBLIC_STREAM" ? "green" : "gray")} ${badge(s.overall_status || "UNKNOWN", badgeKind(s.overall_status))}`;
+  const conn = s.connector || {};
+  const conns = conn.connections || {};
+  const lat = s.latency_ms || {};
+  const latStr = (k) => {
+    const l = lat[k] || {};
+    return l.count ? `p50 ${fmt(l.p50_ms, 1)} / p95 ${fmt(l.p95_ms, 1)} / p99 ${fmt(l.p99_ms, 1)} ms` : "—";
+  };
+  const latSub = (k) => {
+    const l = lat[k] || {};
+    return l.count ? `${l.count} samples` : "no samples yet";
+  };
+  const q = s.queue || {};
+  $("#data-stream").innerHTML = `
+    ${s.running ? "" : `<div class="banner"><strong>STREAM OFF — REST snapshot fallback.</strong> ${esc(s.note || "Streaming runtime is not running.")}</div>`}
+    ${s.running && s.overall_status !== "HEALTHY" ? `<div class="banner red"><strong>Stream status ${esc(s.overall_status || "UNKNOWN")}.</strong> Downstream agents and the Risk Engine block non-HEALTHY symbols (fail-closed).</div>` : ""}
+    <div class="feature-grid">
+      ${feat("Overall status", badge(s.overall_status || "—", badgeKind(s.overall_status)), s.label || "")}
+      ${feat("Connector state", badge(conn.state || "—", badgeKind(conn.state)), s.source === "ws_native" ? "official public endpoints" : "REST snapshot path")}
+      ${feat("Venue / market", esc(s.venue || "BINANCE"), esc(s.market_type || "PERP_USDT"))}
+      ${feat("Public route", badge((conns.public || {}).state || "—", badgeKind((conns.public || {}).state)), `${(conns.public || {}).stream_count ?? "—"} streams · depth + bookTicker`)}
+      ${feat("Market route", badge((conns.market || {}).state || "—", badgeKind((conns.market || {}).state)), `${(conns.market || {}).stream_count ?? "—"} streams · aggTrade + markPrice`)}
+      ${feat("Dropped events", String(s.dropped_events ?? 0), `queue ${q.depth ?? 0} / ${q.maxsize ?? 0}`)}
+      ${feat("Sequence gaps", String(s.sequence_gap_total ?? 0), `book resyncs ${s.book_resync_total ?? 0}`)}
+      ${feat("Feed latency", latStr("feed_exchange_to_receive"), `exchange ts → local receive · ${latSub("feed_exchange_to_receive")}`)}
+      ${feat("Processing latency", latStr("processing"), `event → features · ${latSub("processing")}`)}
+      ${feat("Exchange ts delay", latStr("exchange_ts_delay"), `now − exchange ts · ${latSub("exchange_ts_delay")}`)}
+    </div>
+    <div class="hint">${esc(s.note || "")} Aggregated L2 only — not L3 order-by-order data. Public read-only endpoints; no keys, no orders.</div>`;
+
+  const sums = Object.values(s.symbols_summary || {});
+  $("#data-feed").innerHTML = table(
+    ["Symbol", "Feed", "Book", "Best bid", "Best ask", "Spread bps", "Mid", "OBI(20)", "Last event", { label: "Age ms", num: true }, { label: "Events", num: true }, { label: "Dropped", num: true }, { label: "Gaps", num: true }, "Reasons"],
+    sums.map((r) => [
+      `<strong>${esc(r.symbol)}</strong>`,
+      badge(r.feed_status || "—", badgeKind(r.feed_status)),
+      badge(r.book_status || "—", r.book_status === "VALID" ? "green" : "red"),
+      fmtPrice(r.best_bid), fmtPrice(r.best_ask), fmt(r.spread_bps, 2), fmtPrice(r.mid),
+      isNum(r.obi_20) ? fmt(r.obi_20, 3) : "—",
+      timeStr(r.last_event_ts_ms), fmt(r.feed_age_ms, 0), String(r.events ?? 0), String(r.dropped_events ?? 0),
+      String(r.sequence_gaps ?? 0), `<span class="muted" style="font-size:11px">${esc((r.reasons || []).join(", ") || "—")}</span>`,
+    ]), "No stream symbols configured, or the stream runtime is not running."
+  );
+
+  const w = storage.writer || {};
+  const sq = storage.queue || {};
+  const wl = storage.write_latency_ms || {};
+  const stBadge = storage.status === "DISABLED" ? badge("DISABLED", "gray") : badge(storage.status || "—", badgeKind(storage.status));
+  $("#data-storage").innerHTML = storage.status === "DISABLED" ? `
+    <div class="verdict-head">${stBadge}<span class="muted">${esc(storage.note || "Storage is disabled (stream runtime not running or storage.enabled=false) in this run.")}</span></div>
+    <div class="hint">When enabled, normalized events and raw frames are written to partitioned Parquet files (single writer, batched, atomic .tmp rename) and queried through DuckDB without loading the full dataset into RAM.</div>` : `
+    <div class="verdict-head">${stBadge}<span class="muted">Parquet dataset + DuckDB read queries · single writer thread</span></div>
+    <div class="kv">
+      <span class="k">Schema / writer</span><span>${esc(storage.schema_version || "—")} · ${esc(storage.writer_version || "—")}</span>
+      <span class="k">Writer thread</span><span>${w.running ? "running" : "stopped"} · single_writer=${String(!!w.single_writer)} · batches ${w.batches ?? 0}</span>
+      <span class="k">Events / raw written</span><span>${storage.events_written ?? 0} normalized · ${storage.raw_written ?? 0} raw</span>
+      <span class="k">Duplicates / dropped</span><span>${storage.duplicates_ignored ?? 0} duplicates ignored · ${storage.dropped_events ?? 0} dropped · ${storage.rejected_events ?? 0} rejected</span>
+      <span class="k">Queue</span><span>${sq.events_pending ?? 0} events pending · ${sq.raw_pending ?? 0} raw pending · max ${sq.maxsize ?? 0} (${sq.depth_pct ?? 0}%)</span>
+      <span class="k">Write latency</span><span>${wl.count ? `p50 ${fmt(wl.p50_ms, 2)} / p95 ${fmt(wl.p95_ms, 2)} / p99 ${fmt(wl.p99_ms, 2)} ms (${wl.count} batches)` : "—"}</span>
+      <span class="k">Dataset</span><span>${storage.files ?? 0} parquet files · ${fmt((storage.dataset_bytes || 0) / 1048576, 2)} MB · compression ${esc(storage.compression || "—")}</span>
+      <span class="k">Disk free</span><span>${fmt((storage.disk || {}).free_mb, 0)} MB free</span>
+      <span class="k">Partitioning</span><span>${esc((storage.partitioning || []).join(" / ") || "event_type / venue / symbol / date")}</span>
+      <span class="k">Retention</span><span>${(storage.retention || {}).retention_days ?? "—"} days · max ${fmt(((storage.retention || {}).max_bytes || 0) / 1048576, 0)} MB · prune every ${(storage.retention || {}).prune_interval_sec ?? "—"}s</span>
+      <span class="k">Recovery</span><span>tmp removed ${(storage.recovery || {}).tmp_removed ?? 0} · corrupt quarantined ${(storage.recovery || {}).corrupt_quarantined ?? 0}</span>
+      <span class="k">Last error</span><span class="muted">${esc(w.last_error || "none")}</span>
+    </div>
+    <div class="hint" style="margin-top:8px">Storage root: ${esc(storage.root || "—")} · historical data is labelled by source (ws_native / replay), never as live orders.</div>`;
+
+  const inc = dq.incidents || [];
+  $("#data-dq-incidents").innerHTML = table(["Time", "Kind", "Symbol", "Detail"], inc.map((i) => [
+    timeStr(i.ts_ms), `<strong>${esc(i.kind)}</strong>`, esc(i.symbol || "—"),
+    `<span class="mono" style="font-size:11px;word-break:break-all">${esc(typeof i.detail === "string" ? i.detail : JSON.stringify(i.detail)).slice(0, 180)}</span>`,
+  ]), "No stream data-quality incidents recorded.");
+}
+
 function renderData() {
   const st = S.state;
   if (!st) return;
@@ -849,7 +1039,7 @@ function renderData() {
       <span class="k">Exchange keys loaded</span><span>${sf.exchange_keys_loaded ? "YES" : "No"}</span>
       <span class="k">Order placement</span><span>${sf.order_placement_enabled ? "ENABLED" : "Disabled"} (paper fills only)</span>
       <span class="k">Mode</span><span>${badge("PAPER", "cyan")} simulated account</span>
-      <span class="k">Data access</span><span>Public read-only REST snapshots (Binance USD-M, Bybit, Deribit index, Binance spot)</span>
+      <span class="k">Data access</span><span>Official Binance USD-M public WebSocket streams (aggregated L2 depth@100ms, aggTrade, markPrice@1s, bookTicker) + public read-only REST snapshots (Binance USD-M, Bybit, Deribit index, Binance spot)</span>
       <span class="k">Server binding</span><span>127.0.0.1 only (local machine)</span>
       <span class="k">LLM in decision path</span><span>No. LLM hook is offline-only and not configured.</span>
       <span class="k">App version</span><span>${esc(st.app.name)} · ${esc(st.app.version)} · uptime ${fmt(st.app.uptime_sec, 0)}s</span>
@@ -862,11 +1052,14 @@ function renderData() {
   $("#data-scope").innerHTML = `
     <div class="chips" style="margin-bottom:10px"><span class="chip green">Built in this build</span><span class="chip amber">Partial</span><span class="chip">Planned</span></div>
     <ul class="clean">
-      <li><strong>Built:</strong> public REST market snapshots (Binance USD-M, Bybit, Deribit index, Binance spot), 35-agent registry with 12 working analyst/strategy roles, Signal Council, deterministic Risk Engine, paper broker with stops/targets, SQLite audit + ledger, backtest engine (next-bar-open, costs, stop-first, walk-forward folds, bootstrap Monte Carlo), challenge tracker, local FastAPI server, desktop UI.</li>
-      <li><strong>Partial:</strong> footprint (candle taker-buy proxy only), liquidity/heatmap (REST top-12 walls and sweep proxy only), options/GEX (formulas tested, no live option chain), portfolio correlation groups.</li>
-      <li><strong>Not built yet:</strong> WebSocket streaming and real-time L2 book maintenance, tick footprint, liquidations/heatmap feeds, Hyperliquid and vendor data, ML model training/registry, model drift monitoring, exchange order execution, reconciliation, live trading (locked by design).</li>
-      <li><strong>Not done by design:</strong> no reverse engineering of paid software or private APIs, no paywall/WAF bypass, no unlicensed scraping, no 99.99% accuracy claims, no guaranteed $1M promise.</li>
+      <li><strong>Built (Phase 2):</strong> WebSocket-first public market data over official Binance USD-M Futures routed public streams (public: depth@100ms + bookTicker; market: aggTrade + markPrice@1s), snapshot/diff L2 book reconstruction with official U/u/pu sync, gap invalidation + resync, microstructure features (spread, microprice, OBI, OFI, depth changes, gaps, update rate), trade flow (buy/sell volume, delta, CVD), Parquet + DuckDB storage with single writer/rotation/recovery/retention, deterministic replay (labelled REPLAY - NOT LIVE), explicit Data Quality states (CONNECTING/HEALTHY/DEGRADED/STALE/DISCONNECTED/INVALID) that block the council on non-HEALTHY feeds, data provenance on agent outputs.</li>
+      <li><strong>Built (Phase 1):</strong> public REST market snapshots (Binance USD-M, Bybit, Deribit index, Binance spot), 35-agent registry, Signal Council, deterministic Risk Engine, paper broker with stops/targets, SQLite audit + ledger, backtest engine (next-bar-open, costs, stop-first, walk-forward folds, bootstrap Monte Carlo), challenge tracker, local FastAPI server, desktop UI.</li>
+      <li><strong>Partial:</strong> footprint (aggTrade buy/sell/delta/CVD; no per-price footprint bins), liquidity/heatmap (walls, OBI, gaps and sweep proxy; no historical heatmap/replenishment), options/GEX (formulas tested, no live option chain), portfolio correlation groups, cross-exchange (REST only, no cross-exchange WebSocket feed).</li>
+      <li><strong>Not built yet:</strong> L3 order-by-order data (not offered by these public feeds), liquidations/heatmap feeds, Hyperliquid and vendor data, ML model training/registry, model drift monitoring, exchange order execution, reconciliation, live trading (locked by design), Tauri packaging.</li>
+      <li><strong>Labels:</strong> Terminal shows LIVE PUBLIC WS only when the stream is HEALTHY; otherwise it shows a STREAM OFF / REST snapshot fallback warning. Backtest results are historical simulations and replay output is labelled REPLAY - NOT LIVE — neither is live data.</li>
+      <li><strong>Not done by design:</strong> no reverse engineering of paid software or private APIs, no paywall/WAF bypass, no unlicensed scraping, no 99.99% accuracy claims, no guaranteed $1M promise, no real orders, no trading API keys.</li>
     </ul>`;
+  renderDataStream();
   const audits = st.recent_audits || [];
   $("#data-audit").innerHTML = table(["Time", "Kind", "Data"], audits.map((a) => [
     dateTimeStr(a.ts_ms), `<strong>${esc(a.kind)}</strong>`, `<span class="mono" style="font-size:11px;word-break:break-all">${esc(JSON.stringify(a.data).slice(0, 220))}</span>`,
@@ -893,7 +1086,7 @@ function setView(view) {
   if (location.hash !== `#${view}`) history.replaceState(null, "", `#${view}`);
   updateChrome();
   if (view === "dashboard" || view === "paper" || view === "risk" || view === "data") renderCurrent();
-  if (view === "terminal") loadMarket(false);
+  if (view === "terminal") { loadMarket(false); loadStream(); }
   if (view === "swarm") loadCached();
   if (view === "arena") loadChallenge();
   $("main").scrollTop = 0;
@@ -959,7 +1152,7 @@ function bindEvents() {
 
   // terminal
   $("#term-refresh").addEventListener("click", () => loadMarket(true));
-  $("#term-symbol").addEventListener("change", () => loadMarket(false));
+  $("#term-symbol").addEventListener("change", () => { loadMarket(false); loadStream(); });
   $("#term-interval").addEventListener("change", () => loadMarket(false));
   $("#term-bars").addEventListener("change", () => { if (S.analysis) renderTerminal(S.analysis); });
   $("#term-review").addEventListener("click", generateReview);
@@ -1033,6 +1226,10 @@ function startTimers() {
     if (document.visibilityState === "hidden" || S.view !== "terminal") return;
     if ($("#term-auto").checked && !S.terminalBusy) loadMarket(false);
   }, 10000);
+  setInterval(() => {
+    if (document.visibilityState === "hidden" || S.view !== "terminal") return;
+    loadStream();
+  }, 2000);
 }
 
 document.addEventListener("DOMContentLoaded", async () => {

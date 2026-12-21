@@ -29,7 +29,7 @@
     <div class="side-foot">
       <div class="mode-pill">PAPER MODE</div>
       <div class="live-lock">LIVE TRADING LOCKED</div>
-      <div class="ver" id="side-version">v0.1.0-phase1</div>
+      <div class="ver" id="side-version">v0.2.0-phase2</div>
     </div>
   </aside>
 
@@ -95,13 +95,18 @@
           <span id="term-status" class="hint"></span>
         </div>
         <div id="term-head" class="price-head"></div>
+        <div class="card" id="term-stream-card">
+          <div class="card-h"><h2>Live Market Stream · Binance USD-M Public WebSocket</h2><span id="term-stream-mode"></span></div>
+          <div id="term-stream-warn"></div>
+          <div id="term-stream"><div class="empty">Loading stream status…</div></div>
+        </div>
         <div class="grid-terminal">
           <div class="card">
             <div class="card-h"><h2>Price · Volume</h2><span class="hint">closed candles + live mark</span></div>
             <canvas id="term-chart" class="chart" height="380"></canvas>
           </div>
           <div class="card">
-            <div class="card-h"><h2>Order Book</h2><span class="hint">REST top 12</span></div>
+            <div class="card-h"><h2>Order Book</h2><span class="hint" id="term-book-hint">REST top 12</span></div>
             <div id="term-book" class="book"></div>
           </div>
         </div>
@@ -190,8 +195,20 @@
 
       <!-- ================= DATA ================= -->
       <section id="view-data" class="view">
+        <div class="card">
+          <div class="card-h"><h2>Real-Time Market Data Stream</h2><span id="data-stream-mode"></span></div>
+          <div id="data-stream"></div>
+        </div>
         <div class="grid-2">
-          <div class="card"><div class="card-h"><h2>Data Sources</h2><span class="hint">public, read-only</span></div><div id="data-sources" class="table-wrap"></div></div>
+          <div class="card"><div class="card-h"><h2>Per-Symbol Feed Status</h2><span class="hint">WebSocket L2 + aggTrade (public)</span></div><div id="data-feed" class="table-wrap"></div></div>
+          <div class="card"><div class="card-h"><h2>Market Data Storage</h2><span class="hint">Parquet + DuckDB</span></div><div id="data-storage"></div></div>
+        </div>
+        <div class="card">
+          <div class="card-h"><h2>Data Quality Incidents</h2><span class="hint">latest stream incidents (gaps, overflow, malformed)</span></div>
+          <div id="data-dq-incidents" class="table-wrap"></div>
+        </div>
+        <div class="grid-2">
+          <div class="card"><div class="card-h"><h2>REST Data Sources</h2><span class="hint">public, read-only</span></div><div id="data-sources" class="table-wrap"></div></div>
           <div class="card"><div class="card-h"><h2>Safety &amp; Build</h2></div><div id="data-safety"></div></div>
         </div>
         <div class="grid-2">

@@ -195,3 +195,39 @@ Performance Monitor and in latency reports. Targets in `SYSTEM_REQUIREMENTS.md`.
   throttled updates; charts use TradingView Lightweight Charts (license review in Phase 1).
 - UI never computes trading logic that the risk engine depends on; it displays state
   published by the core.
+
+## 15. As-built Phase 2 (2026-12-21): Python streaming data plane
+
+The target topology above (Rust core + Tauri + multi-venue) is still the long-term plan.
+The executable Phase 2 build runs the streaming data plane in Python inside the existing
+local FastAPI app, replacing polling with WebSocket-first public market data for one venue:
+
+```
+Binance USD-M public WS (2 connections: /public + /market, 24 streams for 6 symbols)
+   -> BinanceFuturesWSConnector (asyncio tasks, normalization, raw capture, backoff/rotation)
+   -> MarketDataRuntime (dedicated thread + event loop)
+        bounded asyncio.Queue(20000) -> single processor
+        -> LocalOrderBook (Decimal L2, official U/u/pu rules, resync)   [python/yq/orderbook.py]
+        -> TradeWindow (aggTrade, 1s/5s/60s delta, CVD)                 [python/yq/tradeflow.py]
+        -> microstructure_v1 features (OBI, microprice, OFI, gaps, ...) [python/yq/microstructure.py]
+        -> DataQualityMonitor (states, flags, latency p50/p95/p99)      [python/yq/dataquality.py]
+        -> storage fan-out (non-blocking) -> MarketDataStore writer     [python/yq/storage.py]
+        -> REST snapshot resync (rate-limited, persisted as BOOK_SNAPSHOT)
+   -> read APIs: /api/stream/status, /api/stream/symbol, /api/storage/status, /api/state
+   -> agents.build_features overlay (HEALTHY only) -> Signal Council -> Risk Engine (fail-closed)
+   -> desktop UI (Terminal Live Stream card, Data screen stream/storage/DQ cards)
+
+Research path (separate, read-only): MarketDataStore -> DuckDB/Parquet -> ReplayEngine
+   -> same book/trade/microstructure code -> SHA-256 feature digest (REPLAY - NOT LIVE)
+```
+
+- The Phase 1 REST client (`exchange.py`) is unchanged and still drives scans, the
+  Terminal snapshot fallback and derivatives data. If the runtime is absent or
+  `stream.enabled=false`, behaviour is the Phase 1 REST path.
+- Storage is separate from SQLite (audit/paper state): Parquet datasets under
+  `data/market/norm` and `data/market/raw`, queried by DuckDB with a 256 MB memory cap.
+- Agent registry is v1.1 with provenance and fail-closed data-quality gates; see
+  `DATA_QUALITY_SPEC.md` section 6.
+- Rust crates remain the reference math/risk workspace and are not wired into the
+  streaming path yet. Moving the hot path to Rust, Tauri packaging and multi-venue
+  adapters are later phases.

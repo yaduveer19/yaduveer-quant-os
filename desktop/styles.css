@@ -183,6 +183,13 @@ ul.clean li { margin-bottom: 4px; }
 .toast.err { border-color: rgba(240, 82, 82, 0.6); color: #ffb1b1; }
 .toast.ok { border-color: rgba(22, 199, 132, 0.5); color: #9af0c8; }
 
+/* ---------- live stream (Phase 2) ---------- */
+.stream-grid { display: grid; grid-template-columns: minmax(0, 1fr) 250px; gap: 14px; align-items: start; }
+.trades-list { max-height: 190px; overflow-y: auto; }
+#term-stream-warn:empty, #term-stream-mode:empty { display: none; }
+.badge.green, .badge.red, .badge.amber, .badge.cyan, .badge.gray, .badge.blue { font-variant-numeric: tabular-nums; }
+@media (max-width: 1080px) { .stream-grid { grid-template-columns: 1fr; } }
+
 /* ---------- scrollbars ---------- */
 ::-webkit-scrollbar { width: 9px; height: 9px; }
 ::-webkit-scrollbar-track { background: transparent; }

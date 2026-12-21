@@ -3,6 +3,14 @@
 Phases are sequential. Do not skip phases. Each phase ends with exit criteria, a
 status update in `PHASE_STATUS.md`, and user review before the next phase starts.
 
+> **Naming note (2026-12-21):** the project brief's "Phase 2" (event-driven public market
+data: WebSocket streams, L2 book, microstructure/flow, Parquet storage, replay, data
+quality) was delivered early as a cross-cutting slice of roadmap items **Phase 3
+(exchange adapter framework), Phase 4 (WebSocket event pipeline), Phase 5 (normalization
+and storage), Phase 6 (L1/L2 book and data quality)** and part of Phase 7/15 for Binance
+USD-M in Python. The Phase 2 entry below still refers to the desktop shell work. Full
+status and evidence: `PHASE2_REPORT.md` and `PHASE_STATUS.md`.
+
 ## Phase 0 — Environment audit, tool compatibility, project specification (COMPLETE)
 Deliverables: 19 documents + formula check script + folder skeleton; environment audit;
 plugin/MCP research; security audit.
@@ -41,34 +49,53 @@ a local web app opened by pywebview/Edge.
 - Optional: Playwright MCP for UI tests (isolated profile).
 Exit criteria: app builds and starts within 5 s; RAM idle measured and recorded.
 
-## Phase 3 — Exchange adapter framework
+## Phase 3 — Exchange adapter framework (PARTIAL via brief Phase 2: Binance USD-M public WS + REST depth snapshot)
 - Exchange trait + capability matrix; L0 metadata loading for Binance USD-M, Bybit
   linear (first), then OKX, Hyperliquid, Deribit; REST snapshots; rate limiter;
   error mapping; credential loader stub (public data only).
 - Verify rate limits, stream settings, update frequencies from official docs.
 Exit criteria: metadata + REST snapshots normalized for at least 2 venues with tests.
+- Delivered early (brief Phase 2): Binance USD-M public WS routes `/public` + `/market`,
+  depth@100ms, bookTicker, aggTrade, markPrice@1s; REST depth snapshot; documented in
+  `PHASE2_DATA_SOURCE_RESEARCH.md`. Second venue (Bybit) not yet added.
 
-## Phase 4 — WebSocket event pipeline
+## Phase 4 — WebSocket event pipeline (DELIVERED for Binance USD-M in brief Phase 2)
 - Native WS clients, subscribe/unsubscribe, heartbeat, reconnect/backoff, multiplexing.
 - Raw capture + normalization into the event envelope; bounded queues; backpressure.
 - Latency metrics per stage; Data Quality events.
 Exit criteria: live capture of trades + book + BBO for selected symbols; recorded to Parquet;
 reconnect test and latency report produced.
+- Delivered: `ws_connector.py`, `market_runtime.py`, `dataquality.py`, `storage.py`;
+  live 30 s smoke measured latency and recorded 6 symbols to Parquet; reconnect/backoff
+  covered by unit tests. Not yet delivered: multi-venue, Rust implementation.
 
-## Phase 5 — Market data normalization and storage
+## Phase 5 — Market data normalization and storage (DELIVERED for single-node Parquet + DuckDB in brief Phase 2)
 - Parquet writer, DuckDB views, SQLite state; schema version checks; dataset versioning.
 - Replay reader for stored events.
 Exit criteria: restart-safe storage; replay of a recorded session reproduces the same feature values.
+- Delivered: `storage.py` (single writer, raw + norm Parquet, recovery/quarantine, dedupe,
+  retention), `replay.py` (deterministic digest, live smoke: 29,003 events, identical
+  digest on two runs). Not yet delivered: compaction, hourly partitions, dataset
+  versioning/export tooling.
 
-## Phase 6 — L1/L2 order book and data quality
+## Phase 6 — L1/L2 order book and data quality (DELIVERED for Binance USD-M in brief Phase 2)
 - Book reconstruction per venue rules; snapshot/delta sync; gap detection; resync;
   crossed/checksum checks; invalid book blocks features.
 - L3 schema reserved; not used.
 Exit criteria: book validated against exchange snapshots across reconnects; gap injection tests pass.
+- Delivered: `orderbook.py` (official U/u/pu rules, EMPTY/SYNCING/VALID/INVALID, resync),
+  `dataquality.py` (states, flags, latency percentiles, fail-closed gates); gap injection,
+  crossed/unsorted books and resync are tested. Not yet delivered: live reconnect drill
+  validation against exchange snapshots across real disconnects (unit-tested only),
+  L2 checksum (Binance USD-M diff depth has no checksum).
 
-## Phase 7 — Footprint, delta, CVD and liquidity analytics
+## Phase 7 — Footprint, delta, CVD and liquidity analytics (PARTIAL: microstructure_v1 + tradeflow_v1 live in brief Phase 2)
 - Implement QF-009..QF-029 with unit/property tests and confidence propagation.
 Exit criteria: catalog entries implemented in Rust + Python reference, tests pass, live frame rate meets budget.
+- Delivered: aggregated L2 microstructure features (microprice, OBI 5/20, weighted
+  imbalance, depth gaps, OFI) and aggTrade flow (windows, delta, CVD, intensity) in
+  Python with tests. Not delivered: tick footprint/heatmap, absorption/sweeps from
+  stream data, Rust versions, VPIN.
 
 ## Phase 8 — Derivatives, funding, OI and options analytics
 - OI, funding, basis, liquidations, long/short ratios (observed only), options chain,
@@ -105,11 +132,15 @@ Exit criteria: every veto condition has a test; risk engine is independent of ag
 - Live execution path exists only behind the gate and stays disabled.
 Exit criteria: paper orders go through the full state machine; unknown-state reconciliation tests pass.
 
-## Phase 15 — Backtesting and event replay
+## Phase 15 — Backtesting and event replay (PARTIAL: deterministic market-data replay delivered in brief Phase 2)
 - Replay engine using the live pipeline; cost models; queue position; latency injection;
   walk-forward; Monte Carlo; HftBacktest/NautilusTrader evaluation benchmarks.
 - Backtest Center UI and reports.
 Exit criteria: same strategy compared across idealized/realistic/replay; discrepancy report template works.
+- Delivered: `replay.py` replays recorded events through the same book/trade/feature
+  code and produces a deterministic SHA-256 feature digest. Not delivered: strategy
+  replay on top of recorded events, queue-position/latency-injection cost models,
+  HftBacktest/NautilusTrader cross-checks.
 
 ## Phase 16 — Challenge tracker
 - 100-trade ledger, scenario tables, Monte Carlo, separate simulated/paper/exchange/withdrawable equity.

@@ -13,9 +13,9 @@ from dataclasses import dataclass, field, asdict
 from pathlib import Path
 from typing import Any
 
-SCHEMA_VERSION = "0.1.0"
+SCHEMA_VERSION = "0.2.0"
 APP_NAME = "YADUVEER QUANT AI"
-APP_VERSION = "0.1.0-phase1"
+APP_VERSION = "0.2.0-phase2"
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 PYTHON_DIR = PROJECT_ROOT / "python"
@@ -98,9 +98,16 @@ def make_event(
     quality_status: str = "OK",
     quality_flags: list[str] | None = None,
     confidence: float = 1.0,
+    receive_ts_ms: int | None = None,
+    ingest_ts_ms: int | None = None,
 ) -> dict:
-    """Common event envelope from MARKET_DATA_SCHEMA.md."""
-    rx = now_ms()
+    """Common event envelope from MARKET_DATA_SCHEMA.md (v0.2.0).
+
+    receive_ts_ms can be supplied by a connector that captured the local receive
+    time before parsing. exchange_ts_ms and receive_ts_ms are never merged.
+    """
+    rx = int(receive_ts_ms) if receive_ts_ms is not None else now_ms()
+    ing = int(ingest_ts_ms) if ingest_ts_ms is not None else rx
     flags = list(quality_flags or [])
     envelope = {
         "schema_version": SCHEMA_VERSION,
@@ -112,7 +119,7 @@ def make_event(
         "event_type": event_type,
         "exchange_ts_ms": exchange_ts_ms,
         "receive_ts_ms": rx,
-        "ingest_ts_ms": rx,
+        "ingest_ts_ms": ing,
         "sequence_id": sequence_id,
         "prev_sequence_id": prev_sequence_id,
         "stream": stream,
@@ -121,7 +128,7 @@ def make_event(
             "status": quality_status,
             "flags": flags,
             "confidence": confidence,
-            "latency_ms": (rx - exchange_ts_ms) if exchange_ts_ms else None,
+            "latency_ms": (rx - int(exchange_ts_ms)) if exchange_ts_ms is not None else None,
         },
         "payload": payload,
     }

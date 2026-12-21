@@ -1,7 +1,7 @@
 {
   "app": {
     "name": "YADUVEER QUANT AI",
-    "version": "0.1.0-phase1",
+    "version": "0.2.0-phase2",
     "mode": "PAPER",
     "live_locked": true
   },
@@ -11,6 +11,53 @@
     "bars": 300,
     "scan_interval_sec": 30,
     "quote_asset": "USDT"
+  },
+  "stream": {
+    "enabled": true,
+    "venue": "BINANCE",
+    "market_type": "PERP_USDT",
+    "base_url_public": "wss://fstream.binance.com/public",
+    "base_url_market": "wss://fstream.binance.com/market",
+    "symbols": ["BTCUSDT", "ETHUSDT", "SOLUSDT", "XRPUSDT", "BNBUSDT", "DOGEUSDT"],
+    "max_symbols": 6,
+    "depth_stream": "depth@100ms",
+    "trade_stream": "aggTrade",
+    "mark_price_stream": "markPrice@1s",
+    "book_ticker_stream": "bookTicker",
+    "book_snapshot_limit": 1000,
+    "book_max_levels": 2000,
+    "book_view_depth": 20,
+    "queue_maxsize": 20000,
+    "max_connection_seconds": 82800,
+    "recv_timeout_sec": 30.0,
+    "stale_ms": {
+      "depth": 5000,
+      "trades": 10000,
+      "mark_price": 12000,
+      "book_ticker": 5000
+    },
+    "flag_ttl_ms": 15000,
+    "reconnect": {
+      "base_ms": 500,
+      "max_ms": 30000,
+      "jitter": 0.25
+    },
+    "resync": {
+      "min_interval_ms": 1500,
+      "delta_buffer_max": 5000
+    },
+    "storage": {
+      "enabled": true,
+      "batch_size": 500,
+      "flush_interval_ms": 2000,
+      "queue_maxsize": 50000,
+      "raw_enabled": true,
+      "compression": "snappy",
+      "retention_days": 7,
+      "max_bytes": 2147483648,
+      "min_free_disk_mb": 1024,
+      "prune_interval_sec": 300
+    }
   },
   "challenge": {
     "start_inr": 1000.0,

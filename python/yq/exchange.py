@@ -171,6 +171,28 @@ class MarketDataClient:
             return None
         return {"bids": bids, "asks": asks, "last_update_id": d.get("lastUpdateId"), "time_ms": d.get("E")}
 
+    def binance_depth_snapshot(self, symbol: str, limit: int = 1000):
+        """Official REST depth snapshot for L2 book reconstruction (no cache).
+
+        Valid limits per Binance docs: 5, 10, 20, 50, 100, 500, 1000 (weight 2..20).
+        Levels are kept as strings so the local book applies them exactly.
+        """
+        try:
+            lim = int(limit)
+        except (TypeError, ValueError):
+            lim = 1000
+        lim = 1000 if lim > 500 else (500 if lim > 100 else (100 if lim > 50 else 50))
+        d = self._get("binance_depth_snapshot", BINANCE_FAPI, "/fapi/v1/depth",
+                      {"symbol": symbol.upper(), "limit": lim}, 0.0)
+        if not isinstance(d, dict) or "bids" not in d or "asks" not in d or "lastUpdateId" not in d:
+            return None
+        return {
+            "last_update_id": int(d["lastUpdateId"]),
+            "bids": d.get("bids") or [], "asks": d.get("asks") or [],
+            "event_ts_ms": d.get("E"), "transaction_ts_ms": d.get("T"),
+            "limit": lim, "receive_ts_ms": now_ms(),
+        }
+
     def binance_premium_index(self, symbol: str):
         d = self._get("binance_premium_index", BINANCE_FAPI, "/fapi/v1/premiumIndex", {"symbol": symbol}, 4.0)
         if not isinstance(d, dict) or "markPrice" not in d:

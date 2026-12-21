@@ -64,11 +64,40 @@ N = not offered publicly (as far as documented in Phase 0).
   liquidation order stream, mark price, funding and OI endpoints; Spot trade messages
   carry a maker/buyer flag from which aggressor side can be derived.
 
+### Verified and used in Phase 2 (2026-12-21): Binance USD-M public WebSocket
+
+See `PHASE2_DATA_SOURCE_RESEARCH.md` for the full notes and official URLs.
+
+- **Routed WebSocket base paths:** `wss://fstream.binance.com/public` (high-frequency
+  public streams: `depth@100ms`, `bookTicker`) and `wss://fstream.binance.com/market`
+  (regular market streams: `aggTrade`, `markPrice@1s`). Combined streams:
+  `<route>/stream?streams=<s1>/<s2>/...`; raw stream `<route>/ws/<name>`. Payloads are
+  wrapped as `{"stream": ..., "data": ...}`. Stream names use lowercase symbols.
+- **Limits verified in docs:** 24 h connection lifetime; server pings every 3 min,
+  pong expected within 10 min; max 1024 streams per connection; limit of 10 incoming
+  messages/second applies to client-sent messages (e.g. SUBSCRIBE), not to data.
+- **Local order book rules verified in docs:** buffer diffs, REST snapshot
+  `GET /fapi/v1/depth`, drop `u < lastUpdateId`, first event `U <= lastUpdateId <= u`,
+  then `pu` must equal the previous `u`; absolute quantities, `0` removes; snapshot
+  weight depends on limit (2–20 for limit 5–1000).
+- **Streams verified live from this machine (30 s smoke, 6 symbols):** 2 connections
+  CONNECTED, 28,005 messages (~925 msg/s), all 6 books VALID, 0 gaps, 0 resyncs,
+  0 malformed. `bookTicker` produced ~94% of messages (on-change pushes).
+- **Network note:** IPv6 route to `fstream.binance.com` stalls on this machine; WS needs
+  Happy Eyeballs (`happy_eyeballs_delay=0.25, interleave=1`) and REST needs IPv4
+  transport (`local_address="0.0.0.0"`, D-017). `fapi.binance.com` had intermittent
+  stalls (one 24 s timeout; cold-start snapshots once took ~20 s) — retries/resync
+  recovered with 0 gaps.
+- **Data level:** aggregated L2 (market by price) + aggregated trades; no public L3.
+- **Not used in Phase 2:** raw trade stream, liquidation stream, klines WS, SBE/binary
+  streams, user-data/private streams (no keys).
+
 ### To verify in Phase 3 (do not assume)
 
 - Exact rate limits (request weight, order limits, WebSocket connection/subscription limits,
-  ping/pong rules, 24-hour connection limits) for each venue.
-- Exact depth and update frequency per stream for Binance, Bybit, Hyperliquid, Deribit.
+  ping/pong rules, 24-hour connection limits) for each venue other than Binance USD-M.
+- Exact depth and update frequency per stream for Bybit, Hyperliquid, Deribit, OKX.
+- Re-check Binance routed paths and limits before each live phase (docs can change).
 - Historical data ranges, archive download formats and license terms for each venue.
 - Geographic and account restrictions (for example, availability in the user's jurisdiction).
 - Whether any venue publishes L3 data through a separate official product (none found today).

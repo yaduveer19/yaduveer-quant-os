@@ -20,6 +20,7 @@ from .agents import (AGENT_REGISTRY, build_features, council_decision,
 from .backtest import run_backtest
 from .core import (APP_NAME, APP_VERSION, now_ms, load_config, log)
 from .exchange import MarketDataClient, closed_candles, mark_price
+from .market_runtime import MarketDataRuntime
 from .paper import PaperBroker
 from .risk import evaluate_risk, risk_limits_for_ui
 from .store import Store
@@ -80,11 +81,26 @@ def _condense_analysis(a: dict) -> dict:
 class QuantOS:
     def __init__(self, cfg: dict | None = None, *, start_loop: bool = True,
                  client: MarketDataClient | None = None, store: Store | None = None,
-                 broker: PaperBroker | None = None) -> None:
+                 broker: PaperBroker | None = None,
+                 market_runtime: MarketDataRuntime | None = None,
+                 start_stream: bool | None = None) -> None:
         self.cfg = cfg or load_config()
         self.client = client or MarketDataClient()
         self.store = store or Store()
         self.broker = broker or PaperBroker(self.cfg, self.store)
+        self.market_runtime = market_runtime
+        self._owns_runtime = False
+        stream_cfg = self.cfg.get("stream", {}) or {}
+        cfg_stream_enabled = bool(stream_cfg.get("enabled", False))
+        # A disabled config can never be overridden; start_stream=False suppresses an enabled config.
+        want_stream = cfg_stream_enabled and (start_stream is None or bool(start_stream))
+        if self.market_runtime is None and (start_loop or start_stream) and want_stream:
+            try:
+                self.market_runtime = MarketDataRuntime(self.cfg).start()
+                self._owns_runtime = True
+            except Exception as exc:  # streaming must never stop the REST/paper app
+                log(f"stream runtime failed to start: {type(exc).__name__}: {exc}")
+                self.market_runtime = None
         self.started_at_ms = now_ms()
         self._scan_lock = threading.Lock()
         self._state_lock = threading.RLock()
@@ -112,6 +128,11 @@ class QuantOS:
         bars = int(bars or market.get("bars", 300))
         t0 = time.perf_counter()
         snap = snapshot or self.client.snapshot(symbol, interval, bars)
+        if self.market_runtime is not None:
+            try:
+                snap = self.market_runtime.enrich_snapshot(symbol, snap)
+            except Exception as exc:
+                log(f"stream enrich failed for {symbol}: {exc}")
         out: dict = {"symbol": symbol, "interval": interval, "analyzed_at_ms": now_ms(), "error": None}
         try:
             feats = build_features(snap, cfg)
@@ -124,12 +145,22 @@ class QuantOS:
             account = self.broker.account_snapshot()
             verdict = evaluate_risk(decision, account, dq, cfg)
             ticks = snap.get("candles") or []
+            stream_snap = snap.get("stream") if isinstance(snap.get("stream"), dict) else None
+            sbook = (stream_snap or {}).get("book") or {}
+            if (stream_snap or {}).get("feed_status") == "HEALTHY" and sbook.get("valid"):
+                book_view = {"bids": (sbook.get("bids") or [])[:12], "asks": (sbook.get("asks") or [])[:12],
+                             "time_ms": sbook.get("ts_ms"), "last_update_id": sbook.get("last_update_id"),
+                             "source": "ws_native_l2"}
+            else:
+                book_view = self._book_view(snap.get("book"))
+                if book_view is not None and stream_snap is not None:
+                    book_view = {**book_view, "source": "rest_snapshot"}
             out.update({
                 "snapshot_ts_ms": snap.get("fetched_at_ms"),
                 "fetch_latency_ms": snap.get("fetch_latency_ms"),
                 "candles": ticks[-bars:],
                 "ticker": snap.get("ticker"),
-                "book_view": self._book_view(snap.get("book")),
+                "book_view": book_view,
                 "book_ticker": snap.get("book_ticker"),
                 "derivatives": feats.get("derivatives"),
                 "cross": feats.get("cross"),
@@ -165,6 +196,70 @@ class QuantOS:
             return None
         return {"bids": book.get("bids", [])[:12], "asks": book.get("asks", [])[:12],
                 "time_ms": book.get("time_ms"), "last_update_id": book.get("last_update_id")}
+
+    def _live_mid(self, symbol: str) -> float | None:
+        """Live streaming mid price, only when the stream feed is HEALTHY."""
+        if self.market_runtime is None:
+            return None
+        try:
+            ss = self.market_runtime.symbol_snapshot(symbol)
+            if ss.get("feed_status") == "HEALTHY":
+                mid = (ss.get("book") or {}).get("mid")
+                if mid:
+                    return float(mid)
+        except Exception:
+            return None
+        return None
+
+    def stream_status(self) -> dict:
+        """WebSocket stream + storage status for the API/UI. Never claims streaming when off."""
+        if self.market_runtime is not None:
+            try:
+                return json_safe(self.market_runtime.status())
+            except Exception as exc:
+                return {"enabled": True, "running": False, "overall_status": "DISCONNECTED",
+                        "data_mode": "OFFLINE", "label": "STREAM ERROR", "error": f"{type(exc).__name__}: {exc}",
+                        "symbols": [], "symbols_summary": {}, "storage": {"status": "UNKNOWN"},
+                        "dropped_events": 0, "latency_ms": {}}
+        scfg = self.cfg.get("stream", {}) or {}
+        return {
+            "enabled": bool(scfg.get("enabled", False)),
+            "running": False,
+            "overall_status": "DISCONNECTED",
+            "data_mode": "OFFLINE",
+            "label": "STREAM OFF - REST FALLBACK",
+            "source": "rest_snapshot",
+            "venue": "BINANCE", "market_type": "PERP_USDT",
+            "symbols": [], "symbols_summary": {},
+            "connector": {"state": "NOT_STARTED"},
+            "storage": {"status": "DISABLED"},
+            "queue": {"depth": 0, "maxsize": 0, "dropped_by_consumer": 0},
+            "dropped_events": 0, "latency_ms": {},
+            "book_resync_total": 0, "sequence_gap_total": 0,
+            "note": "Streaming runtime is not running. REST snapshot path is active; this is NOT live streaming.",
+        }
+
+    def stream_symbol(self, symbol: str) -> dict:
+        symbol = symbol.upper().strip()
+        if self.market_runtime is not None:
+            try:
+                return json_safe(self.market_runtime.symbol_snapshot(symbol))
+            except Exception as exc:
+                return {"symbol": symbol, "mode": "OFFLINE", "feed_status": "DISCONNECTED",
+                        "error": f"{type(exc).__name__}: {exc}", "book": None, "features": None,
+                        "flow_now": None, "recent_trades": [], "reasons": ["STREAM_ERROR"]}
+        return {"symbol": symbol, "mode": "OFFLINE", "data_mode": "STREAM_OFF", "running": False,
+                "feed_status": "DISCONNECTED", "reasons": ["STREAM_OFF"], "book": None, "features": None,
+                "flow_now": None, "recent_trades": [], "dropped_events": 0,
+                "label": "STREAM OFF - REST FALLBACK"}
+
+    def storage_status(self) -> dict:
+        if self.market_runtime is not None:
+            try:
+                return json_safe(self.market_runtime.storage_status())
+            except Exception as exc:
+                return {"status": "ERROR", "error": f"{type(exc).__name__}: {exc}"}
+        return {"status": "DISABLED", "note": "Storage is disabled (stream runtime not started)."}
 
     def _maybe_execute(self, analysis: dict, feats: dict, cfg: dict) -> dict | None:
         if not cfg.get("paper", {}).get("auto_trade", False):
@@ -214,7 +309,7 @@ class QuantOS:
             marks = {}
             for sym, snap in snaps.items():
                 if snap:
-                    mp = mark_price(snap)
+                    mp = self._live_mid(sym) or mark_price(snap)
                     if mp:
                         marks[sym] = mp
             closed = self.broker.mark_prices(marks) if marks else []
@@ -267,6 +362,7 @@ class QuantOS:
                 "opened_positions": [a.get("executed_position") for a in analyses if a.get("executed_position")],
                 "errors": errors,
                 "data_sources": self.client.source_status(),
+                "stream": self.stream_status(),
                 "mode": "PAPER",
                 "live_locked": True,
             }
@@ -336,6 +432,8 @@ class QuantOS:
             "recent_verdicts": self.recent_verdicts[:40],
             "opened_log": self.opened_log[:30],
             "data_sources": self.client.source_status(),
+            "stream": self.stream_status(),
+            "storage": self.storage_status(),
             "agents_registry": AGENT_REGISTRY,
             "risk_limits": risk_limits_for_ui(self.cfg),
             "challenge": ch.tracker(account, self.cfg),
@@ -351,7 +449,7 @@ class QuantOS:
             },
             "config_public": {"risk": risk_cfg, "paper": self.cfg.get("paper", {}),
                               "market": self.cfg.get("market", {}), "challenge": self.cfg.get("challenge", {}),
-                              "backtest": self.cfg.get("backtest", {})},
+                              "backtest": self.cfg.get("backtest", {}), "stream": self.cfg.get("stream", {})},
         })
 
     def cached_analysis(self, symbol: str) -> dict:
@@ -485,6 +583,11 @@ class QuantOS:
 
     def shutdown(self) -> None:
         self._stop.set()
+        if self.market_runtime is not None and self._owns_runtime:
+            try:
+                self.market_runtime.stop()
+            except Exception as exc:
+                log(f"stream runtime stop failed: {exc}")
         try:
             self.store.record_audit("APP_SHUTDOWN", {"ts": now_ms()})
         except Exception:

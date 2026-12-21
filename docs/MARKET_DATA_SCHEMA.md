@@ -1,7 +1,11 @@
 # MARKET DATA SCHEMA
 
-Status: Phase 0 design baseline (v0 draft). Final field names are frozen in Phase 1
-together with the Rust types. Schema version starts at `0.1.0`.
+Status: Phase 0 design baseline, updated for the Phase 2 as-built envelope.
+**Current schema version: `0.2.0`** (`python/yq/core.py`, `python/yq/storage.py`;
+app version `0.2.0-phase2`). Phase 1 used envelope `0.1.0`; old readers remain valid
+for replay because the envelope field names below are unchanged and new fields are
+additive. Sections 4, 6 and 7 describe what the Phase 2 code actually emits and stores
+(see `PHASE2_REPORT.md`, `MARKET_DATA_STORAGE.md`, `ORDER_BOOK_RECONSTRUCTION.md`).
 
 ## 1. Design rules
 
@@ -22,7 +26,7 @@ together with the Rust types. Schema version starts at `0.1.0`.
 
 ```json
 {
-  "schema_version": "0.1.0",
+  "schema_version": "0.2.0",
   "event_id": "01J9Z3K7Q8V6Y5X4W3T2S1R0P9",
   "venue": "BINANCE",
   "market_type": "PERP_USDT",
@@ -105,28 +109,56 @@ floating point for order prices or quantities in the risk/execution path.
 
 ## 4. Event types and payloads
 
-### 4.1 `BBO` (L1)
+### 4.1 `BBO` (L1, from `<symbol>@bookTicker`, as-built)
 ```json
-{ "bid_px": "100.00", "bid_qty": "2.0", "ask_px": "100.10", "ask_qty": "1.0",
-  "bid_count": 3, "ask_count": 2 }
+{ "bid_px": "44766.80", "bid_qty": "7.844", "ask_px": "44766.90", "ask_qty": "0.977",
+  "update_id": 12509998072639, "event_ts_ms": 1797883591808, "transaction_ts_ms": 1797883591808,
+  "symbol": "BTCUSDT", "stream": "btcusdt@bookTicker" }
 ```
-Derived downstream: spread, mid, microprice.
+`sequence_id` in the envelope is `update_id`. `bid_count`/`ask_count` are reserved and
+not published by the USD-M bookTicker stream. Derived downstream from the L2 book:
+spread, mid, microprice.
 
-### 4.2 `BOOK_SNAPSHOT` (L2)
+### 4.2 `BOOK_SNAPSHOT` (L2, as-built)
 ```json
-{ "last_update_id": 987654000, "depth": 400,
-  "bids": [["100.00", "2.0"], ["99.90", "5.0"]],
-  "asks": [["100.10", "1.0"], ["100.20", "4.0"]] }
+{ "last_update_id": 12509997176553, "depth": 1000,
+  "bids": [["44766.80", "7.844"], ["44766.70", "1.2"]],
+  "asks": [["44766.90", "0.977"], ["44767.00", "3.4"]],
+  "source": "rest_depth_snapshot" }
 ```
+Emitted when the runtime applies a REST depth snapshot during initial sync or resync:
+`stream="rest_snapshot"`, `source="rest_snapshot"`, `sequence_id=last_update_id`,
+`exchange_ts_ms` = snapshot event time (`E`) if present, else receive time. Persisting
+the snapshot makes recorded sessions self-contained for replay.
 
-### 4.3 `BOOK_DELTA` (L2)
+### 4.3 `BOOK_DELTA` (L2, from `<symbol>@depth@100ms`, as-built)
 ```json
-{ "first_update_id": 987654001, "last_update_id": 987654321,
+{ "first_update_id": 987654001, "last_update_id": 987654321, "prev_update_id": 987654299,
   "bids": [["100.00", "0.0"], ["99.90", "6.5"]],
-  "asks": [["100.10", "1.8"]] }
+  "asks": [["100.10", "1.8"]],
+  "event_ts_ms": 1797883591841, "transaction_ts_ms": 1797883591841 }
 ```
-Zero qty means remove the level. A delta spanning multiple update IDs is applied only
-if it connects to the previous state (`prev_last_update_id + 1 <= first_update_id`).
+Mapped from Binance fields `U` (`first_update_id`), `u` (`last_update_id`), `pu`
+(`prev_update_id`), `b`/`a` (string price/qty pairs). `sequence_id` in the envelope is
+`u`. Zero qty means remove the level. Aggregated L2 only, never L3.
+
+### 4.4a `TRADE` (from `<symbol>@aggTrade`, as-built)
+```json
+{ "trade_id": 3643631570, "first_trade_id": 3643631570, "last_trade_id": 3643631570,
+  "px": 44766.8, "qty": 0.048, "quote_qty": 2148.8064,
+  "aggressor": "SELL", "buyer_maker": true, "aggressor_source": "exchange_flag",
+  "event_ts_ms": 1797883591389, "transaction_ts_ms": 1797883591389 }
+```
+`aggressor = "SELL"` when buyer-maker `m=true`, `"BUY"` when `m=false`, else `UNKNOWN`
+(never counted as buy or sell). `sequence_id` is the aggregate trade id `a`. Fields are
+numeric floats/ints in the normalized payload (the raw dataset keeps the exact JSON
+strings).
+
+### 4.6a `MARK_PRICE` (from `<symbol>@markPrice@1s`, as-built)
+```json
+{ "mark_px": 44766.9, "index_px": 44782.2, "funding_rate": 0.00006858,
+  "next_funding_ts_ms": 1797897600000, "event_ts_ms": 1797883591001 }
+```
 
 ### 4.4 `L3_ADD` / `L3_MODIFY` / `L3_CANCEL` / `L3_EXECUTE` (reserved)
 ```json
@@ -136,18 +168,22 @@ if it connects to the previous state (`prev_last_update_id + 1 <= first_update_i
 Reserved for a venue that officially publishes individual order data. Not used by any
 current adapter.
 
-### 4.5 `TRADE`
+### 4.5 (reserved) `TRADE` — planned Phase 3 multi-venue form
 ```json
 { "trade_id": "123456789", "px": "100.05", "qty": "0.75",
   "aggressor": "BUY", "aggressor_source": "exchange_flag", "quote_qty": "75.04" }
 ```
-`aggressor_source` is `exchange_flag` when the venue supplies it, otherwise `inferred`
-(see tick/quote rule in the formula catalog) or `unknown`. `unknown` trades must not
-silently count as buys or sells; they carry a lower confidence flag.
+The Phase 2 Binance form is 4.4a. `aggressor_source` is `exchange_flag` when the venue
+supplies it, otherwise `inferred` (see tick/quote rule in the formula catalog) or
+`unknown`. `unknown` trades must not silently count as buys or sells; they carry a
+lower confidence flag.
 
-### 4.6 `MARK_PRICE`, `INDEX_PRICE`, `FUNDING`
+### 4.6 (reserved) `INDEX_PRICE`, `FUNDING` — standalone events
+The Phase 2 Binance markPrice stream carries mark, index and funding in one `MARK_PRICE`
+event (4.6a). Separate `INDEX_PRICE`/`FUNDING` events are reserved for venues/streams
+that publish them separately:
 ```json
-{ "mark_px": "60100.5", "index_px": "60050.2" }
+{ "index_px": "60050.2" }
 { "funding_rate": "0.0001", "next_funding_ts_ms": 1797763200000,
   "predicted_rate": null }
 ```
@@ -205,32 +241,47 @@ marked `source: model:{model_id}:{version}`. Both are never mixed in one field.
 | Q-11 | Message parse failure | Flag `PARSE_ERROR`; record raw bytes hash and count; never crash the feed |
 | Q-12 | Exchange status not `TRADING` | Suppress signals; block new orders on that instrument |
 
-## 6. Storage layout
+## 6. Storage layout (as-built Phase 2, schema `0.2.0`)
 
-Parquet root: `data/parquet/`
+Parquet root: `data/market/` (configurable; git-ignored). Full specification:
+`MARKET_DATA_STORAGE.md`.
 
 ```
-data/parquet/
-  raw/venue=BINANCE/market_type=PERP_USDT/symbol=BTCUSDT/date=2026-12-21/*.parquet
-  norm/event_type=TRADE/venue=BINANCE/market_type=PERP_USDT/date=2026-12-21/*.parquet
-  norm/event_type=BOOK_DELTA/venue=BINANCE/market_type=PERP_USDT/date=2026-12-21/*.parquet
-  features/feature_set=microstructure_v1/date=2026-12-21/*.parquet
-  events/orders/date=2026-12-21/*.parquet
+data/market/
+  manifest.json                                   schema/writer version, partition layout
+  norm/event_type=TRADE/venue=BINANCE/symbol=BTCUSDT/date=2026-12-21/part-<ts>-<id>.parquet
+  norm/event_type=BOOK_DELTA/venue=BINANCE/symbol=BTCUSDT/date=2026-12-21/part-....parquet
+  norm/event_type=BOOK_SNAPSHOT/venue=BINANCE/symbol=BTCUSDT/date=.../part-....parquet
+  norm/event_type=BBO/venue=BINANCE/symbol=BTCUSDT/date=.../part-....parquet
+  norm/event_type=MARK_PRICE/venue=BINANCE/symbol=BTCUSDT/date=.../part-....parquet
+  raw/venue=BINANCE/date=2026-12-21/part-....parquet
+  quarantine/<path>                               corrupt files found during recovery
 ```
 
-- Partition by low-cardinality columns only (venue, market_type, event_type, date).
-- Row group size target 128-512 MB uncompressed per file; rotate by time/size.
-- Each file writes a sidecar `_schema.json` with schema version and row count.
-- Raw capture can be disabled by config to save disk on this 512 GB-class drive;
-  default for Phase 3-5: raw ON for selected symbols only.
+- Partition keys (normalized): `event_type`, `venue`, `symbol`, `date` (UTC date from
+  `exchange_ts_ms`, else `receive_ts_ms`). Raw: `venue`, `date`.
+- Every row repeats the common envelope columns plus per-type flat columns (TRADE: px,
+  qty, aggressor, trade ids, ...; BOOK_DELTA/SNAPSHOT: update ids, bids_json, asks_json;
+  BBO/MARK_PRICE: prices/quantities/funding) and `payload_json` + `ingest_seq`.
+- Files are written through `.<name>.tmp` and atomically renamed; one row group per
+  flush batch; Snappy compression by default. Single writer thread; readers never prune.
+- DuckDB reads only matching files (partition/pruning) with `memory_limit='256MB'`.
+- No `_schema.json` sidecars and no `features/` dataset yet (reserved: features and
+  orders are not persisted to Parquet in Phase 2; SQLite holds audit/paper state).
+- Raw capture is on by default (`stream.storage.raw_enabled=true`), separate from norm.
 
-## 7. Timestamp and ordering policy
+## 7. Timestamp and ordering policy (as-built)
 
-- Storage order: `receive_ts_ms`, then `sequence_id`, then `event_id`.
-- Replay order: configurable: `receive` (live-like, default) or `exchange` (research).
-- Latency metrics use `receive_ts_ms - exchange_ts_ms` when `exchange_ts_ms` exists and
-  the clock offset estimate is applied.
-- All persist times are UTC epoch milliseconds. UI shows local time.
+- Storage order: writer `ingest_seq` (recording order). Files are grouped per flush
+  batch; no cross-file global sort is promised.
+- Replay order: `exchange_ts_ms ASC, ingest_seq ASC` (deterministic; `ingest_seq` breaks
+  timestamp ties in recording order). Configurable alternative orders are not implemented.
+- Latency metrics use `receive_ts_ms - exchange_ts_ms` when `exchange_ts_ms` exists
+  (raw, no clock-offset correction): `feed_exchange_to_receive`, `processing` (local
+  dequeue → state update), `exchange_ts_delay` (receive/process time − exchange time).
+- All persisted times are UTC epoch milliseconds. UI shows local time.
+- Event IDs: generated locally per event; replay output is labelled `REPLAY - NOT LIVE`
+  and `source="replay"`; feature digest is over feature snapshots + final books.
 
 ## 8. Versioning
 

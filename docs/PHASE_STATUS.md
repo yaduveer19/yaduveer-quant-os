@@ -1,6 +1,6 @@
 # PHASE STATUS
 
-Last update: 2026-12-21.
+Last update: 2026-12-21 (Phase 2 complete; awaiting user approval before Phase 3).
 
 ## Phase overview
 
@@ -8,82 +8,108 @@ Last update: 2026-12-21.
 |---|---|---|---|
 | 0 | Environment audit, plugin research, specification | **COMPLETE** | 19 documents + formula check script |
 | 1 | Repository foundation, working vertical slice, tests | **COMPLETE** | Python core + REST public data + agents + risk + paper + backtest + desktop dashboard + Rust skeleton; evidence in `docs/PHASE1_REPORT.md` |
-| 2 | Desktop application shell (Tauri + React/TS) | PARTIAL | Local FastAPI backend + pywebview/Edge app window works; Tauri packaging deferred |
-| 3 | Exchange adapter framework (streaming) | NOT STARTED | REST public snapshots for Binance/Bybit/Deribit exist; WS streaming is next |
-| 4 | WebSocket event pipeline | NOT STARTED | |
-| 5 | Market data normalization and storage | PARTIAL | SQLite audit/trade/equity ledger works; Parquet/DuckDB writers not built |
-| 6 | L1/L2 order book and data quality | PARTIAL | REST top-12/20 snapshot book + quality gate; streaming book maintenance not built |
-| 7 | Footprint, delta, CVD and liquidity analytics | PARTIAL | Candle taker-buy delta/CVD proxy, absorption heuristic, depth walls/sweeps; tick footprint and heatmap not built |
-| 8 | Derivatives, funding, OI and options analytics | PARTIAL | Funding, OI, long/short, taker ratio, basis live from public REST; options chain/IV surface not built (formulas only) |
+| 2 (project brief) | Event-driven public market data: WebSocket streams, L2 book, microstructure/flow, Parquet + DuckDB, replay, data quality, agent gate, UI | **COMPLETE** | Python implementation on official Binance USD-M public streams; evidence in `docs/PHASE2_REPORT.md`, `docs/PHASE2_SMOKE_RESULTS.json` |
+| 2 (roadmap) | Desktop application shell (Tauri + React/TS) | PARTIAL | Local FastAPI backend + pywebview/Edge app window works; Tauri packaging deferred |
+| 3 | Exchange adapter framework (streaming) | PARTIAL | Binance USD-M public WS + REST depth snapshot delivered in brief Phase 2; Bybit/OKX/Hyperliquid/Deribit streaming not started |
+| 4 | WebSocket event pipeline | PARTIAL (single venue) | Connector, normalization, bounded queues, backpressure, DQ, latency metrics, Parquet capture, reconnect/backoff implemented + tested; live multi-venue and Rust path later |
+| 5 | Market data normalization and storage | PARTIAL (single node) | SQLite ledger + Parquet `norm/` and `raw/` + DuckDB queries + recovery/retention + deterministic replay delivered; compaction/dataset export pending |
+| 6 | L1/L2 order book and data quality | PARTIAL (single venue) | Streaming L2 book (official U/u/pu rules, resync), DQ states and fail-closed gates delivered; live reconnect drill and second venue pending |
+| 7 | Footprint, delta, CVD and liquidity analytics | PARTIAL | REST candle delta/CVD proxy + absorption/walls from Phase 1; now live aggTrade windows/delta/CVD and aggregated L2 microstructure (microprice, OBI 5/20, weighted imbalance, gaps, OFI); tick footprint/heatmap and VPIN not built |
+| 8 | Derivatives, funding, OI and options analytics | PARTIAL | Funding, OI, long/short, taker ratio, basis live from public REST; `markPrice@1s` stream provides mark/index/funding live; options chain/IV surface not built (formulas only) |
 | 9 | Quant mathematics library | PARTIAL | Python subset implemented and tested; Rust reference subset; full QF-001..069 coverage pending |
 | 10 | Python research and machine learning | NOT STARTED | |
-| 11 | Specialist quant agent swarm | PARTIAL | 35-agent registry; 15 analysis roles + 6 strategy agents + council + risk + paper execution working; ML/drift agents planned |
-| 12 | Signal aggregation and strategy engine | PARTIAL | Council working for live scan + backtest; calibration pending |
-| 13 | Portfolio and deterministic risk engine | PARTIAL | Risk engine working with tests; correlation groups and exchange margin tiers pending |
+| 11 | Specialist quant agent swarm | PARTIAL | 35-agent registry v1.1; 15 analysis roles + 6 strategy agents + council + risk + paper execution working; stream features + provenance + data-quality gate wired; ML/drift agents planned |
+| 12 | Signal aggregation and strategy engine | PARTIAL | Council working for live scan + backtest; calibration pending; non-HEALTHY stream blocks council (fail-closed) |
+| 13 | Portfolio and deterministic risk engine | PARTIAL | Risk engine working with tests; stream data-quality gate feeds it; correlation groups and exchange margin tiers pending |
 | 14 | Execution and exchange reconciliation | PARTIAL | Paper state machine working; live execution locked, reconciliation N/A in paper |
-| 15 | Backtesting and event replay | PARTIAL | Candle backtest with costs, walk-forward folds, bootstrap MC; event replay and HftBacktest/NautilusTrader cross-checks not built |
+| 15 | Backtesting and event replay | PARTIAL | Candle backtest with costs, walk-forward, bootstrap MC + deterministic market-data event replay with feature digest; strategy-on-replay, HftBacktest/NautilusTrader cross-checks not built |
 | 16 | Challenge tracker | PARTIAL | Math tables, MC preview and paper tracker implemented in app |
-| 17 | Paper trading and shadow validation | PARTIAL | Automatic paper trading on live public data works; shadow validation not built |
-| 18 | Security, stress testing, performance | PARTIAL | Live lock, secret-free config, audit log, kill switch, 41+10 tests; stress tests/profiling not done |
+| 17 | Paper trading and shadow validation | PARTIAL | Automatic paper trading on live public data (now stream-preferred when healthy) works; shadow validation not built |
+| 18 | Security, stress testing, performance | PARTIAL | Live lock, secret-free config, audit log, kill switch, 100 Python tests + 10 Rust tests, live 30 s smoke measured; stress tests/profiling/drills pending |
 | 19 | Explicitly approved limited live validation | NOT STARTED (LOCKED) | Requires all gates + written human approval |
 
-## Phase 1 checklist (what was actually delivered)
+## Phase 2 (event-driven market data) — delivered checklist
 
 | Item | Status | Evidence |
 |---|---|---|
-| `git init` inside `yaduveer-quant-ai/` | Done | branch `main`; `.gitignore` excludes `.env*`, keys, `data/`, `.venv/`, `node_modules/`, `target/` |
-| Rust toolchain installed | Done | rustup-init minimal profile; `cargo 1.100.1`; not added to PATH (use `%USERPROFILE%\.cargo\bin` or let rustup modify PATH) |
-| Cargo workspace skeleton | Done (reduced) | `crates/yq-core`, `crates/yq-quant`, `crates/yq-risk`; dependency-free Phase 1 reference; full 17-crate list remains Phase 3+ |
-| Python venv + requirements | Done | `.venv` (`--system-site-packages`) + `pywebview`; `requirements.txt` pinned to verified versions |
-| Working Python core | Done | `python/yq/{core,quant,exchange,agents,risk,paper,backtest,challenge,store,service,api,server}.py` |
-| Desktop dashboard | Done (web app, not Tauri) | `desktop/index.html`, `app.js`, `styles.css`, `launcher.py`, `start_yaduveer.bat`; 8 screens |
-| Coding standards / config | Done | `pyproject.toml` (pytest config), `config/default.json`, `config/agents_catalog.md`; no secrets |
-| Tests | Done | `tests/` 41 pytest passed (no network); Rust 10 unit tests passed |
-| Local check script | Done | `scripts/run_checks.sh` |
-| Secret scan | Done | see `docs/PHASE1_REPORT.md` |
-| Live trading | **Locked** | `config/default.json` mode PAPER / live_locked true; code enforces PAPER; no exchange keys; no order endpoints |
-| Plugins / MCP | Not installed | Craft bridge still held for DSH 0.3.0-rc.4 compatibility; GitHub MCP deferred until a repo/token exists |
+| Official Binance USD-M public WS connector | Done | `python/yq/ws_connector.py`: routed `/public` + `/market`, combined streams, 2 connections, normalization, raw capture, backoff/jitter, 24 h rotation, Happy Eyeballs; 8 tests |
+| L2 local order book | Done | `python/yq/orderbook.py`: Decimal book, official snapshot/diff sync, EMPTY/SYNCING/VALID/INVALID, resync, invalid book → no trusted features; tests |
+| Microstructure + trade flow | Done | `python/yq/microstructure.py` (`microstructure_v1`), `tradeflow.py` (`tradeflow_v1`); 21 + related tests |
+| Data quality | Done | `python/yq/dataquality.py`: 6 states, reasons, TTL flags, latency percentiles, overflow/malformed counters; 9 tests |
+| Runtime orchestration | Done | `python/yq/market_runtime.py`: asyncio thread, bounded queue, single processor, watchdog, snapshot resync, snapshot persistence, snapshot/status APIs; 7 tests |
+| Storage | Done | `python/yq/storage.py`: single writer, Parquet `norm/` + `raw/`, atomic writes, recovery/quarantine, dedupe, retention, DuckDB 256 MB limit; tests in `test_storage_replay.py` |
+| Deterministic replay | Done | `python/yq/replay.py`: `REPLAY - NOT LIVE`, SHA-256 feature digest; live smoke: 29,003 events, identical digest twice, 6/6 VALID books |
+| Agent integration | Done | registry v1.1, provenance + calc version, healthy stream overrides REST book/flow, `DATA_QUALITY_GATE` + `STREAM_<status>`, REST path unchanged without runtime |
+| Service + API | Done | `/api/stream/status`, `/api/stream/symbol`, `/api/storage/status`; `stream`/`storage` in `/api/state`; 4 API tests + live HTTP checks |
+| Desktop UI | Done (not visually reviewed) | Terminal Live Stream card + Data screen stream/per-symbol/storage/DQ cards; JS syntax check passed; static assets and APIs verified over HTTP; no browser click-through done |
+| Live public smoke (read-only) | Done | `scripts/phase2_live_smoke.py` (30.28 s, 6 symbols): all HEALTHY, 28,005 messages, 0 malformed/dropped/gaps/resyncs; metrics in `docs/PHASE2_SMOKE_RESULTS.json` |
+| Opt-in pytest live smoke | Added, skipped by default | `tests/test_live_smoke.py` (`YQ_RUN_LIVE_SMOKE=1`) |
+| Documentation | Done | 7 new docs (`PHASE2_DATA_SOURCE_RESEARCH`, `WEBSOCKET_ARCHITECTURE`, `ORDER_BOOK_RECONSTRUCTION`, `MARKET_DATA_STORAGE`, `DATA_QUALITY_SPEC`, `EVENT_REPLAY_SPEC`, `PHASE2_REPORT`) + updated README/ARCHITECTURE_MASTER/MARKET_DATA_SCHEMA/DATA_SOURCE_CATALOG/DEVELOPMENT_ROADMAP/PHASE_STATUS/DECISIONS |
+| Scope discipline | Done | No Phase 3 features; no new frameworks; official public APIs only; no keys/secrets; no real orders; live hard lock intact; nothing pushed |
 
 ## Verified by execution on 2026-12-21
 
-1. `bash scripts/run_checks.sh`: Phase 0 formula checks 28/28; Python pytest **41 passed**; Rust cargo test **10 passed**.
-2. Live server (`desktop/launcher.py --headless --port 8765`): health 200; scan of 6 Binance USD-M symbols
-   finished in ~1.7–4.0 s; all 13 public source endpoints OK (Binance USD-M, Binance spot, Bybit, Deribit).
-3. Full live pipeline produced a real paper decision: BTCUSDT 15m council SELL (confidence 0.625, RANGE) ->
-   Risk Engine APPROVE -> one paper SHORT position opened (0.00017 BTC, entry 44,872.07, stop 45,152.90,
-   target 44,337.35) with starting equity $11.11.
-4. Backtest API (ETHUSDT 15m, 600 bars, 5 bps fee + 2 bps slippage, 1% risk): 10 trades, total return -2.51%,
-   max drawdown 5.55%, win rate 30% - a losing sample, reported as-is with "BACKTEST - NOT LIVE".
-5. UI checked in the browser preview: all 8 screens render, 35 agent cards, 13 feature cards, 24 order-book rows,
-   charts drawn, no console errors. (Screenshots were used for visual checks only; they are not saved in the repo.)
+1. Phase 0 formula checks 28/28.
+2. Python `pytest`: **100 passed, 1 skipped** (101 collected; the skipped one is the opt-in
+   live smoke). Phase 1 tests: 41; Phase 2 new tests: 60 (9 dataquality, 1 live smoke,
+   7 market runtime, 21 microstructure, 10 storage/replay, 4 stream API, 8 WS connector).
+3. Rust `cargo test --workspace`: **10 passed**.
+4. Live read-only smoke (Binance public WS + REST, 6 symbols, 30.28 s, temp store):
+   overall HEALTHY, 2/2 connections CONNECTED, 0 errors/reconnects, 28,005 messages
+   (924.87/s), book deltas + trades + BBO + mark prices processed, 0 malformed, 0 dropped,
+   0 gaps, 0 resyncs, all 6 books VALID. Latency p50/p95/p99: feed 443/748/780 ms,
+   processing 0.01/1.66/4.58 ms. RSS 157.5 MB mean / 170.3 MB peak; process CPU 83.2%
+   mean / 115.4% peak of one core. Storage: 28,936 events, 28,460 raw, 1,092 files,
+   15.202 MB, 0 drops; batch write latency p50/p95/p99 199.7/757.9/1,969.9 ms. Replay:
+   29,003 events, identical digest on two runs, 2,386 feature snapshots, 0 gaps, all
+   final books VALID. Full numbers: `docs/PHASE2_SMOKE_RESULTS.json`, `docs/PHASE2_REPORT.md`.
+5. Headless app server (`desktop/launcher.py --headless --port 8792`): `/api/health`,
+   `/api/state`, `/api/stream/status`, `/api/stream/symbol?symbol=BTCUSDT`,
+   `/api/storage/status`, `/` and `/static/app.js|styles.css` → HTTP 200; invalid symbol
+   → HTTP 400; cold start reached all 6 symbols HEALTHY with VALID books and 0 gaps.
+6. `node --check desktop/app.js`: syntax OK. UI **not** visually inspected in a browser
+   this phase; a visual pass is recommended before displaying it as final.
 
-## Bugs found and fixed in Phase 1
+## Bugs found during Phase 2 and fixed
 
 | Issue | Fix |
 |---|---|
-| First connection to Binance took 15–20 s (IPv6 fallback), making scans 39 s and data stale | Force IPv4 in the httpx transport (`local_address="0.0.0.0"`); first request ~0.4 s, scan ~1.7–4 s |
-| Optional Bybit/Deribit/ratio endpoints failing marked the whole symbol DEGRADED | Only core Binance feeds affect data quality; optional sources are reported separately + one retry for core feeds |
-| Fee-unaware sizing rejected every trade because fees pushed estimated loss over the risk budget | Risk budget now covers stop distance + round-trip costs (fee-aware sizing, QF-069) |
-| 5m timeframe rejected by cost check (RR after 14 bps costs < min RR) | Default scan interval moved to 15m, target widened to 2.4x ATR (still rejected when costs eat the edge — by design) |
-| Deribit index is only available for BTC/ETH, flagged other symbols partial | Deribit task added only for BTC/ETH symbols |
+| Live connector start crash: `'MarketDataRuntime' object has no attribute '_connector'` | `_main` used `self._connector.run()`; fixed to `self.connector.run()`; regression test added (stub connector path) |
+| Live WS handshake timed out on all `fstream.binance.com` URLs | IPv6-first DNS stall on this machine; added `happy_eyeballs_delay=0.25, interleave=1` to `websockets.connect`; handshake now ~1 s |
+| Replay of live-recorded data had no initial book snapshot (books stayed EMPTY/INVALID) | Runtime now persists each applied REST snapshot as a `BOOK_SNAPSHOT` event; live replay rebuilt all 6 books VALID |
+| `/api/stream/symbol` lacked flattened fields the terminal stream panel reads (`best_bid`, `spread_bps`, `microprice`, `obi_5`, `buy_volume`, `trade_delta`, `sequence_gaps`, ...) and exposed `book_status` only as a dict | `symbol_snapshot` now merges the flattened summary fields; nested `book`, `book_status`, `features`, `flow` kept; unit assertion added |
+| Book could report VALID/trusted features while crossed or unsorted | `get_book_status` returns INVALID for crossed/unsorted; `compute_book_features` returns an all-null INVALID set when any validation flag is present |
+| `bookTicker` accepted negative quantities; malformed frames without a symbol were not counted in DQ totals; readers could prune storage | Reject invalid BBO as malformed; global malformed counter added to DQ totals; prune runs only when `start_writer=True` |
 
 ## Honest limits of the current build
 
-- **Not a 99.99% accuracy system.** No such claim can be made. Agents are deterministic heuristics
-  using public REST snapshots; confidence is not calibrated. Backtests on the sample are negative.
-- **No streaming data.** Snapshots are polled via REST every 30 s (scan) / 10 s (terminal).
-  True L2 book maintenance, tick footprint, liquidations/heatmap, WebSocket pipeline are not built.
-- **No L3.** As decided in D-004, L3 is not relabelled from L2; no public L3 feed is used.
-- **No paid-data reverse engineering.** No paid software/API was reverse engineered, no paywall/WAF
-  bypass, no vendor subscription. Only official public endpoints.
-- **No ML training / LLM brain in the loop.** Agent 34 (research) is an offline hook (`YQ_LLM_CMD`, not set).
-  The UI "Offline Analyst Review" is rule-based.
-- **Tauri desktop shell not built.** The current desktop experience is a local FastAPI server plus
-  pywebview (or Edge/Chrome `--app` window). Rust crates are reference skeletons and are not wired into the runtime yet.
-- **Paper only.** No exchange keys, no order placement, no withdrawal. Paper equity is not real money.
+- **Research/paper only, not a profitable system.** No 99.9% accuracy claim; agent confidence is
+  uncalibrated; Phase 1 sample backtests were negative. Phase 2 adds data infrastructure, not edge.
+- **Single venue, aggregated L2.** Binance USD-M only; `depth@100ms` market-by-price, no L3, no
+  individual order queue position, no iceberg/hidden-order detection.
+- **Live latency is network-bound.** Measured feed p50 ~443 ms / p99 ~780 ms from this network
+  (includes clock offset); local processing p50 0.01 ms / p99 4.58 ms. Not a low-latency HFT path.
+- **CPU is significant for Python + BBO.** 83% mean of one core at ~925 msg/s with storage + raw
+  enabled; `bookTicker` is ~94% of messages and storage files are small (2 s flush). Optimisations
+  are listed in `PHASE2_REPORT.md`; not done in Phase 2.
+- **Cold-start sync depends on REST depth snapshots.** `fapi.binance.com` showed intermittent
+  stalls from this machine (one 24 s timeout; the app's first snapshot sync once took ~20 s while
+  scan klines also timed out). The runtime retried and reached all-HEALTHY with 0 gaps, but initial
+  sync can be slow on a bad network moment. The runtime has no separate timeout tuning yet.
+- **UI not visually verified this phase.** All APIs/static assets returned 200 and JS parses, but
+  no browser click-through/screenshots were taken; check the Terminal Live Stream card and Data
+  screen before treating the UI as final.
+- **No live reconnect drill.** Reconnect/backoff/gap/resync are unit-tested (fake connector and
+  frames) and live data was captured cleanly, but a forced real disconnect during live streaming
+  was not part of the 30 s smoke.
+- **Phase 1 limits remain:** Tauri not built (local web app via pywebview/Edge), Rust crates are
+  reference-only and not wired into runtime, no ML/LLM in the loop, paper trading only.
+- **Phase 3 not started** (per instruction): no multi-venue streaming, no strategy/agent replay,
+  no dataset export/compaction, no research/ML work.
 
 ## Next gate (needs user review before starting)
 
-Recommended next step: Phase 4/6 streaming data plane (WebSocket trades + book deltas -> SQLite/Parquet ->
-real-time L2 book maintenance and data-quality engine), then Phase 10 research/calibration to test whether
-any edge exists after costs. Live trading remains locked.
+Phase 3 must not start until the user reviews `PHASE2_REPORT.md`. Recommended next steps when
+approved: fix/optimise the BBO/storage overhead, add a live reconnect/resync drill, visual UI pass,
+then extend to a second venue (Bybit) and strategy replay on recorded events. Live trading remains
+locked.
