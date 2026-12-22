@@ -15,7 +15,7 @@ from typing import Any
 
 SCHEMA_VERSION = "0.2.0"  # Phase 3 adds optional timestamp fields without breaking 0.2.0 readers
 APP_NAME = "YADUVEER QUANT AI"
-APP_VERSION = "0.5.0-phase5"
+APP_VERSION = "0.6.0-phase6"
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 PYTHON_DIR = PROJECT_ROOT / "python"
