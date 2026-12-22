@@ -16,8 +16,12 @@ Supported exchanges:
 from __future__ import annotations
 
 from .. import LIVE_AUTHORIZED
+from ...core import safe_float
 
 import time
+from ..binance_rest import BinanceRestClient, BinanceRestConfig
+from ..testnet_auth import create_public_client, create_testnet_client
+from ..testnet_auth import load_testnet_credentials
 from dataclasses import dataclass, field
 from enum import Enum
 from typing import Any, Dict, List, Optional
@@ -209,6 +213,9 @@ class BaseExchangeAdapter:
 class BinanceFuturesAdapter(BaseExchangeAdapter):
     def __init__(self, testnet: bool = True):
         super().__init__("BINANCE_FUTURES", testnet)
+        self._public_client = create_public_client()
+        self._testnet_client = None
+        self._testnet_status = "NOT_INITIALIZED"
 
     def _define_capabilities(self) -> ExchangeCapability:
         return ExchangeCapability(
@@ -234,27 +241,208 @@ class BinanceFuturesAdapter(BaseExchangeAdapter):
             testnet_url="https://testnet.binancefuture.com",
             mainnet_url="https://fapi.binance.com",
             ws_url="wss://fstream.binance.com/ws",
-            notes="Binance USD-M Futures. Public data verified. Authenticated endpoints require API keys.",
+            notes="Binance USD-M Futures. Public REST verified. Testnet auth requires credentials.",
         )
 
+    def get_public_client(self) -> BinanceRestClient:
+        return self._public_client
+
+    def get_testnet_client(self) -> tuple:
+        if self._testnet_client is None:
+            client, status = create_testnet_client()
+            self._testnet_client = client
+            self._testnet_status = status
+        return self._testnet_client, self._testnet_status
+
     def get_instrument_metadata(self, symbol: str) -> Optional[dict]:
-        # Delegate to existing exchange client
-        return {"exchange": "BINANCE_FUTURES", "symbol": symbol, "status": "PUBLIC_ONLY", "note": "Use existing MarketDataClient for REST data"}
+        resp = self._public_client.get_exchange_info()
+        if not resp.ok or not resp.data:
+            self.connection.record_failure(resp.error or "EXCHANGE_INFO_FAILED")
+            return {"exchange": "BINANCE_FUTURES", "symbol": symbol, "status": "ERROR", "error": resp.error}
+        symbols = resp.data.get("symbols", [])
+        for s in symbols:
+            if s.get("symbol", "").upper() == symbol.upper():
+                filters = {f["filterType"]: f for f in s.get("filters", [])}
+                price_filter = filters.get("PRICE_FILTER", {})
+                lot_filter = filters.get("LOT_SIZE", {})
+                notional_filter = filters.get("MIN_NOTIONAL", {})
+                self.connection.record_success()
+                return {
+                    "exchange": "BINANCE_FUTURES",
+                    "symbol": symbol.upper(),
+                    "status": "OK",
+                    "base_asset": s.get("baseAsset"),
+                    "quote_asset": s.get("quoteAsset"),
+                    "status_exchange": s.get("status"),
+                    "tick_size": price_filter.get("tickSize"),
+                    "step_size": lot_filter.get("stepSize"),
+                    "min_qty": lot_filter.get("minQty"),
+                    "max_qty": lot_filter.get("maxQty"),
+                    "min_notional": notional_filter.get("notional"),
+                    "price_precision": s.get("pricePrecision"),
+                    "quantity_precision": s.get("quantityPrecision"),
+                    "environment": "PRODUCTION_PUBLIC",
+                    "source": "REST",
+                    "verified_at_ms": resp.receive_ts_ms,
+                }
+        self.connection.record_failure("SYMBOL_NOT_FOUND")
+        return {"exchange": "BINANCE_FUTURES", "symbol": symbol, "status": "SYMBOL_NOT_FOUND"}
 
     def get_orderbook(self, symbol: str, depth: int = 20) -> Optional[dict]:
-        return {"exchange": "BINANCE_FUTURES", "symbol": symbol, "depth": depth, "status": "PUBLIC_ONLY"}
+        resp = self._public_client.order_book(symbol, depth)
+        if not resp.ok or not resp.data:
+            self.connection.record_failure(resp.error or "ORDERBOOK_FAILED")
+            return None
+        self.connection.record_success()
+        return {
+            "exchange": "BINANCE_FUTURES",
+            "symbol": symbol.upper(),
+            "status": "OK",
+            "bids": resp.data.get("bids", []),
+            "asks": resp.data.get("asks", []),
+            "last_update_id": resp.data.get("lastUpdateId"),
+            "environment": "PRODUCTION_PUBLIC",
+            "source": "REST",
+            "verified_at_ms": resp.receive_ts_ms,
+            "latency_ms": resp.latency_ms,
+        }
 
     def get_ticker(self, symbol: str) -> Optional[dict]:
-        return {"exchange": "BINANCE_FUTURES", "symbol": symbol, "status": "PUBLIC_ONLY"}
+        resp = self._public_client.ticker_24h(symbol)
+        if not resp.ok or not resp.data:
+            self.connection.record_failure(resp.error or "TICKER_FAILED")
+            return None
+        self.connection.record_success()
+        d = resp.data
+        return {
+            "exchange": "BINANCE_FUTURES",
+            "symbol": symbol.upper(),
+            "status": "OK",
+            "last_price": safe_float(d.get("lastPrice")),
+            "change_pct": safe_float(d.get("priceChangePercent")),
+            "high_24h": safe_float(d.get("highPrice")),
+            "low_24h": safe_float(d.get("lowPrice")),
+            "quote_volume_24h": safe_float(d.get("quoteVolume")),
+            "open_interest": safe_float(d.get("openInterest")),
+            "environment": "PRODUCTION_PUBLIC",
+            "source": "REST",
+            "verified_at_ms": resp.receive_ts_ms,
+            "latency_ms": resp.latency_ms,
+        }
 
     def get_mark_price(self, symbol: str) -> Optional[dict]:
-        return {"exchange": "BINANCE_FUTURES", "symbol": symbol, "status": "PUBLIC_ONLY"}
+        resp = self._public_client.mark_price(symbol)
+        if not resp.ok or not resp.data:
+            self.connection.record_failure(resp.error or "MARK_PRICE_FAILED")
+            return None
+        self.connection.record_success()
+        d = resp.data
+        return {
+            "exchange": "BINANCE_FUTURES",
+            "symbol": symbol.upper(),
+            "status": "OK",
+            "mark_price": safe_float(d.get("markPrice")),
+            "index_price": safe_float(d.get("indexPrice")),
+            "funding_rate": safe_float(d.get("lastFundingRate")),
+            "next_funding_time": d.get("nextFundingTime"),
+            "environment": "PRODUCTION_PUBLIC",
+            "source": "REST",
+            "verified_at_ms": resp.receive_ts_ms,
+            "latency_ms": resp.latency_ms,
+        }
 
     def get_funding_rate(self, symbol: str) -> Optional[dict]:
-        return {"exchange": "BINANCE_FUTURES", "symbol": symbol, "status": "PUBLIC_ONLY"}
+        resp = self._public_client.funding_rate(symbol)
+        if not resp.ok or not resp.data:
+            self.connection.record_failure(resp.error or "FUNDING_RATE_FAILED")
+            return None
+        self.connection.record_success()
+        data = resp.data
+        if isinstance(data, list) and len(data) > 0:
+            d = data[0]
+            return {
+                "exchange": "BINANCE_FUTURES",
+                "symbol": symbol.upper(),
+                "status": "OK",
+                "funding_rate": safe_float(d.get("fundingRate")),
+                "funding_time": d.get("fundingTime"),
+                "environment": "PRODUCTION_PUBLIC",
+                "source": "REST",
+                "verified_at_ms": resp.receive_ts_ms,
+                "latency_ms": resp.latency_ms,
+            }
+        return None
 
     def get_open_interest(self, symbol: str) -> Optional[dict]:
-        return {"exchange": "BINANCE_FUTURES", "symbol": symbol, "status": "PUBLIC_ONLY"}
+        resp = self._public_client.open_interest(symbol)
+        if not resp.ok or not resp.data:
+            self.connection.record_failure(resp.error or "OPEN_INTEREST_FAILED")
+            return None
+        self.connection.record_success()
+        d = resp.data
+        return {
+            "exchange": "BINANCE_FUTURES",
+            "symbol": symbol.upper(),
+            "status": "OK",
+            "open_interest": safe_float(d.get("openInterest")),
+            "time_ms": d.get("time"),
+            "environment": "PRODUCTION_PUBLIC",
+            "source": "REST",
+            "verified_at_ms": resp.receive_ts_ms,
+            "latency_ms": resp.latency_ms,
+        }
+
+    def server_time(self) -> Optional[dict]:
+        resp = self._public_client.server_time()
+        if not resp.ok or not resp.data:
+            self.connection.record_failure(resp.error or "SERVER_TIME_FAILED")
+            return None
+        self.connection.record_success()
+        return {
+            "exchange": "BINANCE_FUTURES",
+            "status": "OK",
+            "server_time_ms": resp.data.get("serverTime"),
+            "environment": "PRODUCTION_PUBLIC",
+            "source": "REST",
+            "verified_at_ms": resp.receive_ts_ms,
+            "latency_ms": resp.latency_ms,
+        }
+
+    def get_account_balance(self) -> Optional[dict]:
+        client, status = self.get_testnet_client()
+        if client is None:
+            return {"status": "TESTNET_CREDENTIALS_NOT_CONFIGURED", "environment": "TESTNET"}
+        resp = client.account_balance()
+        if not resp.ok:
+            self.connection.record_failure(resp.error or "ACCOUNT_BALANCE_FAILED")
+            return {"status": "ERROR", "error": resp.error, "environment": "TESTNET"}
+        self.connection.record_success()
+        return {
+            "status": "OK",
+            "environment": "TESTNET",
+            "source": "REST",
+            "data": resp.data,
+            "verified_at_ms": resp.receive_ts_ms,
+            "latency_ms": resp.latency_ms,
+        }
+
+    def get_positions(self) -> Optional[list]:
+        client, status = self.get_testnet_client()
+        if client is None:
+            return None
+        resp = client.positions()
+        if not resp.ok:
+            return None
+        return resp.data
+
+    def get_open_orders(self) -> Optional[list]:
+        client, status = self.get_testnet_client()
+        if client is None:
+            return None
+        resp = client.open_orders()
+        if not resp.ok:
+            return None
+        return resp.data
 
 
 # ---------------------------------------------------------------------------

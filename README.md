@@ -26,7 +26,17 @@ No exchange keys were requested.
 | 4 | Quant Research & Strategy Intelligence Engine (`python/yq/research/`): features, footprint/absorption, regime, 10 strategies + MTF, Council v4, research backtest, purged validation/DSR/PBO, sklearn ML, portfolio/challenge sim, locked readiness, Quant Research UI | **Complete** (`0.4.0-phase4`; report: `docs/PHASE4_REPORT.md`) |
 | 5 | Production reliability: health model, event-loss ledger, queue backpressure, clock-jump detection, DQ gate with feature dependencies, storage/restart recovery, venue contract, reliability API + Reliability Center UI, soak & benchmark tooling | **Complete** (`0.5.0-phase5`; report: `docs/PHASE5_REPORT.md`) |
 | 3 (roadmap) | Desktop application shell (Tauri packaging) | Partially started (local web app + pywebview/Edge window; Tauri deferred) |
-| 4-19 | Multi-venue adapters, research/ML, calibrated agents, live execution, validation gates | Not started |
+| 6 | Autonomous Quant Research Factory | **Complete** | Alpha discovery, feature engineering, experiment tracking, research planner |
+| 7 | Quant OS Master Architecture & Agent Runtime Core | **Complete** | Agent runtime, quant agents, coding agents |
+| 8 | Autonomous Coding Harness & Intelligence Acquisition | **Complete** | Coding harness, intelligence acquisition |
+| 9 | Autonomous Self-Operating Quant OS | **Complete** | Autopilot, capital engine, mission engine, paper autopilot |
+| 10 | Advanced Quant Intelligence | **Complete** | Quant intelligence, alpha factory, microstructure intelligence |
+| 11 | Strategy Validation & Research | **Complete** | Strategy validation, research reports |
+| 12 | Triple Mission & Capital Optimization | **Complete** | Triple mission engine, capital optimization, Monte Carlo |
+| 13 | Live Trading Infrastructure | **Complete** | Exchange adapters, order manager, risk engine, account reconciliation, execution quality, strategy bridge, authorization gate, market data engine |
+| 13.1 | Real Exchange Connectivity & Testnet | **In Progress** | Binance USD-M REST verified (7 endpoints). Testnet auth requires credentials. WebSocket exists (Phase 2). Desktop not wired. |
+
+Details: `docs/PHASE_STATUS.md`, `reports/phase13/`, `reports/phase13_1/`.
 
 Details: `docs/PHASE_STATUS.md`, `docs/PHASE1_REPORT.md`, `docs/PHASE2_REPORT.md`.
 

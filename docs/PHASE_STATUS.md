@@ -1,6 +1,6 @@
 # PHASE STATUS
 
-Last update: 2026-12-22 (Phase 5 reliability & resilience layer complete; see `docs/PHASE5_REPORT.md`).
+Last update: 2026-12-22 (Phase 13 complete, Phase 13.1 in progress: Binance USD-M REST verified, Testnet auth requires credentials).
 
 ## Phase overview
 
@@ -12,6 +12,8 @@ Last update: 2026-12-22 (Phase 5 reliability & resilience layer complete; see `d
 | 3 (project brief) | Hardening: buffered Parquet rotation, clock offset & latency separation, order-book invariants + top-N `heapq`, WS recovery & optional streams, agent defense-in-depth | **COMPLETE** | App `0.3.0-phase3`; 19 new tests (119 passed, 1 skipped total) + 30.7 s live smoke (54 files vs 1,092; CPU 50.5% vs 83.2%; clock offset −162.3 ± 98.3 ms; identical replay digest); evidence in `docs/PHASE3_REPORT.md`, `docs/PHASE3_SMOKE_RESULTS.json`, `docs/CLOCK_AND_LATENCY_SPEC.md` |
 | 4 (project brief) | Quant Research & Strategy Intelligence Engine (features, footprint/absorption, regime, 10 strategies + MTF, Council v4, research backtest, validation/DSR/PBO, ML pipeline, portfolio/challenge sim, locked execution readiness, UI) | **COMPLETE** | App `0.4.0-phase4`, schema `0.4.0`; 15 new tests (134 passed, 1 skipped total); 12 new spec docs + 10 updated; `LIVE_AUTHORIZED` unreachable (`7` blockers open); evidence in `docs/PHASE4_REPORT.md`, `docs/PHASE4_EVAL_RESULTS.json` |
 | 5 (project brief) | Production reliability: health model, event-loss ledger, queue backpressure/slow consumer, clock-jump detection, DQ gate + feature dependencies, order-book STALE, storage/restart recovery, multi-venue contract, reliability API + Reliability Center UI, soak/benchmark tooling | **COMPLETE** | App `0.5.0-phase5`, persisted schema unchanged (`0.2.0`); 22 new tests (156 passed, 1 skipped total); 45.02 s live public smoke (6/6 VALID, 0 dropped, queue p95 86.4 ms) + offline 6 006-event benchmark (digest identical, 6/6 VALID); evidence in `docs/PHASE5_REPORT.md`, `PHASE5_SOAK_RESULTS.json`, `PHASE5_BENCHMARK_RESULTS.json` |
+| 13 | Live Trading Infrastructure | **COMPLETE** | Exchange adapters (5), order manager, risk engine (22 checks), account reconciliation, execution quality, strategy bridge, authorization gate, market data engine. 162 tests. LIVE_AUTHORIZED = UNREACHABLE. Reports: `reports/phase13/` |
+| 13.1 | Real Exchange Connectivity & Testnet | **IN PROGRESS** | Binance USD-M REST verified (7 endpoints, ~200-500ms). Testnet auth BLOCKED (no credentials). WebSocket exists (Phase 2). Desktop not wired. Reports: `reports/phase13_1/` |
 | 2 (roadmap) | Desktop application shell (Tauri + React/TS) | PARTIAL | Local FastAPI backend + pywebview/Edge app window works; Tauri packaging deferred |
 | 3 | Exchange adapter framework (streaming) | PARTIAL | Binance USD-M public WS + REST depth snapshot delivered in brief Phase 2; Bybit/OKX/Hyperliquid/Deribit streaming not started |
 | 4 | WebSocket event pipeline | PARTIAL (single venue) | Connector, normalization, bounded queues, backpressure, DQ, latency metrics, Parquet capture, reconnect/backoff implemented + tested; live multi-venue and Rust path later |
