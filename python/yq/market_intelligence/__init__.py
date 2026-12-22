@@ -468,3 +468,38 @@ for source in _DEFAULT_SOURCES:
 
 MARKET_INTELLIGENCE_VERSION = "market_intelligence_v1"
 MARKET_REGISTRY_VERSION = "1.0.0"
+
+# Export key classes for convenience
+from .market_data_supervisor import MarketDataSupervisor, SupervisorConfig
+from .exchange_registry import ExchangeRegistry, ExchangeAdapter, ExchangeConnectivityStatus
+from .instrument_registry import InstrumentRegistry, Instrument, InstrumentStatus, InstrumentType
+from .market_data_normalizer import MarketDataNormalizer, NormalizedEvent, NormalizationStatus
+from .data_quality_monitor import DataQualityMonitor, QualityCheckResult
+from .data_gap_detector import DataGapDetector, Gap
+from .data_recovery import DataRecovery, RecoveryCheckpoint
+from .market_data_storage import MarketDataStorage, StoragePartition
+from .market_data_catalog import MarketDataCatalog, CatalogEntry
+from .market_data_replay import MarketDataReplay, ReplayConfig, ReplayState
+from .market_data_health import MarketDataHealth, StreamHealth, HealthAlert, HealthAlertLevel
+from .market_data_reporter import MarketDataReporter, CollectionReport
+from .market_data_scheduler import MarketDataScheduler, ScheduledTask, ScheduleType, TaskStatus
+from .historical_data_collector import HistoricalDataCollector, CollectionConfig, CollectionProgress, CollectionStatus
+from .websocket_data_collector import WebSocketCollector, WebSocketConfig, WebSocketState
+
+__all__ = [
+    "MarketDataSupervisor", "SupervisorConfig",
+    "ExchangeRegistry", "ExchangeAdapter", "ExchangeConnectivityStatus",
+    "InstrumentRegistry", "Instrument", "InstrumentStatus", "InstrumentType",
+    "MarketDataNormalizer", "NormalizedEvent", "NormalizationStatus",
+    "DataQualityMonitor", "QualityCheckResult",
+    "DataGapDetector", "Gap",
+    "DataRecovery", "RecoveryCheckpoint",
+    "MarketDataStorage", "StoragePartition",
+    "MarketDataCatalog", "CatalogEntry",
+    "MarketDataReplay", "ReplayConfig", "ReplayState",
+    "MarketDataHealth", "StreamHealth", "HealthAlert", "HealthAlertLevel",
+    "MarketDataReporter", "CollectionReport",
+    "MarketDataScheduler", "ScheduledTask", "ScheduleType", "TaskStatus",
+    "HistoricalDataCollector", "CollectionConfig", "CollectionProgress", "CollectionStatus",
+    "WebSocketCollector", "WebSocketConfig", "WebSocketState",
+]

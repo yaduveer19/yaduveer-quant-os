@@ -1,0 +1,10 @@
+{
+  "state": "UNINITIALIZED",
+  "mode": "COLLECT_DATA",
+  "mode_history": [
+    "OBSERVE",
+    "COLLECT_DATA"
+  ],
+  "error_count": 0,
+  "timestamp": 1797964256800
+}
