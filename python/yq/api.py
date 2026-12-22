@@ -13,7 +13,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from .agents import AGENT_REGISTRY
+from .quant_agents import AGENT_REGISTRY
 from .core import APP_NAME, APP_VERSION, DESKTOP_DIR, now_ms
 from .service import INTERVALS, SYMBOL_RE, QuantOS
 

@@ -15,7 +15,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 from . import __version__
 from . import challenge as ch
-from .agents import (AGENT_REGISTRY, build_features, council_decision,
+from .quant_agents import (AGENT_REGISTRY, build_features, council_decision,
                      evaluate_strategies, registry_with_status, run_analysis_agents)
 from .backtest import run_backtest
 from .core import (APP_NAME, APP_VERSION, now_ms, load_config, log)

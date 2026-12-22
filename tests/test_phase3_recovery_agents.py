@@ -5,7 +5,7 @@ import asyncio
 import json
 import random
 
-from yq.agents import build_features, council_decision, evaluate_strategies, run_analysis_agents
+from yq.quant_agents import build_features, council_decision, evaluate_strategies, run_analysis_agents
 from yq.ws_connector import BinanceFuturesWSConnector, build_stream_plan
 from p2_helpers import FakeClock, rest_snapshot, stream_cfg
 from test_market_runtime import depth_raw, make_runtime, start_and_wait

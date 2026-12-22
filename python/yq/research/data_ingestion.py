@@ -19,7 +19,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
 
-from ..core import DATA_DIR
+from ..core import DATA_DIR, safe_float
 from .contracts import ExecutionMode, make_provenance
 
 
@@ -185,10 +185,15 @@ def check_missing_candles(
     event_type: str = "BBO",
     symbol: str = "BTCUSDT",
     timeframe: str = "1m",
+    timeframe_ms: Optional[int] = None,
 ) -> Dict[str, Any]:
     """Detect missing intervals for a given event type / symbol / timeframe.
 
     Returns a dict with missing_intervals count and list of gaps.
+
+    If timeframe_ms is provided, it overrides the default interval for the
+    given timeframe. This is important for BBO/TRADE data where the event
+    spacing may not match the nominal timeframe.
     """
     # Filter events for this symbol and type
     sym_events = [
@@ -205,7 +210,11 @@ def check_missing_candles(
         }
 
     # Extract timestamps
-    ts_list = sorted([e.get("exchange_ts_ms") or e.get("receive_ts_ms") for e in sym_events if e.get("exchange_ts_ms") or e.get("receive_ts_ms")])
+    ts_list = sorted([
+        e.get("exchange_ts_ms") or e.get("receive_ts_ms")
+        for e in sym_events
+        if e.get("exchange_ts_ms") or e.get("receive_ts_ms")
+    ])
 
     if len(ts_list) < 2:
         return {
@@ -215,28 +224,40 @@ def check_missing_candles(
             "data_coverage_pct": 0.0,
         }
 
+    # Determine the nominal interval for the timeframe
+    if timeframe_ms is not None:
+        nominal_interval_ms = timeframe_ms
+    elif timeframe == "1m":
+        nominal_interval_ms = 60_000
+    elif timeframe == "5m":
+        nominal_interval_ms = 300_000
+    elif timeframe == "15m":
+        nominal_interval_ms = 900_000
+    elif timeframe == "1h":
+        nominal_interval_ms = 3_600_000
+    else:
+        nominal_interval_ms = 60_000  # default to 1m
+
     # Compute intervals
     gaps: List[Dict[str, Any]] = []
     total_observed = len(ts_list)
 
     for i in range(1, len(ts_list)):
         diff = ts_list[i] - ts_list[i - 1]
-        if diff > 60_000:  # gap > 1 minute for 1m timeframe
+        if diff > nominal_interval_ms:
             gaps.append({
                 "start_ts": ts_list[i - 1],
                 "end_ts": ts_list[i],
                 "gap_ms": diff,
-                "gap_estimated_bars": diff // 60_000,
+                "gap_estimated_bars": diff // nominal_interval_ms,
             })
 
-    # Simple coverage estimate assuming 1m bars
-    if timeframe == "1m" and total_observed > 0:
-        first_ts = ts_list[0]
-        last_ts = ts_list[-1]
-        expected_bars = max(1, (last_ts - first_ts) // 60_000 + 1)
-        coverage_pct = (total_observed / expected_bars) * 100.0 if expected_bars > 0 else 0.0
-    else:
-        coverage_pct = 0.0
+    # Simple coverage estimate
+    # The span is from first to last event; expected bars = span / nominal_interval + 1
+    first_ts = ts_list[0]
+    last_ts = ts_list[-1]
+    expected_bars = max(1, (last_ts - first_ts) // nominal_interval_ms + 1)
+    coverage_pct = (total_observed / expected_bars) * 100.0 if expected_bars > 0 else 0.0
 
     return {
         "missing_count": len(gaps),
@@ -430,7 +451,159 @@ def generate_dataset_manifest(
 
 
 # ---------------------------------------------------------------------------
-# Convenience: load research-ready candles
+# Convenience: load trade-derived 1-minute candles
+# ---------------------------------------------------------------------------
+
+def load_trade_candles_1m(
+    symbol: str = "BTCUSDT",
+    venue: str = "BINANCE",
+    date: str = "2026-12-21",
+) -> Optional[List[dict]]:
+    """Load 1-minute candle data for a symbol from TRADE events.
+
+    Returns a list of candle dicts with: open_time, open, high, low, close, volume.
+    Uses actual executed trade prices and quantities from TRADE events.
+    Never derives volume from BBO events.
+
+    Each candle:
+    - open: price of first trade in the minute bucket
+    - high: highest trade price in the minute bucket
+    - low: lowest trade price in the minute bucket
+    - close: price of last trade in the minute bucket
+    - volume: total traded quantity in the minute bucket (base asset)
+    - open_time: minute bucket start timestamp (ms)
+    - close_time: minute bucket end timestamp (ms)
+    """
+    # Read TRADE events which contain actual executed prices and volumes
+    events = read_norm_events(
+        venue=venue,
+        symbol=symbol,
+        event_type="TRADE",
+        date_parts=[date],
+    )
+
+    candles: List[dict] = []
+    # Group by minute buckets using exchange_ts_ms
+    buckets: dict[int, dict] = {}
+
+    for e in events:
+        ets = e.get("exchange_ts_ms")
+        if ets is None:
+            continue
+        # Get price and quantity from payload_json
+        payload = e.get("payload_json")
+        if payload is None:
+            continue
+        try:
+            p = json.loads(payload)
+        except Exception:
+            continue
+
+        px = safe_float(p.get("px"))
+        qty = safe_float(p.get("qty"))
+        if px is None or qty is None:
+            continue
+
+        minute_bucket = (ets // 60_000) * 60_000  # round down to minute
+
+        if minute_bucket not in buckets:
+            buckets[minute_bucket] = {
+                "open_px": px,
+                "high_px": px,
+                "low_px": px,
+                "close_px": px,
+                "volume": qty,
+            }
+        else:
+            bucket = buckets[minute_bucket]
+            # Update high/low
+            if px > bucket["high_px"]:
+                bucket["high_px"] = px
+            if px < bucket["low_px"]:
+                bucket["low_px"] = px
+            # Accumulate volume
+            bucket["volume"] += qty
+            # Close is the latest trade price
+            bucket["close_px"] = px
+
+    for minute, bucket in sorted(buckets.items()):
+        candles.append({
+            "open_time": minute,
+            "open": bucket["open_px"],
+            "high": bucket["high_px"],
+            "low": bucket["low_px"],
+            "close": bucket["close_px"],
+            "volume": bucket["volume"],
+        })
+
+    return candles if candles else None
+
+
+# ---------------------------------------------------------------------------
+# Convenience: load quote-derived midpoint series from BBO
+# ---------------------------------------------------------------------------
+
+def load_midpoint_series(
+    symbol: str = "BTCUSDT",
+    venue: str = "BINANCE",
+    date: str = "2026-12-21",
+) -> Optional[List[dict]]:
+    """Load midpoint series ( (bid+ask)/2 ) from BBO events.
+
+    Used for quote-derived analysis, NOT for trade signal generation.
+    Midpoint = (best_bid + best_ask) / 2.
+
+    Returns a list of dicts with: timestamp, midpoint.
+    """
+    # Read BBO events which contain bid and ask prices
+    events = read_norm_events(
+        venue=venue,
+        symbol=symbol,
+        event_type="BBO",
+        date_parts=[date],
+    )
+
+    midpoints: List[dict] = []
+    # Group by minute buckets using exchange_ts_ms
+    buckets: dict[int, dict] = {}
+
+    for e in events:
+        ets = e.get("exchange_ts_ms")
+        if ets is None:
+            continue
+        payload = e.get("payload_json")
+        if payload is None:
+            continue
+        try:
+            p = json.loads(payload)
+        except Exception:
+            continue
+
+        bid = safe_float(p.get("bid_px"))
+        ask = safe_float(p.get("ask_px"))
+        if bid is None or ask is None:
+            continue
+
+        minute_bucket = (ets // 60_000) * 60_000  # round down to minute
+
+        if minute_bucket not in buckets:
+            # First midpoint for this bucket: simple average
+            buckets[minute_bucket] = {"midpoint": (bid + ask) / 2.0}
+        else:
+            # Average with existing, or keep latest — here we keep latest
+            buckets[minute_bucket]["midpoint"] = (bid + ask) / 2.0
+
+    for minute, bucket in sorted(buckets.items()):
+        midpoints.append({
+            "open_time": minute,
+            "midpoint": bucket["midpoint"],
+        })
+
+    return midpoints if midpoints else None
+
+
+# ---------------------------------------------------------------------------
+# Convenience: load original candles_1m (deprecated — use trade or midpoint)
 # ---------------------------------------------------------------------------
 
 def load_candles_1m(
@@ -440,7 +613,15 @@ def load_candles_1m(
 ) -> Optional[List[dict]]:
     """Load 1-minute candle data for a symbol from normalized BBO/snapshot events.
 
-    Returns a list of candle dicts with: open_time, open, high, low, close, volume, close_time.
+    DEPRECATED: This function derives candles from BBO (quote) events, NOT from
+    executed trades. For trade-derived OHLCV, use load_trade_candles_1m().
+
+    Returns a list of candle dicts with: open_time, open, high, low, close, volume.
+    Volume is set to 0 since BBO events have no traded volume concept.
+
+    Note: The close price is the latest bid price within the minute bucket,
+    which does NOT represent an executed trade price. This data is suitable only
+    for quote/spread analysis, not for strategy signals based on actual prices.
     """
     # Read BBO events which contain price data
     events = read_norm_events(
@@ -470,7 +651,6 @@ def load_candles_1m(
                 "ask_px": None,
                 "volume": 0,
             }
-
         bucket = buckets[minute_bucket]
         payload = e.get("payload_json")
         if payload:
@@ -510,7 +690,7 @@ def load_candles_1m(
             "high": bucket["high_px"] if bucket["high_px"] is not None else bucket["open_px"],
             "low": bucket["low_px"] if bucket["low_px"] is not None else bucket["open_px"],
             "close": bucket["close_px"] if bucket["close_px"] is not None else bucket["open_px"],
-            "volume": bucket["volume"],
+            "volume": bucket["volume"],  # will be 0 since BBO has no volume
         })
 
     return candles if candles else None
@@ -530,5 +710,7 @@ __all__ = [
     "check_out_of_order",
     "compute_data_quality_score",
     "generate_dataset_manifest",
+    "load_trade_candles_1m",
+    "load_midpoint_series",
     "load_candles_1m",
 ]

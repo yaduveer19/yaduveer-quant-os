@@ -14,7 +14,7 @@ import math
 from typing import Any
 
 from . import quant as q
-from .agents import candle_features, council_decision, evaluate_strategies
+from .quant_agents import candle_features, council_decision, evaluate_strategies
 from .core import now_ms
 
 INTERVAL_MINUTES = {"1m": 1, "3m": 3, "5m": 5, "15m": 15, "30m": 30, "1h": 60, "2h": 120, "4h": 240, "6h": 360, "12h": 720, "1d": 1440}

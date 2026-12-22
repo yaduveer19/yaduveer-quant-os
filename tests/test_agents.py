@@ -1,6 +1,6 @@
 import pytest
 
-from yq.agents import (AGENT_REGISTRY, breakout_strategy, build_features,
+from yq.quant_agents import (AGENT_REGISTRY, breakout_strategy, build_features,
                        council_decision, evaluate_strategies, liquidity_strategy,
                        mean_reversion_strategy, momentum_strategy, registry_with_status)
 

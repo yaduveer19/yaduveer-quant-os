@@ -3,7 +3,7 @@ import asyncio
 import json
 import time
 
-from yq.agents import build_features, council_decision, evaluate_strategies, run_analysis_agents
+from yq.quant_agents import build_features, council_decision, evaluate_strategies, run_analysis_agents
 from yq.core import now_ms
 from yq.market_runtime import MarketDataRuntime
 from yq.storage import MarketDataStore

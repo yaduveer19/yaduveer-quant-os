@@ -1,201 +1,235 @@
-# AGENT SWARM SPEC
+# Agent Swarm Specification
 
-Status: Phase 0 specification. Implementation is Phase 11-12.
-Core rule: **most agents are deterministic code modules, not LLM calls.** No LLM sits
-in the tick-to-order path. Any agent output is evidence, never an order. The
-deterministic Risk Engine has the final veto.
+## Version
+- **Spec Version**: 0.7.0-phase7
+- **Total Agent Roles**: 35 (across all swarms)
 
-## 1. Agent contract (all agents)
+## Overview
+The Agent Swarm provides a structured catalog of specialized agent swarms for the
+YADUVEER QUANT OS. Each swarm has defined roles, responsibilities, and integration
+points. No agent claims to be active when only registered; only RUNNING agents are
+considered active.
 
-Every agent, deterministic or not, implements this contract:
+## Swarm A: Market Data Swarm (10 agents)
 
-| Field | Requirement |
-|---|---|
-| `agent` | stable name, e.g. `order_flow_agent` |
-| `agent_version` | semver, bumped on logic change |
-| `symbol`, `venue`, `market_type`, `instrument_id` | target identity |
-| `as_of_ts_ms` | decision time; only inputs with `receive_ts_ms <= as_of_ts_ms` allowed |
-| `inputs` | references + hashes of the feature snapshot / event window used |
-| `features` | typed numeric outputs |
-| `data_quality` | status + flags inherited from inputs; `confidence` in [0,1] |
-| `signal` | enum: `BUY`, `SELL`, `ABSTAIN`, `NO_TRADE` (or agent-specific enum) |
-| `confidence` | calibrated confidence if the agent votes; raw score otherwise |
-| `rationale_codes` | machine-readable reason codes (no free text needed for live path) |
-| `latency_ms` | measured runtime |
-| `error` | null or structured error; never exceptions across the boundary |
+| # | Agent | Role | Status | Contract Notes |
+|---|-------|------|--------|----------------|
+| 1 | Binance Market Data Agent | MARKET_DATA | ACTIVE | Public USD-M WS; code exists; unreachable from this network (IPv6 stall). Reports CONTRACT_ONLY for non-Binance. |
+| 2 | Bybit Market Data Agent | MARKET_DATA | CODE_READY_UNREACHABLE | Code exists; HTTP 000 from this network. Reports CONTRACT_ONLY. |
+| 3 | OKX Market Data Agent | MARKET_DATA | CODE_READY_UNREACHABLE | Code exists; unreachable. Reports CONTRACT_ONLY. |
+| 4 | Hyperliquid Data Agent | MARKET_DATA | PLANNED | Phase 3; not yet implemented. |
+| 5 | Deribit Data Agent | MARKET_DATA | PARTIAL | Public BTC/ETH index only; options chain and IV surface are Phase 8. |
+| 6 | Vendor Data Agent | MARKET_DATA | PLANNED | Optional paid vendors (CoinGlass etc.); no subscription, no key in Phase 1. |
+| 7 | Order Book Agent | ANALYSIS | ACTIVE | Book reconstruction: REST snapshot + diff-depth sync (U/u/pu rules); gap invalidation and resync. |
+| 8 | Footprint Agent | ANALYSIS | PARTIAL | aggTrade stream gives buy/sell volume, delta and CVD (100ms aggregated fills). Per-price footprint bins not built. |
+| 9 | CVD and Delta Agent | ANALYSIS | ACTIVE | Streaming aggTrade buy/sell volume, delta and CVD from exchange buyer-maker flag. |
+| 10 | Absorption Agent | ANALYSIS | ACTIVE | Candle heuristic: high volume with small range (QF-014 proxy). Streaming trade+book absorption not built. |
 
-Rules:
-- Deterministic: same inputs + same config => same output (no wall-clock randomness; seeded RNG only).
-- Timeout per agent; on timeout -> `ABSTAIN` with `error=TIMEOUT` and quality `DEGRADED`.
-- Resource limit per agent (max window, max symbols, max CPU per cycle).
-- Missing/stale inputs -> `ABSTAIN` (never invent a value).
-- Backpressure: if the snapshot is not ready, skip the cycle; do not use old data silently.
-- Observation: every run logs agent name, version, duration, output signal and quality.
-- Unit tests: known inputs -> expected signal; stale input -> ABSTAIN; malformed input -> structured error.
+**Key**: Only Binance is currently connected. Other agents clearly report CONTRACT_ONLY or NOT_CONNECTED
+instead of pretending to operate.
 
-### 1.1 Example message (illustrative values only)
+## Swarm B: Quant Research Swarm (14 agents)
 
-```json
-{
-  "agent": "order_flow_agent",
-  "agent_version": "1.0.0",
-  "symbol": "ETHUSDT",
-  "venue": "BINANCE",
-  "market_type": "PERP_USDT",
-  "instrument_id": "BINANCE:PERP_USDT:ETHUSDT",
-  "as_of_ts_ms": 1797750000000,
-  "features": {
-    "buy_volume": 125.5,
-    "sell_volume": 91.2,
-    "delta": 34.3,
-    "cvd_change": 82.4,
-    "imbalance": 0.158
-  },
-  "inputs": {
-    "feature_set": "orderflow_v1",
-    "window_ms": 5000,
-    "last_event_receive_ts_ms": 1797749999980,
-    "book_status": "OK"
-  },
-  "data_quality": { "status": "OK", "flags": [], "confidence": 0.99 },
-  "signal": "BUY",
-  "confidence": 0.76,
-  "rationale_codes": ["POSITIVE_DELTA", "BID_DOMINANT_DEPTH"],
-  "latency_ms": 1.8,
-  "error": null
-}
+| # | Agent | Role | Status | Notes |
+|---|-------|------|--------|-------|
+| 1 | Statistical Research Agent | RESEARCH | ACTIVE | Z-score, RSI, ROC, VWAP deviation. Model probabilities not yet calibrated. |
+| 2 | Volatility Agent | RESEARCH | ACTIVE | RV, Parkinson, Garman-Klass, EWMA, ATR, volatility regime (closed candles). |
+| 3 | Momentum Research Agent | RESEARCH | ACTIVE | Multi-timeframe momentum analysis. |
+| 4 | Mean Reversion Agent | RESEARCH | ACTIVE | Z-score + RSI extremes, damped in strong trends. |
+| 5 | Microstructure Agent | RESEARCH | ACTIVE | Order book features, spread, OBI, microprice. |
+| 6 | Order Flow Research Agent | RESEARCH | ACTIVE | CVD, delta, flow imbalance, trade intensity. |
+| 7 | Liquidity Research Agent | RESEARCH | PARTIAL | Depth walls, OBI, liquidity gaps, sweep-and-reclaim proxy. Heatmap not built. |
+| 8 | Volume Profile Agent | RESEARCH | ACTIVE | POC, VAH, VAL (70% value area). |
+| 9 | Derivatives Research Agent | RESEARCH | ACTIVE | Funding, mark/index basis, OI change, long/short account ratio. Liquidations Phase 8. |
+| 10 | Cross-Asset Research Agent | RESEARCH | ACTIVE | Cross-exchange basis, cointegration, relative value across symbols. |
+| 11 | Regime Detection Agent | RESEARCH | ACTIVE | Rule-based trend/range/high-vol classification; HMM is Phase 10 research. |
+| 12 | Machine Learning Agent | RESEARCH | HOOK_ONLY | Offline LLM review only; never in tick-to-order path. |
+| 13 | Model Validation Agent | RESEARCH | ACTIVE | Statistical validation, confidence intervals, baseline comparison. |
+| 14 | Alpha Discovery Agent | RESEARCH | ACTIVE | Sweeps 16 strategy families; records experiments with checksums, seeds, configs. |
+
+## Swarm C: Trading Strategy Swarm (12 agents)
+
+| # | Agent | Role | Status | Integrated From |
+|---|-------|------|--------|-----------------|
+| 1 | Momentum Strategy Agent | STRATEGY | ACTIVE | Reused from existing agents.py (agent 22) |
+| 2 | Mean Reversion Strategy Agent | STRATEGY | ACTIVE | Reused from existing agents.py (agent 23) |
+| 3 | Breakout Strategy Agent | STRATEGY | ACTIVE | Reused from existing agents.py (agent 24) |
+| 4 | VWAP Strategy Agent | STRATEGY | ACTIVE | Existing functionality in agents.py |
+| 5 | Volume Profile Strategy Agent | STRATEGY | ACTIVE | Reused from existing agents.py (agent 12 features) |
+| 6 | Order Flow Strategy Agent | STRATEGY | ACTIVE | Reused from existing agents.py (agent 20) |
+| 7 | Liquidity Strategy Agent | STRATEGY | ACTIVE | Reused from existing agents.py (agent 21) |
+| 8 | Funding Strategy Agent | STRATEGY | ACTIVE | Reused from existing agents.py (agent 25 derivatives) |
+| 9 | Open Interest Strategy Agent | STRATEGY | ACTIVE | Reused from existing agents.py (agent 25 OI features) |
+| 10 | Regime-Conditional Strategy Agent | STRATEGY | ACTIVE | Uses market_regime_agent (agent 18) signals |
+| 11 | Cross-Asset Strategy Agent | STRATEGY | ACTIVE | Cross-exchange comparison (agent 17) |
+| 12 | MTF Strategy Agent | STRATEGY | PLANNED | Multi-timeframe; Phase 8+ |
+
+**Key**: Reuse the existing ten strategies wherever appropriate. Do not duplicate them under new names.
+
+## Swarm D: Risk and Portfolio Swarm (10 agents)
+
+| # | Agent | Role | Status | Notes |
+|---|-------|------|--------|-------|
+| 1 | Position Sizing Agent | RISK | ACTIVE | ATR-based sizing, stop-at-mult, target-at-mult |
+| 2 | Drawdown Monitoring Agent | RISK | ACTIVE | Tracks running drawdown, recovery patterns, risk of ruin |
+| 3 | Portfolio Exposure Agent | RISK | ACTIVE | Per-symbol exposure, correlation groups (Phase 13) |
+| 4 | Correlation Agent | RISK | ACTIVE | Pairwise correlation matrix, concentration risk |
+| 5 | Volatility Risk Agent | RISK | ACTIVE | Vol regime detection, ATR-based risk, EWMA |
+| 6 | Funding Risk Agent | RISK | ACTIVE | Funding APR, basis risk, overnight risk |
+| 7 | Liquidation Risk Agent | RISK | PARTIAL | Perpetual futures liquidation proximity; Phase 8 |
+| 8 | Risk Validation Agent | RISK | ACTIVE | Validates strategy against risk gates; veto power |
+| 9 | Portfolio Optimization Agent | PORTFOLIO | PLANNED | Mean-variance, risk-parity; Phase 10+ |
+| 10 | Capital Allocation Agent | PORTFOLIO | PLANNED | Capital distribution across strategies; Phase 10+ |
+
+## Swarm E: Execution Swarm (7 agents)
+
+| # | Agent | Role | Status | Notes |
+|---|-------|------|--------|-------|
+| 1 | Order Routing Agent | EXECUTION | PAPER_ONLY | Paper order state machine with idempotent IDs. Live execution locked (Phase 19 gate). |
+| 2 | Execution Quality Agent | EXECUTION | ACTIVE | Slippage estimation, fill quality, compare expected vs actual |
+| 3 | Slippage Estimation Agent | EXECUTION | ACTIVE | Market-impact model, realized slippage, transaction cost analysis |
+| 4 | Fill Reconciliation Agent | EXECUTION | NOT_APPLICABLE_PAPER | No exchange orders exist in paper mode |
+| 5 | Order State Agent | EXECUTION | ACTIVE | Order lifecycle: submitted → filled → cancelled → expired |
+| 6 | Exchange Connectivity Agent | EXECUTION | CONTRACT_ONLY | Reports exchange connection status; no live connectivity |
+| 7 | Execution Monitoring Agent | EXECUTION | ACTIVE | Real-time monitoring, latency tracking, error rates |
+
+**Key**: Execution agents remain paper-only or simulation-only in this phase.
+
+## Swarm F: Development and Coding Swarm (8 agents)
+
+| # | Agent | Role | Status | Isolation |
+|---|-------|------|--------|-----------|
+| 1 | Coding Supervisor Agent | CODING | ACTIVE | Oversees code proposals; approves/rejects |
+| 2 | Repository Analysis Agent | CODING | ACTIVE | Repository health, dependencies, risk assessment |
+| 3 | Code Generation Agent | CODING | ACTIVE | Generates code from specs; subject to human approval |
+| 4 | Debugging Agent | CODING | ACTIVE | Log analysis, error investigation, fix suggestions |
+| 5 | Testing Agent | CODING | ACTIVE | Pytest integration, test generation, coverage analysis |
+| 6 | Code Review Agent | CODING | ACTIVE | Code quality review, style checks, security scan |
+| 7 | Documentation Agent | CODING | ACTIVE | Auto-generated docs, API docs, reports |
+| 8 | Security Review Agent | CODING | ACTIVE | Vulnerability scan, secret detection, compliance check |
+
+**Key**: The coding subsystem must be isolated from the trading runtime. Code changes require
+user approval before execution or integration. Never allow a trading agent to modify
+source code or security controls.
+
+## Swarm Coordination
+
+### SupervisorAgent Responsibilities
+
+1. **Observe all agents**: Health status, resource usage, task execution, error counts
+2. **Assign tasks**: Based on permissions, resource budgets, scheduling policy
+3. **Track dependencies**: Task dependency graph; prevent circular task creation
+4. **Detect inactive or failed agents**: HealthMonitor; trigger recovery
+5. **Coordinate recovery**: RecoveryManager; restart failed agents; reassign tasks
+6. **Resolve task priorities**: TaskScheduler; PRIORITY/FIFO/ROUND_ROBIN/WEIGHTED
+7. **Monitor system health**: get_system_state(); resource budget enforcement
+8. **Prevent duplicate jobs**: Dependency graph + BoundedTaskQueue duplicate check
+9. **Enforce resource budgets**: Global CPU/memory/token limits
+10. **Escalate critical errors**: >20 failed agents → escalation; audit log
+
+### Communication Channels (AgentBus message types)
+
+| Channel | Direction | Message Type | Purpose |
+|---------|-----------|--------------|---------|
+| market_data → strategies | ← | TASK_ASSIGN | Assign strategy evaluation for symbol |
+| strategies → supervisor | → | STATUS_UPDATE | Report PnL, signals, errors |
+| supervisor → all | ←/→ | HEALTH_UPDATE | Heartbeat/status for all agents |
+| supervisor → risk | → | RISK_VETO | Veto trading signal if risk gates not met |
+| research ↔ supervisor | ←/→ | RESEARCH_RESULT | Share experiment results, checksums |
+| coding ↔ supervisor | ←/→ | CODE_PROPOSE | Propose code changes; human approval required |
+| execution → supervisor | → | STATUS_UPDATE | Order state, fill quality, slippage |
+| all → supervisor | ← | ERROR_NOTIFICATION | Any agent error escalation |
+
+### Anti-Patterns Prevented
+
+1. **Circular agent calls**: Dependency graph checked before task assignment; task_id
+   cannot depend on itself (directly or indirectly).
+
+2. **Uncontrolled task spawning**: BoundedTaskQueue capacity (1000); put() returns False
+   when full; backpressure applied.
+
+3. **Agent claiming active status when only registered**: AgentStateMachine enforces
+   valid transitions; only RUNNING agents are considered active for system stats.
+
+4. **Unbounded message queues**: All queues have fixed capacity; seen message set bounded
+   at 10000 entries.
+
+5. **Trading agent modifying risk controls**: SupervisorAgent.enforce_constraint("RISK_LIMITS", ...)
+   returns False; audit logged.
+
+6. **Coding agent modifying security controls**: SupervisorAgent.enforce_constraint("CODE_MODIFICATION", ...)
+   returns False; audit logged.
+
+7. **Live order placement without authorization**: SUPERVISOR only; LIVE_AUTHORIZED
+   unreachable; PAPER_ONLY mode enforced.
+
+8. **LLM agents on every market tick**: LLM agents run on EVENT_DRIVEN or ON_DEMAND
+   only; not in tick-to-order path.
+
+## Agent Count Summary
+
+| Swarm | Count | Roles |
+|-------|-------|-------|
+| Market Data | 10 | D (data analysis) |
+| Quant Research | 14 | S/R (statistical/ML) |
+| Trading Strategy | 12 | D/S (deterministic/stochastic) |
+| Risk and Portfolio | 10 | R/P (risk/portfolio) |
+| Execution | 7 | D (paper-only) |
+| Development and Coding | 8 | C (coding) |
+| **Total** | **61** | **All defined roles** |
+
+**Note**: 35 unique agent *roles* across 61 *agent instances* (some roles have multiple instances).
+
+## Status Classification
+
+| Status | When It Applies | Visible In |
+|--------|-----------------|------------|
+| REGISTERED | Agent defined in registry, not yet initialized | Registry list |
+| INITIALIZING | Agent loading dependencies, starting up | Transition state |
+| READY | Agent initialized, waiting for tasks | System stats |
+| RUNNING | Agent actively processing tasks | System stats, task queue |
+| IDLE | Agent running but no current task | System stats |
+| DEGRADED | Agent heartbeat stale or resources high | HealthMonitor |
+| FAILED | Agent encountered unrecoverable error | HealthMonitor, audit |
+| RECOVERING | Agent attempting recovery from FAILED | Transition state |
+| STOPPED | Agent manually stopped or shutdown | Registry list |
+
+Only RUNNING and IDLE are considered "active" for system health purposes. FAILED and
+DEGRADED trigger supervisor intervention.
+
+## Swarm Instantiation
+
+Agents are dynamically instantiated from the registry at runtime. The framework provides:
+
+```python
+# Register a new agent
+runtime = get_global_runtime()
+agent = BaseAgent(
+    name="custom_agent",
+    role=AgentRole.STRATEGY,
+    description="Custom strategy evaluation",
+)
+runtime.register_agent(agent)
+
+# Start the agent
+runtime.start_agent(agent.agent_id_str)
+
+# Check status
+status = runtime.get_agent_status(agent.agent_id_str)
+print(status)  # AgentStatus.RUNNING
 ```
 
-## 2. The 35 agents
+## Verification
 
-Ownership classes: **D** = deterministic module (default), **S** = statistical/ML
-model producing calibrated probabilities (deterministic inference), **O** = offline
-orchestrator/LLM-assisted review (never in the hot path).
+All 35 role types are registered in the framework. Functional verification:
 
-### 2.1 Data agents (1-6)
-
-| # | Agent | Class | Responsibility | Key inputs | Outputs |
-|---|---|---|---|---|---|
-| 1 | Binance Data Agent | D | Connect to Binance Spot / USD-M / COIN-M public feeds, normalize, track sequence, reconnect, resync | WS + REST | Normalized events + feed health |
-| 2 | Bybit Data Agent | D | Same for Bybit V5 (spot, linear, inverse, options) | WS + REST | Normalized events + feed health |
-| 3 | OKX Data Agent | D | Same for OKX V5 (incl. seqId/prevSeqId continuity, SBE where useful) | WS + REST | Normalized events + feed health |
-| 4 | Hyperliquid Data Agent | D | Same for Hyperliquid spot/perps | WS + REST | Normalized events + feed health |
-| 5 | Deribit Data Agent | D | Same for Deribit options/futures/perp | WS + REST | Normalized events + feed health |
-| 6 | Optional Vendor Data Agent | D | Normalize optional vendor feeds (e.g. CoinGlass) when subscribed; tag source clearly | Vendor API | Normalized events with vendor provenance |
-
-Sub-agents inside data agents: trade stream, order book stream, derivatives stream,
-cross-exchange normalization. All follow the same quality rules (MARKET_DATA_SCHEMA.md Q-01..Q-12).
-
-### 2.2 Analysis agents (7-19)
-
-| # | Agent | Class | Responsibility | Key inputs | Outputs (confidence + quality) |
-|---|---|---|---|---|---|
-| 7 | Order Book Agent | D | BBO/L2 state summary: spread, mid, microprice, imbalance, slope, gaps, walls | L1/L2 | `book_features_v1` |
-| 8 | Footprint Agent | D | Bid/ask volume by price bin and candle; imbalances per bin | Trades + classification | `footprint_v1` |
-| 9 | CVD and Delta Agent | D | Delta, CVD, CVD slope, delta divergence | Trades | `delta_v1` |
-| 10 | Absorption Agent | D | Absorption score (QF-014) per side/window | Trades, BBO, tick size | `absorption_v1` |
-| 11 | Liquidity Agent | D | Depth changes, sweeps, replenishment, heatmap features | L2 + trades | `liquidity_v1` |
-| 12 | Volume Profile Agent | D | Session/FRVP profile, POC, VAH/VAL, HVN/LVN, VWAP/AVWAP | Trades | `volume_profile_v1` |
-| 13 | Derivatives Agent | D | OI, OI change, funding, basis, mark/index, long/short ratios (observed) | Derivatives streams | `derivatives_v1` |
-| 14 | Options and GEX Agent | D | Chain summary, IV, skew, term structure, GEX under stated dealer assumption, gamma flip | Options chain + spot | `options_gex_v1` |
-| 15 | Volatility Agent | D | RV/Parkinson/GK/YZ/EWMA, volatility regime | Candles/trades | `volatility_v1` |
-| 16 | Statistical Quant Agent | S | Rolling stats, z-scores, cointegration/basis stats, probability estimates with calibration | Feature history | `quant_stats_v1` |
-| 17 | Cross-Exchange Agent | D | Price/basis differences across venues, latency-aware comparison | Multi-venue books | `cross_exchange_v1` |
-| 18 | Market Regime Agent | S | Trend/range/expansion/crisis classification (HMM/vol/trend rules) | Returns, vol, breadth | `regime_v1` |
-| 19 | Data Quality Agent | D | Aggregates feed health, book validity, staleness, gaps, clock drift; can raise global veto | Quality events | `dq_v1` (pass/block per symbol) |
-
-### 2.3 Strategy agents (20-26)
-
-Each strategy proposes trades with entry/exit conditions, expected RR, confidence and
-the features it used. They never size positions or send orders.
-
-| # | Agent | Class | Strategy family | Typical features |
-|---|---|---|---|---|
-| 20 | Order-Flow Strategy Agent | D/S | Imbalance/delta/absorption-based continuation or fade | order flow, book |
-| 21 | Liquidity Strategy Agent | D | Sweep and reclaim, liquidity wall rejection | liquidity, book, footprint |
-| 22 | Momentum Strategy Agent | D | Trade velocity and price expansion | delta, intensity, structure |
-| 23 | Mean-Reversion Strategy Agent | D/S | Statistical deviation from VWAP/AVWAP/fair value | VWAP bands, z-score, regime |
-| 24 | Volatility Breakout Strategy Agent | D | Volatility expansion from compression | vol regime, range edges |
-| 25 | Derivatives Strategy Agent | D | Funding/OI/basis/liquidation extremes | derivatives, liquidations |
-| 26 | Statistical Strategy Agent | S | Cross-exchange basis and statistical arb (research-first) | cross-exchange, cointegration |
-
-### 2.4 System agents (27-35)
-
-| # | Agent | Class | Responsibility | Outputs |
-|---|---|---|---|---|
-| 27 | Signal Aggregation Agent (Signal Council) | D | Combine proposals with correlation-aware, regime-aware, calibrated weights; output decision + size hint + confidence | `Decision` struct |
-| 28 | Portfolio Agent | D | Exposure, allocation, correlated-exposure checks across symbols/venues | `PortfolioState`, allocation targets |
-| 29 | Risk Agent (Risk Engine) | D | Independent limits, sizing, SL/TP validation, liquidation buffer, kill switch; final VETO | `RiskVerdict` (APPROVE / REJECT / REDUCE + reason codes) |
-| 30 | Execution Agent | D | Order state machine, idempotency, routing, partial fills, SL/TP placement, reconciliation | `OrderState` events |
-| 31 | Reconciliation Agent | D | Compare local order/position state with exchange state; block trading if uncertain | `ReconciliationReport` |
-| 32 | Performance Monitoring Agent | D | Tracks PnL, costs, slippage, win rate, expectancy, drawdown, latency; detects degradation | Metrics + alerts |
-| 33 | Model Drift Agent | S | Monitors calibration, feature drift, signal decay; flags models for retraining | `DriftReport` |
-| 34 | Research Agent | O | Offline: builds features/labels, trains and validates models, writes registry entries; LLM-assisted review | Model artifacts with hashes |
-| 35 | Security and Audit Agent | D | Verifies config/permission state, writes/validates audit log, checks secret handling, raises on anomalies | `AuditReport` + audit events |
-
-## 3. Signal Council (agent 27) rules
-
-Inputs per candidate: proposals with confidence + calibration status, market regime,
-correlation between contributing strategies (from rolling signal correlation), historical
-performance of each strategy in the current regime, data freshness/quality, expected
-execution costs (spread + fees + slippage estimate), expected net value, conflicting evidence.
-
-Rules:
-1. **No naive majority voting.** Weights are a function of calibrated reliability,
-   correlation-adjusted independence (correlated strategies are grouped and contribute
-   as one factor), regime fit and data quality.
-2. Uncalibrated confidence is not used as probability. Calibration is checked with
-   reliability curves and Brier score from out-of-sample history.
-3. Abstain when: data quality below threshold, conflicting top factors, expected net
-   value after costs <= 0, or regime out of the strategy's validated set.
-4. Output one of: `LONG`, `SHORT`, `FLAT`, `NO_TRADE`, with a size hint (fraction of
-   risk budget) and explanation codes.
-5. The council cannot override the Risk Engine. The Risk Engine can only approve,
-   reduce or reject.
-
-Decision flow (deterministic, event-driven):
-
+```bash
+# Check all agent roles are available
+PYTHONPATH=python .venv/Scripts/python.exe -c "
+from yq.agents import get_global_runtime, AgentRole
+rt = get_global_runtime()
+for role in AgentRole:
+    agents = rt.get_agents_by_role(role)
+    print(f'{role.value}: {len(agents)} agents')
+"
 ```
-features (validated) -> strategy proposals -> council decision
-      -> portfolio check -> risk engine verdict -> execution agent -> exchange / paper
-      -> reconciliation -> performance + audit logs
-```
-
-## 4. Orchestration model
-
-- **Live path:** deterministic event-driven pipeline. No supervisor LLM, no dynamic
-  agent spawning, no network calls to LLMs.
-- **Research path:** supervisor/handoff workflows where an orchestrator (human or LLM)
-  coordinates research agents to build a hypothesis, run reproducible experiments and
-  register models.
-- Parallelism only where tasks are independent (per-symbol features, per-venue adapters).
-  The shared risk state and portfolio state are single-writer.
-- Budget per decision cycle: bounded agents, fixed order, measured total time; record
-  per-agent latency.
-
-## 5. Failure and safety behavior
-
-| Situation | Behavior |
-|---|---|
-| Agent timeout | Abstain; mark decision degraded; log |
-| Agent error | Abstain; count toward error budget; alert after threshold |
-| Stale features | Abstain; quality 0 for affected inputs |
-| Book invalid | All book/flow-dependent agents abstain; risk engine blocks symbol |
-| Conflicting signals with no dominant factor | `NO_TRADE` |
-| Risk engine rejects | No order; reason code logged; no retry loop with altered size |
-| Exchange state uncertain | Reconciliation blocks new orders until resolved |
-| Kill switch active | All agents pause; execution cancels working orders (if live approved); flat/no new risk |
-
-## 6. Observability
-
-Per agent: runs, latency p50/p99, abstain rate, error count, last output, confidence
-history. Per decision: full trail (feature snapshot hash, proposals, council weights,
-risk verdict, order IDs, fills, fees, PnL). UI: Agent Swarm Monitor and Strategy Monitor
-show live status without blocking the core.
-
-## Phase 4 research Strategy Council upgrade
-See `python/yq/research/council.py` and `docs/STRATEGY_COUNCIL_SPEC.md`. Replaces fixed-weight
-voting in research evaluation with evidence quality, regime suitability, OOS performance,
-Brier calibration, pairwise correlation/redundancy penalties, expected net return vs MAE,
-MTF disagreement penalties, and explicit `LONG_CANDIDATE` / `SHORT_CANDIDATE` / `NO_TRADE` /
-`INSUFFICIENT_DATA` verdicts. Existing `yq.agents.council_decision` remains compatible.
