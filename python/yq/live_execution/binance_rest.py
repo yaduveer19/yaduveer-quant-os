@@ -35,6 +35,9 @@ PROD_AUTH_BASE = "https://fapi.binance.com"  # BLOCKED for order submission
 # Rate limit: 2400 weight per minute. We track weight usage.
 RATE_LIMIT_WEIGHT_PER_MIN = 2400
 
+# Binance error codes that may be ambiguous for non-idempotent requests.
+AMBIGUOUS_ERROR_CODES = {-1001, -1007, -1021, -2010}
+
 
 @dataclass
 class BinanceRestConfig:
@@ -74,6 +77,9 @@ class RestResponse:
     exchange_ts_ms: Optional[int] = None
     environment: str = ""
     endpoint: str = ""
+    ambiguous: bool = False
+    retry_after_ms: Optional[int] = None
+    idempotent: bool = True
 
     def to_dict(self) -> dict:
         return {
@@ -88,6 +94,9 @@ class RestResponse:
             "exchange_ts_ms": self.exchange_ts_ms,
             "environment": self.environment,
             "endpoint": self.endpoint,
+            "ambiguous": self.ambiguous,
+            "retry_after_ms": self.retry_after_ms,
+            "idempotent": self.idempotent,
         }
 
 
@@ -135,7 +144,9 @@ class BinanceRestClient:
         weight: int = 1,
     ) -> RestResponse:
         """Execute a REST request with retry, backoff, and evidence tracking."""
-        params = params or {}
+        params = dict(params or {})
+        method_u = method.upper()
+        idempotent = method_u == "GET"
         url = f"{self._base_url()}{path}"
         timestamp_ms = now_ms()
         t0 = time.perf_counter()
@@ -150,6 +161,7 @@ class BinanceRestClient:
                 receive_ts_ms=now_ms(),
                 environment=self.config.environment,
                 endpoint=path,
+                idempotent=idempotent,
             )
 
         # Rate limit tracking
@@ -174,24 +186,20 @@ class BinanceRestClient:
                     receive_ts_ms=now_ms(),
                     environment=self.config.environment,
                     endpoint=path,
+                    idempotent=idempotent,
                 )
-            params["timestamp"] = now_ms()
-            if self._server_time_offset_ms is not None:
-                params["timestamp"] += self._server_time_offset_ms
-            params["recvWindow"] = self.config.recv_window_ms
-            params["signature"] = self._sign(params)
 
         # Retry loop
         last_error = None
         for attempt in range(self.config.max_retries + 1):
             try:
-                if method.upper() == "GET":
+                if method_u == "GET":
                     r = self._client.get(url, params=params, headers=headers)
-                elif method.upper() == "POST":
+                elif method_u == "POST":
                     r = self._client.post(url, params=params, headers=headers)
-                elif method.upper() == "DELETE":
+                elif method_u == "DELETE":
                     r = self._client.delete(url, params=params, headers=headers)
-                elif method.upper() == "PUT":
+                elif method_u == "PUT":
                     r = self._client.put(url, params=params, headers=headers)
                 else:
                     return RestResponse(
@@ -202,21 +210,35 @@ class BinanceRestClient:
                         receive_ts_ms=now_ms(),
                         environment=self.config.environment,
                         endpoint=path,
+                        idempotent=idempotent,
                     )
 
                 latency_ms = (time.perf_counter() - t0) * 1000.0
                 receive_ts = now_ms()
 
-                # Handle rate limit / transient errors with retry
-                if r.status_code in (418, 429, 500, 502, 503, 504):
+                retry_after_ms = None
+                # Handle rate-limit (429) separately from server errors
+                if r.status_code == 429:
+                    # Parse Retry-After regardless of attempt
+                    ra = r.headers.get("Retry-After") or r.headers.get("retry-after")
+                    if ra is not None:
+                        try:
+                            retry_after_ms = int(float(ra) * 1000.0)
+                        except (TypeError, ValueError):
+                            retry_after_ms = None
+                    # 429 means request was NOT processed -> safe to retry for any method
                     if attempt < self.config.max_retries:
-                        delay = min(
-                            self.config.backoff_max_s,
-                            self.config.backoff_base_s * (2 ** attempt),
-                        ) * (1.0 + self._rng.uniform(0.0, self.config.jitter))
-                        time.sleep(delay)
+                        if retry_after_ms is not None and retry_after_ms > 0:
+                            delay = min(self.config.backoff_max_s, retry_after_ms / 1000.0)
+                        else:
+                            delay = min(
+                                self.config.backoff_max_s,
+                                self.config.backoff_base_s * (2 ** attempt),
+                            )
+                        delay = delay * (1.0 + self._rng.uniform(0.0, self.config.jitter))
+                        time.sleep(min(delay, self.config.backoff_max_s))
                         continue
-                    # Final attempt failed
+                    # Final attempt failed after all retries
                     return RestResponse(
                         ok=False,
                         status_code=r.status_code,
@@ -226,6 +248,43 @@ class BinanceRestClient:
                         receive_ts_ms=receive_ts,
                         environment=self.config.environment,
                         endpoint=path,
+                        ambiguous=False,
+                        retry_after_ms=retry_after_ms,
+                        idempotent=idempotent,
+                    )
+                # 5xx transient server errors.
+                if r.status_code in (500, 502, 503, 504):
+                    # For non-idempotent methods, do NOT retry: outcome may be unknown.
+                    if not idempotent:
+                        return RestResponse(
+                            ok=False,
+                            status_code=r.status_code,
+                            error=f"HTTP {r.status_code} (ambiguous: server error on non-idempotent request)",
+                            latency_ms=latency_ms,
+                            timestamp_ms=timestamp_ms,
+                            receive_ts_ms=receive_ts,
+                            environment=self.config.environment,
+                            endpoint=path,
+                            ambiguous=True,
+                        )
+                    # For idempotent methods, retry if attempts remain
+                    if attempt < self.config.max_retries:
+                        delay = min(
+                            self.config.backoff_max_s,
+                            self.config.backoff_base_s * (2 ** attempt),
+                        ) * (1.0 + self._rng.uniform(0.0, self.config.jitter))
+                        time.sleep(delay)
+                        continue
+                    return RestResponse(
+                        ok=False,
+                        status_code=r.status_code,
+                        error=f"HTTP {r.status_code} after {attempt + 1} attempts",
+                        latency_ms=latency_ms,
+                        timestamp_ms=timestamp_ms,
+                        receive_ts_ms=receive_ts,
+                        environment=self.config.environment,
+                        endpoint=path,
+                        idempotent=idempotent,
                     )
 
                 # Parse response
@@ -240,24 +299,29 @@ class BinanceRestClient:
                         receive_ts_ms=receive_ts,
                         environment=self.config.environment,
                         endpoint=path,
+                        idempotent=idempotent,
                     )
 
                 try:
                     data = r.json()
                 except (json.JSONDecodeError, ValueError) as e:
+                    # Do not include raw error details that may contain secrets
                     return RestResponse(
                         ok=False,
                         status_code=r.status_code,
-                        error=f"JSON parse error: {e}",
+                        error="JSON parse error",
                         latency_ms=latency_ms,
                         timestamp_ms=timestamp_ms,
                         receive_ts_ms=receive_ts,
                         environment=self.config.environment,
                         endpoint=path,
+                        idempotent=idempotent,
                     )
 
                 # Check for Binance API error
                 if isinstance(data, dict) and isinstance(data.get("code"), int) and data["code"] < 0:
+                    code = data["code"]
+                    ambiguous = (not idempotent) and code in AMBIGUOUS_ERROR_CODES
                     return RestResponse(
                         ok=False,
                         status_code=r.status_code,
@@ -268,6 +332,8 @@ class BinanceRestClient:
                         receive_ts_ms=receive_ts,
                         environment=self.config.environment,
                         endpoint=path,
+                        ambiguous=ambiguous,
+                        idempotent=idempotent,
                     )
 
                 # Extract exchange timestamp if present
@@ -292,21 +358,47 @@ class BinanceRestClient:
                     request_id=str(request_id) if request_id else None,
                 )
 
-            except httpx.TimeoutException as e:
-                last_error = f"Timeout: {e}"
+            except httpx.TimeoutException:
+                # For non-idempotent methods: ambiguous - exchange may have processed
+                if not idempotent:
+                    return RestResponse(
+                        ok=False,
+                        status_code=0,
+                        error="Timeout (ambiguous: request may have been processed by exchange)",
+                        latency_ms=(time.perf_counter() - t0) * 1000.0,
+                        timestamp_ms=timestamp_ms,
+                        receive_ts_ms=now_ms(),
+                        environment=self.config.environment,
+                        endpoint=path,
+                        ambiguous=True,
+                    )
+                # For idempotent methods, retry if attempts remain
                 if attempt < self.config.max_retries:
                     delay = min(self.config.backoff_max_s, self.config.backoff_base_s * (2 ** attempt)) * (1.0 + self._rng.uniform(0.0, self.config.jitter))
                     time.sleep(delay)
                     continue
-            except httpx.ConnectError as e:
-                last_error = f"ConnectError: {e}"
+            except httpx.ConnectError:
+                # For non-idempotent methods: ambiguous - exchange may have processed
+                if not idempotent:
+                    return RestResponse(
+                        ok=False,
+                        status_code=0,
+                        error="ConnectError (ambiguous: request may have been processed by exchange)",
+                        latency_ms=(time.perf_counter() - t0) * 1000.0,
+                        timestamp_ms=timestamp_ms,
+                        receive_ts_ms=now_ms(),
+                        environment=self.config.environment,
+                        endpoint=path,
+                        ambiguous=True,
+                    )
+                # For idempotent methods, retry if attempts remain
                 if attempt < self.config.max_retries:
                     delay = min(self.config.backoff_max_s, self.config.backoff_base_s * (2 ** attempt)) * (1.0 + self._rng.uniform(0.0, self.config.jitter))
                     time.sleep(delay)
                     continue
             except Exception as e:
-                last_error = f"{type(e).__name__}: {e}"
-                break
+                # Do not include raw error details that may contain secrets
+                last_error = "Unknown error"
 
         latency_ms = (time.perf_counter() - t0) * 1000.0
         return RestResponse(
@@ -318,6 +410,8 @@ class BinanceRestClient:
             receive_ts_ms=now_ms(),
             environment=self.config.environment,
             endpoint=path,
+            ambiguous=not idempotent,
+            idempotent=idempotent,
         )
 
     # -----------------------------------------------------------------------

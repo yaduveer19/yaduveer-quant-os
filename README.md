@@ -34,7 +34,8 @@ No exchange keys were requested.
 | 11 | Strategy Validation & Research | **Complete** | Strategy validation, research reports |
 | 12 | Triple Mission & Capital Optimization | **Complete** | Triple mission engine, capital optimization, Monte Carlo |
 | 13 | Live Trading Infrastructure | **Complete** | Exchange adapters, order manager, risk engine, account reconciliation, execution quality, strategy bridge, authorization gate, market data engine |
-| 13.1 | Real Exchange Connectivity & Testnet | **In Progress** | Binance USD-M REST verified (7 endpoints). Testnet auth requires credentials. WebSocket exists (Phase 2). Desktop not wired. |
+| 13.1 | Real Exchange Connectivity & Testnet | **Complete** | Binance USD-M REST verified (7 endpoints, ~200-500ms). Testnet auth requires credentials. WebSocket verified (Phase 13.2). Desktop not wired. Reports: `reports/phase13_1/` |
+| 13.2 | Live Market Data Verification & Testnet Safety | **In Progress** | WebSocket verified (48,730 msgs, 0 gaps, 6/6 VALID). L2 sync verified. REST safety fixed. Testnet BLOCKED (no credentials). 2h/24h soak NOT_RUN. Reports: `reports/phase13_2/` |
 
 Details: `docs/PHASE_STATUS.md`, `reports/phase13/`, `reports/phase13_1/`.
 
