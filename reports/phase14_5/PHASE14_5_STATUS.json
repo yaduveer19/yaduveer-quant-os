@@ -1,0 +1,54 @@
+{
+  "phase": "phase14_5",
+  "title": "Fast-Track Binance Data Vision Historical Order-Flow Backfill, Real Multi-Day Walk-Forward Validation & WS Reconnect Hardening",
+  "status": "COMPLETE_NO_VALIDATED_EDGE",
+  "generated_at_utc": "2026-12-23T22:00:00+00:00",
+  "live_authorized": "UNREACHABLE",
+  "research_only": true,
+  "order_execution": false,
+  "part_a_ws_reconnect_hardening": {
+    "status": "COMPLETE",
+    "file": "python/yq/data/evidence_factory.py",
+    "root_cause": "Inline blocking await asyncio.to_thread(self.writer.maybe_flush) inside _stream_endpoint recv loop stalled frame drainage alongside aggressive ping_interval=20/ping_timeout=20.",
+    "fix": "Removed redundant inline flush from recv loop (delegated exclusively to _flush_loop), increased ping_interval=60/ping_timeout=45/max_queue=8192, added jittered backoff and reconnect_reasons ring buffer.",
+    "unit_test_verified": true,
+    "live_2m_soak": "NOT_RUN"
+  },
+  "part_b_vision_backfill": {
+    "status": "COMPLETE",
+    "module": "python/yq/data/binance_vision.py",
+    "cli": "scripts/phase14_5_vision_backfill.py",
+    "dates": ["2026-12-17", "2026-12-18", "2026-12-19", "2026-12-20", "2026-12-21"],
+    "symbols": ["BTCUSDT", "ETHUSDT", "SOLUSDT", "XRPUSDT", "BNBUSDT", "DOGEUSDT"],
+    "bars_per_symbol": 1440,
+    "total_5m_orderflow_bars": 8640,
+    "elapsed_seconds": 297.4,
+    "notes": "BTCUSDT funding REST had 1 timeout; walk-forward engine cleanly fell back to existing local historical funding parquet (90 rows)."
+  },
+  "part_c_walk_forward_validation": {
+    "status": "COMPLETE",
+    "module": "python/yq/research/vision_walkforward.py",
+    "cli": "scripts/phase14_5_walk_forward.py",
+    "folds": 4,
+    "purge_bars": 6,
+    "embargo_bars": 6,
+    "total_oos_trades": 1707,
+    "strategies_with_trades": 9,
+    "unavailable_in_vision_archive": ["of_obi_continuation", "of_cross_venue_divergence"],
+    "positive_oos_strategies": [],
+    "paper_eligible_strategies": [],
+    "evidence_json": "reports/phase14_5/evidence.json",
+    "leaderboard_md": "reports/phase14_5/STRATEGY_LEADERBOARD.md"
+  },
+  "tests": {
+    "phase14_5_and_14_4_suite": {
+      "passed": 31,
+      "failed": 0,
+      "duration_s": 3.27
+    }
+  },
+  "honest_answer": {
+    "answer": "NO_VALIDATED_POSITIVE_EDGE",
+    "detail": "Across 8,640 real 5m Binance Vision order-flow bars (6 symbols x 5 days) and 1,707 chronological OOS trades, 0 of 12 strategies achieved positive net expectancy after realistic fees, spread, slippage and funding. Live execution remains strictly blocked (LIVE_AUTHORIZED = UNREACHABLE)."
+  }
+}

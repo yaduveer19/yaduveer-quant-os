@@ -1,0 +1,1418 @@
+{
+  "phase": "phase14_5",
+  "engine_version": "vision_walkforward_v1",
+  "backtest_engine_version": "orderflow_event_bt_v1",
+  "walk_forward_version": "walk_forward_v1",
+  "promotion_framework_version": "phase14_3_promotion_v1",
+  "generated_at_utc": "2026-12-23T21:59:03.243959+00:00",
+  "live_authorized": "UNREACHABLE",
+  "data_mode": "HISTORICAL_BINANCE_VISION",
+  "unavailable_groups_in_vision": [
+    "orderbook",
+    "venue_comparison"
+  ],
+  "symbols": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "SOLUSDT",
+    "XRPUSDT",
+    "BNBUSDT",
+    "DOGEUSDT"
+  ],
+  "per_symbol": {
+    "BTCUSDT": {
+      "status": "EVALUATED",
+      "bars": 1440,
+      "span_days": 5.0,
+      "metrics_rows": 1440,
+      "funding_rows": 90,
+      "folds": 4,
+      "regime_counts": {
+        "DERIVATIVES_DRIVEN": 1117,
+        "UNCERTAIN": 41,
+        "LIQUIDITY_DRIVEN": 109,
+        "TRENDING_BULLISH": 21,
+        "LOW_VOLATILITY": 17,
+        "VOLATILITY_CONTRACTION": 40,
+        "TRENDING_BEARISH": 18,
+        "VOLATILITY_EXPANSION": 17,
+        "HIGH_ORDERFLOW_IMBALANCE": 8,
+        "SIDEWAYS_RANGE": 2
+      },
+      "total_candidate_signals": 975
+    },
+    "ETHUSDT": {
+      "status": "EVALUATED",
+      "bars": 1440,
+      "span_days": 5.0,
+      "metrics_rows": 1440,
+      "funding_rows": 200,
+      "folds": 4,
+      "regime_counts": {
+        "DERIVATIVES_DRIVEN": 1145,
+        "UNCERTAIN": 35,
+        "LIQUIDITY_DRIVEN": 95,
+        "TRENDING_BULLISH": 26,
+        "VOLATILITY_EXPANSION": 8,
+        "VOLATILITY_CONTRACTION": 18,
+        "SIDEWAYS_RANGE": 4,
+        "HIGH_ORDERFLOW_IMBALANCE": 16,
+        "TRENDING_BEARISH": 25,
+        "LOW_VOLATILITY": 18
+      },
+      "total_candidate_signals": 984
+    },
+    "SOLUSDT": {
+      "status": "EVALUATED",
+      "bars": 1440,
+      "span_days": 5.0,
+      "metrics_rows": 1440,
+      "funding_rows": 200,
+      "folds": 4,
+      "regime_counts": {
+        "DERIVATIVES_DRIVEN": 1159,
+        "LIQUIDITY_DRIVEN": 112,
+        "TRENDING_BULLISH": 15,
+        "UNCERTAIN": 30,
+        "SIDEWAYS_RANGE": 5,
+        "HIGH_ORDERFLOW_IMBALANCE": 13,
+        "TRENDING_BEARISH": 13,
+        "VOLATILITY_EXPANSION": 10,
+        "VOLATILITY_CONTRACTION": 16,
+        "LOW_VOLATILITY": 17
+      },
+      "total_candidate_signals": 975
+    },
+    "XRPUSDT": {
+      "status": "EVALUATED",
+      "bars": 1440,
+      "span_days": 5.0,
+      "metrics_rows": 1440,
+      "funding_rows": 200,
+      "folds": 4,
+      "regime_counts": {
+        "DERIVATIVES_DRIVEN": 1096,
+        "UNCERTAIN": 59,
+        "LIQUIDITY_DRIVEN": 107,
+        "VOLATILITY_EXPANSION": 12,
+        "HIGH_ORDERFLOW_IMBALANCE": 27,
+        "TRENDING_BULLISH": 18,
+        "LOW_VOLATILITY": 15,
+        "VOLATILITY_CONTRACTION": 34,
+        "SIDEWAYS_RANGE": 3,
+        "TRENDING_BEARISH": 19
+      },
+      "total_candidate_signals": 1040
+    },
+    "BNBUSDT": {
+      "status": "EVALUATED",
+      "bars": 1440,
+      "span_days": 5.0,
+      "metrics_rows": 1440,
+      "funding_rows": 200,
+      "folds": 4,
+      "regime_counts": {
+        "DERIVATIVES_DRIVEN": 1052,
+        "UNCERTAIN": 83,
+        "LIQUIDITY_DRIVEN": 113,
+        "VOLATILITY_EXPANSION": 11,
+        "HIGH_ORDERFLOW_IMBALANCE": 30,
+        "TRENDING_BULLISH": 21,
+        "VOLATILITY_CONTRACTION": 28,
+        "LOW_VOLATILITY": 23,
+        "TRENDING_BEARISH": 29
+      },
+      "total_candidate_signals": 839
+    },
+    "DOGEUSDT": {
+      "status": "EVALUATED",
+      "bars": 1440,
+      "span_days": 5.0,
+      "metrics_rows": 1440,
+      "funding_rows": 200,
+      "folds": 4,
+      "regime_counts": {
+        "DERIVATIVES_DRIVEN": 1138,
+        "UNCERTAIN": 59,
+        "LIQUIDITY_DRIVEN": 110,
+        "VOLATILITY_CONTRACTION": 19,
+        "LOW_VOLATILITY": 16,
+        "VOLATILITY_EXPANSION": 8,
+        "TRENDING_BEARISH": 15,
+        "HIGH_ORDERFLOW_IMBALANCE": 16,
+        "TRENDING_BULLISH": 9
+      },
+      "total_candidate_signals": 1079
+    }
+  },
+  "baselines_5m": {
+    "BTCUSDT": {
+      "buy_and_hold": {
+        "trades": 1,
+        "net_return_pct": null,
+        "max_drawdown_pct": 0.0773
+      },
+      "flat": {
+        "trades": 0,
+        "net_return_pct": null,
+        "max_drawdown_pct": 0.0
+      },
+      "momentum": {
+        "trades": 118,
+        "net_return_pct": null,
+        "max_drawdown_pct": 15.9845
+      },
+      "mean_reversion": {
+        "trades": 101,
+        "net_return_pct": null,
+        "max_drawdown_pct": 13.0472
+      },
+      "random_entry": {
+        "trades": 55,
+        "net_return_pct": null,
+        "max_drawdown_pct": 8.04
+      }
+    },
+    "ETHUSDT": {
+      "buy_and_hold": {
+        "trades": 1,
+        "net_return_pct": null,
+        "max_drawdown_pct": 0.1281
+      },
+      "flat": {
+        "trades": 0,
+        "net_return_pct": null,
+        "max_drawdown_pct": 0.0
+      },
+      "momentum": {
+        "trades": 119,
+        "net_return_pct": null,
+        "max_drawdown_pct": 15.0255
+      },
+      "mean_reversion": {
+        "trades": 102,
+        "net_return_pct": null,
+        "max_drawdown_pct": 13.2668
+      },
+      "random_entry": {
+        "trades": 55,
+        "net_return_pct": null,
+        "max_drawdown_pct": 6.4313
+      }
+    },
+    "SOLUSDT": {
+      "buy_and_hold": {
+        "trades": 1,
+        "net_return_pct": null,
+        "max_drawdown_pct": 0.1242
+      },
+      "flat": {
+        "trades": 0,
+        "net_return_pct": null,
+        "max_drawdown_pct": 0.0
+      },
+      "momentum": {
+        "trades": 108,
+        "net_return_pct": null,
+        "max_drawdown_pct": 9.0086
+      },
+      "mean_reversion": {
+        "trades": 103,
+        "net_return_pct": null,
+        "max_drawdown_pct": 10.1647
+      },
+      "random_entry": {
+        "trades": 59,
+        "net_return_pct": null,
+        "max_drawdown_pct": 5.1318
+      }
+    },
+    "XRPUSDT": {
+      "buy_and_hold": {
+        "trades": 1,
+        "net_return_pct": null,
+        "max_drawdown_pct": 0.1385
+      },
+      "flat": {
+        "trades": 0,
+        "net_return_pct": null,
+        "max_drawdown_pct": 0.0
+      },
+      "momentum": {
+        "trades": 108,
+        "net_return_pct": null,
+        "max_drawdown_pct": 8.3229
+      },
+      "mean_reversion": {
+        "trades": 99,
+        "net_return_pct": null,
+        "max_drawdown_pct": 15.8015
+      },
+      "random_entry": {
+        "trades": 58,
+        "net_return_pct": null,
+        "max_drawdown_pct": 5.9453
+      }
+    },
+    "BNBUSDT": {
+      "buy_and_hold": {
+        "trades": 1,
+        "net_return_pct": null,
+        "max_drawdown_pct": 0.0853
+      },
+      "flat": {
+        "trades": 0,
+        "net_return_pct": null,
+        "max_drawdown_pct": 0.0
+      },
+      "momentum": {
+        "trades": 110,
+        "net_return_pct": null,
+        "max_drawdown_pct": 16.016
+      },
+      "mean_reversion": {
+        "trades": 99,
+        "net_return_pct": null,
+        "max_drawdown_pct": 9.7966
+      },
+      "random_entry": {
+        "trades": 57,
+        "net_return_pct": null,
+        "max_drawdown_pct": 5.8884
+      }
+    },
+    "DOGEUSDT": {
+      "buy_and_hold": {
+        "trades": 1,
+        "net_return_pct": null,
+        "max_drawdown_pct": 0.134
+      },
+      "flat": {
+        "trades": 0,
+        "net_return_pct": null,
+        "max_drawdown_pct": 0.0
+      },
+      "momentum": {
+        "trades": 108,
+        "net_return_pct": null,
+        "max_drawdown_pct": 9.1497
+      },
+      "mean_reversion": {
+        "trades": 107,
+        "net_return_pct": null,
+        "max_drawdown_pct": 14.2684
+      },
+      "random_entry": {
+        "trades": 54,
+        "net_return_pct": null,
+        "max_drawdown_pct": 3.4978
+      }
+    }
+  },
+  "leaderboard": [
+    {
+      "strategy_id": "of_funding_basis_dislocation",
+      "status": "EVALUATED",
+      "promotion_status": "INSUFFICIENT_DATA",
+      "promotion_reasons": [
+        "TRADES_BELOW_MIN:67<100"
+      ],
+      "candidate_signals": 92,
+      "oos_trades": 67,
+      "symbols_with_trades": 6,
+      "win_rate_pct": 35.82,
+      "profit_factor": 0.429,
+      "expectancy_net_usd": -1.7199,
+      "net_pnl_usd": -115.2334,
+      "max_drawdown_pct": 11.95,
+      "cost_base_avg_return_pct": null,
+      "cost_high_avg_return_pct": null,
+      "statistical_status": "EVALUATED",
+      "per_symbol": {
+        "BTCUSDT": {
+          "candidate_signals": 15,
+          "oos_trades": 12,
+          "win_rate_pct": 41.67,
+          "net_pnl_usd": -29.9246,
+          "fold_net_returns_pct": [
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "cost_grid_net_return_pct": {}
+        },
+        "ETHUSDT": {
+          "candidate_signals": 15,
+          "oos_trades": 14,
+          "win_rate_pct": 57.14,
+          "net_pnl_usd": -1.3619,
+          "fold_net_returns_pct": [
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "cost_grid_net_return_pct": {}
+        },
+        "SOLUSDT": {
+          "candidate_signals": 17,
+          "oos_trades": 13,
+          "win_rate_pct": 30.77,
+          "net_pnl_usd": -29.6848,
+          "fold_net_returns_pct": [
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "cost_grid_net_return_pct": {}
+        },
+        "XRPUSDT": {
+          "candidate_signals": 14,
+          "oos_trades": 7,
+          "win_rate_pct": 0.0,
+          "net_pnl_usd": -21.5751,
+          "fold_net_returns_pct": [
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "cost_grid_net_return_pct": {}
+        },
+        "BNBUSDT": {
+          "candidate_signals": 19,
+          "oos_trades": 17,
+          "win_rate_pct": 41.18,
+          "net_pnl_usd": -32.154,
+          "fold_net_returns_pct": [
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "cost_grid_net_return_pct": {}
+        },
+        "DOGEUSDT": {
+          "candidate_signals": 12,
+          "oos_trades": 4,
+          "win_rate_pct": 0.0,
+          "net_pnl_usd": -0.533,
+          "fold_net_returns_pct": [
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "cost_grid_net_return_pct": {}
+        }
+      }
+    },
+    {
+      "strategy_id": "of_cvd_price_divergence",
+      "status": "EVALUATED",
+      "promotion_status": "INSUFFICIENT_DATA",
+      "promotion_reasons": [
+        "TRADES_BELOW_MIN:74<100"
+      ],
+      "candidate_signals": 110,
+      "oos_trades": 74,
+      "symbols_with_trades": 6,
+      "win_rate_pct": 28.38,
+      "profit_factor": 0.329,
+      "expectancy_net_usd": -1.9221,
+      "net_pnl_usd": -142.2386,
+      "max_drawdown_pct": 14.26,
+      "cost_base_avg_return_pct": null,
+      "cost_high_avg_return_pct": null,
+      "statistical_status": "EVALUATED",
+      "per_symbol": {
+        "BTCUSDT": {
+          "candidate_signals": 11,
+          "oos_trades": 8,
+          "win_rate_pct": 50.0,
+          "net_pnl_usd": -2.2784,
+          "fold_net_returns_pct": [
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "cost_grid_net_return_pct": {}
+        },
+        "ETHUSDT": {
+          "candidate_signals": 16,
+          "oos_trades": 13,
+          "win_rate_pct": 23.08,
+          "net_pnl_usd": -43.4619,
+          "fold_net_returns_pct": [
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "cost_grid_net_return_pct": {}
+        },
+        "SOLUSDT": {
+          "candidate_signals": 16,
+          "oos_trades": 10,
+          "win_rate_pct": 30.0,
+          "net_pnl_usd": -24.4103,
+          "fold_net_returns_pct": [
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "cost_grid_net_return_pct": {}
+        },
+        "XRPUSDT": {
+          "candidate_signals": 35,
+          "oos_trades": 18,
+          "win_rate_pct": 27.78,
+          "net_pnl_usd": -37.018,
+          "fold_net_returns_pct": [
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "cost_grid_net_return_pct": {}
+        },
+        "BNBUSDT": {
+          "candidate_signals": 22,
+          "oos_trades": 18,
+          "win_rate_pct": 33.33,
+          "net_pnl_usd": -34.4827,
+          "fold_net_returns_pct": [
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "cost_grid_net_return_pct": {}
+        },
+        "DOGEUSDT": {
+          "candidate_signals": 10,
+          "oos_trades": 7,
+          "win_rate_pct": 0.0,
+          "net_pnl_usd": -0.5874,
+          "fold_net_returns_pct": [
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "cost_grid_net_return_pct": {}
+        }
+      }
+    },
+    {
+      "strategy_id": "of_oi_price_interaction",
+      "status": "EVALUATED",
+      "promotion_status": "REJECTED_NO_EDGE",
+      "promotion_reasons": [
+        "COST_SENSITIVITY_NOT_POSITIVE",
+        "MAX_DRAWDOWN_ABOVE_LIMIT:274.103269>20.0",
+        "NET_EXPECTANCY_NOT_POSITIVE:0.0",
+        "PROFIT_FACTOR_NET_BELOW_MIN:0.2957723122983908<1.2"
+      ],
+      "candidate_signals": 5362,
+      "oos_trades": 1401,
+      "symbols_with_trades": 6,
+      "win_rate_pct": 19.34,
+      "profit_factor": 0.296,
+      "expectancy_net_usd": -1.9565,
+      "net_pnl_usd": -2741.0327,
+      "max_drawdown_pct": 274.1,
+      "cost_base_avg_return_pct": null,
+      "cost_high_avg_return_pct": null,
+      "statistical_status": "EVALUATED",
+      "per_symbol": {
+        "BTCUSDT": {
+          "candidate_signals": 886,
+          "oos_trades": 178,
+          "win_rate_pct": 33.71,
+          "net_pnl_usd": -358.7588,
+          "fold_net_returns_pct": [
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "cost_grid_net_return_pct": {}
+        },
+        "ETHUSDT": {
+          "candidate_signals": 913,
+          "oos_trades": 190,
+          "win_rate_pct": 33.16,
+          "net_pnl_usd": -357.1947,
+          "fold_net_returns_pct": [
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "cost_grid_net_return_pct": {}
+        },
+        "SOLUSDT": {
+          "candidate_signals": 899,
+          "oos_trades": 216,
+          "win_rate_pct": 33.33,
+          "net_pnl_usd": -507.7046,
+          "fold_net_returns_pct": [
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "cost_grid_net_return_pct": {}
+        },
+        "XRPUSDT": {
+          "candidate_signals": 919,
+          "oos_trades": 234,
+          "win_rate_pct": 14.53,
+          "net_pnl_usd": -602.9509,
+          "fold_net_returns_pct": [
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "cost_grid_net_return_pct": {}
+        },
+        "BNBUSDT": {
+          "candidate_signals": 736,
+          "oos_trades": 171,
+          "win_rate_pct": 24.56,
+          "net_pnl_usd": -539.2572,
+          "fold_net_returns_pct": [
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "cost_grid_net_return_pct": {}
+        },
+        "DOGEUSDT": {
+          "candidate_signals": 1009,
+          "oos_trades": 412,
+          "win_rate_pct": 0.0,
+          "net_pnl_usd": -375.1665,
+          "fold_net_returns_pct": [
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "cost_grid_net_return_pct": {}
+        }
+      }
+    },
+    {
+      "strategy_id": "of_volume_profile_auction",
+      "status": "EVALUATED",
+      "promotion_status": "INSUFFICIENT_DATA",
+      "promotion_reasons": [
+        "INDEPENDENT_OBSERVATIONS_BELOW_MIN:14<60",
+        "OOS_TRADES_BELOW_MIN:14<50",
+        "TRADES_BELOW_MIN:14<100"
+      ],
+      "candidate_signals": 20,
+      "oos_trades": 14,
+      "symbols_with_trades": 6,
+      "win_rate_pct": 28.57,
+      "profit_factor": 0.372,
+      "expectancy_net_usd": -2.0716,
+      "net_pnl_usd": -29.0023,
+      "max_drawdown_pct": 3.77,
+      "cost_base_avg_return_pct": null,
+      "cost_high_avg_return_pct": null,
+      "statistical_status": "ESTIMATE_ONLY",
+      "per_symbol": {
+        "BTCUSDT": {
+          "candidate_signals": 4,
+          "oos_trades": 3,
+          "win_rate_pct": 66.67,
+          "net_pnl_usd": -0.2371,
+          "fold_net_returns_pct": [
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "cost_grid_net_return_pct": {}
+        },
+        "ETHUSDT": {
+          "candidate_signals": 2,
+          "oos_trades": 1,
+          "win_rate_pct": 0.0,
+          "net_pnl_usd": -7.5702,
+          "fold_net_returns_pct": [
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "cost_grid_net_return_pct": {}
+        },
+        "SOLUSDT": {
+          "candidate_signals": 3,
+          "oos_trades": 3,
+          "win_rate_pct": 33.33,
+          "net_pnl_usd": -6.0538,
+          "fold_net_returns_pct": [
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "cost_grid_net_return_pct": {}
+        },
+        "XRPUSDT": {
+          "candidate_signals": 4,
+          "oos_trades": 1,
+          "win_rate_pct": 0.0,
+          "net_pnl_usd": -1.9002,
+          "fold_net_returns_pct": [
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "cost_grid_net_return_pct": {}
+        },
+        "BNBUSDT": {
+          "candidate_signals": 5,
+          "oos_trades": 4,
+          "win_rate_pct": 25.0,
+          "net_pnl_usd": -13.0841,
+          "fold_net_returns_pct": [
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "cost_grid_net_return_pct": {}
+        },
+        "DOGEUSDT": {
+          "candidate_signals": 2,
+          "oos_trades": 2,
+          "win_rate_pct": 0.0,
+          "net_pnl_usd": -0.1569,
+          "fold_net_returns_pct": [
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "cost_grid_net_return_pct": {}
+        }
+      }
+    },
+    {
+      "strategy_id": "of_vwap_mean_reversion",
+      "status": "EVALUATED",
+      "promotion_status": "INSUFFICIENT_DATA",
+      "promotion_reasons": [
+        "TRADES_BELOW_MIN:92<100"
+      ],
+      "candidate_signals": 212,
+      "oos_trades": 92,
+      "symbols_with_trades": 6,
+      "win_rate_pct": 25.0,
+      "profit_factor": 0.326,
+      "expectancy_net_usd": -2.2319,
+      "net_pnl_usd": -205.3303,
+      "max_drawdown_pct": 21.12,
+      "cost_base_avg_return_pct": null,
+      "cost_high_avg_return_pct": null,
+      "statistical_status": "EVALUATED",
+      "per_symbol": {
+        "BTCUSDT": {
+          "candidate_signals": 48,
+          "oos_trades": 19,
+          "win_rate_pct": 31.58,
+          "net_pnl_usd": -40.0431,
+          "fold_net_returns_pct": [
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "cost_grid_net_return_pct": {}
+        },
+        "ETHUSDT": {
+          "candidate_signals": 24,
+          "oos_trades": 12,
+          "win_rate_pct": 50.0,
+          "net_pnl_usd": -1.5547,
+          "fold_net_returns_pct": [
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "cost_grid_net_return_pct": {}
+        },
+        "SOLUSDT": {
+          "candidate_signals": 27,
+          "oos_trades": 17,
+          "win_rate_pct": 11.76,
+          "net_pnl_usd": -74.9796,
+          "fold_net_returns_pct": [
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "cost_grid_net_return_pct": {}
+        },
+        "XRPUSDT": {
+          "candidate_signals": 45,
+          "oos_trades": 23,
+          "win_rate_pct": 17.39,
+          "net_pnl_usd": -37.8748,
+          "fold_net_returns_pct": [
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "cost_grid_net_return_pct": {}
+        },
+        "BNBUSDT": {
+          "candidate_signals": 36,
+          "oos_trades": 16,
+          "win_rate_pct": 31.25,
+          "net_pnl_usd": -30.7256,
+          "fold_net_returns_pct": [
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "cost_grid_net_return_pct": {}
+        },
+        "DOGEUSDT": {
+          "candidate_signals": 32,
+          "oos_trades": 5,
+          "win_rate_pct": 0.0,
+          "net_pnl_usd": -20.1525,
+          "fold_net_returns_pct": [
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "cost_grid_net_return_pct": {}
+        }
+      }
+    },
+    {
+      "strategy_id": "of_mtf_trend_continuation",
+      "status": "EVALUATED",
+      "promotion_status": "INSUFFICIENT_DATA",
+      "promotion_reasons": [
+        "INDEPENDENT_OBSERVATIONS_BELOW_MIN:43<60",
+        "OOS_TRADES_BELOW_MIN:43<50",
+        "TRADES_BELOW_MIN:43<100"
+      ],
+      "candidate_signals": 72,
+      "oos_trades": 43,
+      "symbols_with_trades": 6,
+      "win_rate_pct": 20.93,
+      "profit_factor": 0.325,
+      "expectancy_net_usd": -2.483,
+      "net_pnl_usd": -106.769,
+      "max_drawdown_pct": 11.64,
+      "cost_base_avg_return_pct": null,
+      "cost_high_avg_return_pct": null,
+      "statistical_status": "EVALUATED",
+      "per_symbol": {
+        "BTCUSDT": {
+          "candidate_signals": 7,
+          "oos_trades": 5,
+          "win_rate_pct": 20.0,
+          "net_pnl_usd": -10.8955,
+          "fold_net_returns_pct": [
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "cost_grid_net_return_pct": {}
+        },
+        "ETHUSDT": {
+          "candidate_signals": 13,
+          "oos_trades": 7,
+          "win_rate_pct": 28.57,
+          "net_pnl_usd": -19.9013,
+          "fold_net_returns_pct": [
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "cost_grid_net_return_pct": {}
+        },
+        "SOLUSDT": {
+          "candidate_signals": 7,
+          "oos_trades": 6,
+          "win_rate_pct": 16.67,
+          "net_pnl_usd": -34.263,
+          "fold_net_returns_pct": [
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "cost_grid_net_return_pct": {}
+        },
+        "XRPUSDT": {
+          "candidate_signals": 16,
+          "oos_trades": 7,
+          "win_rate_pct": 0.0,
+          "net_pnl_usd": -28.4578,
+          "fold_net_returns_pct": [
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "cost_grid_net_return_pct": {}
+        },
+        "BNBUSDT": {
+          "candidate_signals": 18,
+          "oos_trades": 13,
+          "win_rate_pct": 38.46,
+          "net_pnl_usd": -10.1776,
+          "fold_net_returns_pct": [
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "cost_grid_net_return_pct": {}
+        },
+        "DOGEUSDT": {
+          "candidate_signals": 11,
+          "oos_trades": 5,
+          "win_rate_pct": 0.0,
+          "net_pnl_usd": -3.0739,
+          "fold_net_returns_pct": [
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "cost_grid_net_return_pct": {}
+        }
+      }
+    },
+    {
+      "strategy_id": "of_momentum_continuation",
+      "status": "EVALUATED",
+      "promotion_status": "INSUFFICIENT_DATA",
+      "promotion_reasons": [
+        "INDEPENDENT_OBSERVATIONS_BELOW_MIN:6<60",
+        "OOS_TRADES_BELOW_MIN:6<50",
+        "TRADES_BELOW_MIN:6<100"
+      ],
+      "candidate_signals": 12,
+      "oos_trades": 6,
+      "symbols_with_trades": 4,
+      "win_rate_pct": 16.67,
+      "profit_factor": 0.183,
+      "expectancy_net_usd": -3.1924,
+      "net_pnl_usd": -19.1544,
+      "max_drawdown_pct": 2.33,
+      "cost_base_avg_return_pct": null,
+      "cost_high_avg_return_pct": null,
+      "statistical_status": "ESTIMATE_ONLY",
+      "per_symbol": {
+        "BTCUSDT": {
+          "candidate_signals": 2,
+          "oos_trades": 1,
+          "win_rate_pct": 0.0,
+          "net_pnl_usd": -7.341,
+          "fold_net_returns_pct": [
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "cost_grid_net_return_pct": {}
+        },
+        "ETHUSDT": {
+          "candidate_signals": 0,
+          "oos_trades": 0,
+          "win_rate_pct": null,
+          "net_pnl_usd": 0,
+          "fold_net_returns_pct": [
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "cost_grid_net_return_pct": {}
+        },
+        "SOLUSDT": {
+          "candidate_signals": 3,
+          "oos_trades": 2,
+          "win_rate_pct": 0.0,
+          "net_pnl_usd": -15.6906,
+          "fold_net_returns_pct": [
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "cost_grid_net_return_pct": {}
+        },
+        "XRPUSDT": {
+          "candidate_signals": 4,
+          "oos_trades": 0,
+          "win_rate_pct": null,
+          "net_pnl_usd": 0,
+          "fold_net_returns_pct": [
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "cost_grid_net_return_pct": {}
+        },
+        "BNBUSDT": {
+          "candidate_signals": 1,
+          "oos_trades": 1,
+          "win_rate_pct": 100.0,
+          "net_pnl_usd": 4.2853,
+          "fold_net_returns_pct": [
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "cost_grid_net_return_pct": {}
+        },
+        "DOGEUSDT": {
+          "candidate_signals": 2,
+          "oos_trades": 2,
+          "win_rate_pct": 0.0,
+          "net_pnl_usd": -0.408,
+          "fold_net_returns_pct": [
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "cost_grid_net_return_pct": {}
+        }
+      }
+    },
+    {
+      "strategy_id": "of_absorption_reversal",
+      "status": "EVALUATED",
+      "promotion_status": "INSUFFICIENT_DATA",
+      "promotion_reasons": [
+        "INDEPENDENT_OBSERVATIONS_BELOW_MIN:9<60",
+        "OOS_TRADES_BELOW_MIN:9<50",
+        "TRADES_BELOW_MIN:9<100"
+      ],
+      "candidate_signals": 10,
+      "oos_trades": 9,
+      "symbols_with_trades": 5,
+      "win_rate_pct": 11.11,
+      "profit_factor": 0.118,
+      "expectancy_net_usd": -3.6297,
+      "net_pnl_usd": -32.6669,
+      "max_drawdown_pct": 3.69,
+      "cost_base_avg_return_pct": null,
+      "cost_high_avg_return_pct": null,
+      "statistical_status": "ESTIMATE_ONLY",
+      "per_symbol": {
+        "BTCUSDT": {
+          "candidate_signals": 1,
+          "oos_trades": 1,
+          "win_rate_pct": 0.0,
+          "net_pnl_usd": -2.165,
+          "fold_net_returns_pct": [
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "cost_grid_net_return_pct": {}
+        },
+        "ETHUSDT": {
+          "candidate_signals": 1,
+          "oos_trades": 1,
+          "win_rate_pct": 0.0,
+          "net_pnl_usd": -3.8702,
+          "fold_net_returns_pct": [
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "cost_grid_net_return_pct": {}
+        },
+        "SOLUSDT": {
+          "candidate_signals": 2,
+          "oos_trades": 2,
+          "win_rate_pct": 0.0,
+          "net_pnl_usd": -11.1953,
+          "fold_net_returns_pct": [
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "cost_grid_net_return_pct": {}
+        },
+        "XRPUSDT": {
+          "candidate_signals": 3,
+          "oos_trades": 3,
+          "win_rate_pct": 0.0,
+          "net_pnl_usd": -12.0659,
+          "fold_net_returns_pct": [
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "cost_grid_net_return_pct": {}
+        },
+        "BNBUSDT": {
+          "candidate_signals": 2,
+          "oos_trades": 2,
+          "win_rate_pct": 50.0,
+          "net_pnl_usd": -3.3705,
+          "fold_net_returns_pct": [
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "cost_grid_net_return_pct": {}
+        },
+        "DOGEUSDT": {
+          "candidate_signals": 1,
+          "oos_trades": 0,
+          "win_rate_pct": null,
+          "net_pnl_usd": 0,
+          "fold_net_returns_pct": [
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "cost_grid_net_return_pct": {}
+        }
+      }
+    },
+    {
+      "strategy_id": "of_volatility_breakout",
+      "status": "EVALUATED",
+      "promotion_status": "INSUFFICIENT_DATA",
+      "promotion_reasons": [
+        "INDEPENDENT_OBSERVATIONS_BELOW_MIN:1<60",
+        "OOS_TRADES_BELOW_MIN:1<50",
+        "TRADES_BELOW_MIN:1<100"
+      ],
+      "candidate_signals": 2,
+      "oos_trades": 1,
+      "symbols_with_trades": 1,
+      "win_rate_pct": 0.0,
+      "profit_factor": 0.0,
+      "expectancy_net_usd": -7.7655,
+      "net_pnl_usd": -7.7655,
+      "max_drawdown_pct": 0.78,
+      "cost_base_avg_return_pct": null,
+      "cost_high_avg_return_pct": null,
+      "statistical_status": "INSUFFICIENT_DATA",
+      "per_symbol": {
+        "BTCUSDT": {
+          "candidate_signals": 1,
+          "oos_trades": 0,
+          "win_rate_pct": null,
+          "net_pnl_usd": 0,
+          "fold_net_returns_pct": [
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "cost_grid_net_return_pct": {}
+        },
+        "ETHUSDT": {
+          "candidate_signals": 0,
+          "oos_trades": 0,
+          "win_rate_pct": null,
+          "net_pnl_usd": 0,
+          "fold_net_returns_pct": [
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "cost_grid_net_return_pct": {}
+        },
+        "SOLUSDT": {
+          "candidate_signals": 1,
+          "oos_trades": 1,
+          "win_rate_pct": 0.0,
+          "net_pnl_usd": -7.7655,
+          "fold_net_returns_pct": [
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "cost_grid_net_return_pct": {}
+        },
+        "XRPUSDT": {
+          "candidate_signals": 0,
+          "oos_trades": 0,
+          "win_rate_pct": null,
+          "net_pnl_usd": 0,
+          "fold_net_returns_pct": [
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "cost_grid_net_return_pct": {}
+        },
+        "BNBUSDT": {
+          "candidate_signals": 0,
+          "oos_trades": 0,
+          "win_rate_pct": null,
+          "net_pnl_usd": 0,
+          "fold_net_returns_pct": [
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "cost_grid_net_return_pct": {}
+        },
+        "DOGEUSDT": {
+          "candidate_signals": 0,
+          "oos_trades": 0,
+          "win_rate_pct": null,
+          "net_pnl_usd": 0,
+          "fold_net_returns_pct": [
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "cost_grid_net_return_pct": {}
+        }
+      }
+    },
+    {
+      "strategy_id": "of_liquidity_sweep_reclaim",
+      "status": "EVALUATED",
+      "promotion_status": "INSUFFICIENT_DATA",
+      "promotion_reasons": [
+        "INDEPENDENT_OBSERVATIONS_BELOW_MIN:0<60",
+        "OOS_TRADES_BELOW_MIN:0<50",
+        "TRADES_BELOW_MIN:0<100"
+      ],
+      "candidate_signals": 0,
+      "oos_trades": 0,
+      "symbols_with_trades": 0,
+      "win_rate_pct": null,
+      "profit_factor": 0.0,
+      "expectancy_net_usd": null,
+      "net_pnl_usd": 0,
+      "max_drawdown_pct": 0.0,
+      "cost_base_avg_return_pct": null,
+      "cost_high_avg_return_pct": null,
+      "statistical_status": "INSUFFICIENT_DATA",
+      "per_symbol": {
+        "BTCUSDT": {
+          "candidate_signals": 0,
+          "oos_trades": 0,
+          "win_rate_pct": null,
+          "net_pnl_usd": 0,
+          "fold_net_returns_pct": [
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "cost_grid_net_return_pct": {}
+        },
+        "ETHUSDT": {
+          "candidate_signals": 0,
+          "oos_trades": 0,
+          "win_rate_pct": null,
+          "net_pnl_usd": 0,
+          "fold_net_returns_pct": [
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "cost_grid_net_return_pct": {}
+        },
+        "SOLUSDT": {
+          "candidate_signals": 0,
+          "oos_trades": 0,
+          "win_rate_pct": null,
+          "net_pnl_usd": 0,
+          "fold_net_returns_pct": [
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "cost_grid_net_return_pct": {}
+        },
+        "XRPUSDT": {
+          "candidate_signals": 0,
+          "oos_trades": 0,
+          "win_rate_pct": null,
+          "net_pnl_usd": 0,
+          "fold_net_returns_pct": [
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "cost_grid_net_return_pct": {}
+        },
+        "BNBUSDT": {
+          "candidate_signals": 0,
+          "oos_trades": 0,
+          "win_rate_pct": null,
+          "net_pnl_usd": 0,
+          "fold_net_returns_pct": [
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "cost_grid_net_return_pct": {}
+        },
+        "DOGEUSDT": {
+          "candidate_signals": 0,
+          "oos_trades": 0,
+          "win_rate_pct": null,
+          "net_pnl_usd": 0,
+          "fold_net_returns_pct": [
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "cost_grid_net_return_pct": {}
+        }
+      }
+    },
+    {
+      "strategy_id": "of_obi_continuation",
+      "status": "UNAVAILABLE_IN_VISION_ARCHIVE",
+      "promotion_status": "INSUFFICIENT_DATA",
+      "candidate_signals": 0,
+      "oos_trades": 0,
+      "win_rate_pct": null,
+      "profit_factor": null,
+      "expectancy_net_usd": null,
+      "net_pnl_usd": 0.0,
+      "max_drawdown_pct": 0.0,
+      "cost_base_avg_return_pct": null,
+      "note": "Requires live L2 orderbook or multi-venue feed (not in Vision archives).",
+      "per_symbol": {
+        "BTCUSDT": {
+          "candidate_signals": 0,
+          "oos_trades": 0,
+          "status": "UNAVAILABLE_IN_VISION_ARCHIVE"
+        },
+        "ETHUSDT": {
+          "candidate_signals": 0,
+          "oos_trades": 0,
+          "status": "UNAVAILABLE_IN_VISION_ARCHIVE"
+        },
+        "SOLUSDT": {
+          "candidate_signals": 0,
+          "oos_trades": 0,
+          "status": "UNAVAILABLE_IN_VISION_ARCHIVE"
+        },
+        "XRPUSDT": {
+          "candidate_signals": 0,
+          "oos_trades": 0,
+          "status": "UNAVAILABLE_IN_VISION_ARCHIVE"
+        },
+        "BNBUSDT": {
+          "candidate_signals": 0,
+          "oos_trades": 0,
+          "status": "UNAVAILABLE_IN_VISION_ARCHIVE"
+        },
+        "DOGEUSDT": {
+          "candidate_signals": 0,
+          "oos_trades": 0,
+          "status": "UNAVAILABLE_IN_VISION_ARCHIVE"
+        }
+      }
+    },
+    {
+      "strategy_id": "of_cross_venue_divergence",
+      "status": "UNAVAILABLE_IN_VISION_ARCHIVE",
+      "promotion_status": "INSUFFICIENT_DATA",
+      "candidate_signals": 0,
+      "oos_trades": 0,
+      "win_rate_pct": null,
+      "profit_factor": null,
+      "expectancy_net_usd": null,
+      "net_pnl_usd": 0.0,
+      "max_drawdown_pct": 0.0,
+      "cost_base_avg_return_pct": null,
+      "note": "Requires live L2 orderbook or multi-venue feed (not in Vision archives).",
+      "per_symbol": {
+        "BTCUSDT": {
+          "candidate_signals": 0,
+          "oos_trades": 0,
+          "status": "UNAVAILABLE_IN_VISION_ARCHIVE"
+        },
+        "ETHUSDT": {
+          "candidate_signals": 0,
+          "oos_trades": 0,
+          "status": "UNAVAILABLE_IN_VISION_ARCHIVE"
+        },
+        "SOLUSDT": {
+          "candidate_signals": 0,
+          "oos_trades": 0,
+          "status": "UNAVAILABLE_IN_VISION_ARCHIVE"
+        },
+        "XRPUSDT": {
+          "candidate_signals": 0,
+          "oos_trades": 0,
+          "status": "UNAVAILABLE_IN_VISION_ARCHIVE"
+        },
+        "BNBUSDT": {
+          "candidate_signals": 0,
+          "oos_trades": 0,
+          "status": "UNAVAILABLE_IN_VISION_ARCHIVE"
+        },
+        "DOGEUSDT": {
+          "candidate_signals": 0,
+          "oos_trades": 0,
+          "status": "UNAVAILABLE_IN_VISION_ARCHIVE"
+        }
+      }
+    }
+  ],
+  "summary": {
+    "total_strategies": 12,
+    "strategies_evaluated_with_trades": 9,
+    "total_oos_trades": 1707,
+    "positive_oos_strategies": [],
+    "paper_eligible_strategies": []
+  }
+}

@@ -1339,6 +1339,7 @@ class BinancePublicStreamCollector:
         return rec
 
     async def _stream_endpoint(self, name: str, url: str, deadline: float) -> None:
+        import random
         attempt = 0
         while not self.stop_event.is_set() and time.monotonic() < deadline:
             try:
@@ -1346,38 +1347,54 @@ class BinancePublicStreamCollector:
                     cm = self.ws_connect(url)
                 else:
                     import websockets
-                    cm = websockets.connect(url, ping_interval=20, ping_timeout=20,
-                                            close_timeout=1, max_queue=4096)
+                    # Relax client ping timeouts and enlarge max_queue so heavy
+                    # bursts or background disk flushes on 8 GB Windows laptops
+                    # do not trigger false-positive client disconnects.
+                    cm = websockets.connect(
+                        url,
+                        ping_interval=60,
+                        ping_timeout=45,
+                        close_timeout=2,
+                        max_queue=8192,
+                    )
                 async with cm as ws:
                     self.stats["connections"] += 1
                     cbe = self.stats["connects_by_endpoint"]
                     cbe[name] = cbe.get(name, 0) + 1
                     self.stats["endpoint_status"][name] = "CONNECTED"
                     attempt = 0
-                    last_flush = time.monotonic()
                     while not self.stop_event.is_set() and time.monotonic() < deadline:
                         try:
                             raw = await asyncio.wait_for(ws.recv(), timeout=5.0)
                         except asyncio.TimeoutError:
                             continue
                         except Exception as exc:  # connection closed
-                            self.stats["last_error"] = f"recv[{name}]: {type(exc).__name__}: {exc}"
+                            reason = f"recv[{name}]: {type(exc).__name__}: {exc}"
+                            self.stats["last_error"] = reason
+                            self.stats.setdefault("reconnect_reasons", []).append(reason)
+                            if len(self.stats["reconnect_reasons"]) > 20:
+                                self.stats["reconnect_reasons"] = self.stats["reconnect_reasons"][-20:]
                             break
+                        # Keep recv loop non-blocking; _flush_loop handles periodic disk flushes.
                         self.handle_message(raw)
-                        now = time.monotonic()
-                        if now - last_flush >= 0.5:
-                            await asyncio.to_thread(self.writer.maybe_flush)
-                            last_flush = now
                     self.stats["endpoint_status"][name] = "DISCONNECTED"
                     if not self.stop_event.is_set() and time.monotonic() < deadline:
                         self.stats["reconnects"] += 1
+                        delay = min(self.reconnect_max_s, self.reconnect_base_s * (2 ** min(attempt, 6)))
+                        delay *= random.uniform(0.8, 1.2)
+                        await asyncio.sleep(delay)
             except Exception as exc:  # noqa: BLE001
-                self.stats["last_error"] = f"connect[{name}]: {type(exc).__name__}: {exc}"
+                reason = f"connect[{name}]: {type(exc).__name__}: {exc}"
+                self.stats["last_error"] = reason
+                self.stats.setdefault("reconnect_reasons", []).append(reason)
+                if len(self.stats["reconnect_reasons"]) > 20:
+                    self.stats["reconnect_reasons"] = self.stats["reconnect_reasons"][-20:]
                 self.stats["endpoint_status"][name] = "RETRYING"
                 if time.monotonic() < deadline:
                     self.stats["reconnects"] += 1
                 attempt += 1
                 delay = min(self.reconnect_max_s, self.reconnect_base_s * (2 ** min(attempt, 6)))
+                delay *= random.uniform(0.8, 1.2)
                 await asyncio.sleep(delay)
 
     async def run_async(self, duration_sec: float | None = None) -> dict[str, Any]:

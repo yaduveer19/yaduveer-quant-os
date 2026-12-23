@@ -1,0 +1,126 @@
+{
+  "phase": "phase14_5",
+  "elapsed_seconds": 297.4,
+  "symbols": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "SOLUSDT",
+    "XRPUSDT",
+    "BNBUSDT",
+    "DOGEUSDT"
+  ],
+  "dates": [
+    "2026-12-17",
+    "2026-12-18",
+    "2026-12-19",
+    "2026-12-20",
+    "2026-12-21"
+  ],
+  "vision_root": "C:\\Users\\nishant yadav\\yaduveer-quant-ai\\data\\vision_history",
+  "per_symbol": {
+    "BTCUSDT": {
+      "symbol": "BTCUSDT",
+      "dates_requested": [
+        "2026-12-17",
+        "2026-12-18",
+        "2026-12-19",
+        "2026-12-20",
+        "2026-12-21"
+      ],
+      "klines_days": 5,
+      "aggtrades_days": 5,
+      "metrics_days": 5,
+      "funding_rows": 0,
+      "skipped_cached": 0,
+      "missing_404": 0,
+      "errors": [
+        "funding[BTCUSDT]: URLError: <urlopen error timed out>"
+      ]
+    },
+    "ETHUSDT": {
+      "symbol": "ETHUSDT",
+      "dates_requested": [
+        "2026-12-17",
+        "2026-12-18",
+        "2026-12-19",
+        "2026-12-20",
+        "2026-12-21"
+      ],
+      "klines_days": 5,
+      "aggtrades_days": 5,
+      "metrics_days": 5,
+      "funding_rows": 200,
+      "skipped_cached": 0,
+      "missing_404": 0,
+      "errors": []
+    },
+    "SOLUSDT": {
+      "symbol": "SOLUSDT",
+      "dates_requested": [
+        "2026-12-17",
+        "2026-12-18",
+        "2026-12-19",
+        "2026-12-20",
+        "2026-12-21"
+      ],
+      "klines_days": 5,
+      "aggtrades_days": 5,
+      "metrics_days": 5,
+      "funding_rows": 200,
+      "skipped_cached": 0,
+      "missing_404": 0,
+      "errors": []
+    },
+    "XRPUSDT": {
+      "symbol": "XRPUSDT",
+      "dates_requested": [
+        "2026-12-17",
+        "2026-12-18",
+        "2026-12-19",
+        "2026-12-20",
+        "2026-12-21"
+      ],
+      "klines_days": 5,
+      "aggtrades_days": 5,
+      "metrics_days": 5,
+      "funding_rows": 200,
+      "skipped_cached": 0,
+      "missing_404": 0,
+      "errors": []
+    },
+    "BNBUSDT": {
+      "symbol": "BNBUSDT",
+      "dates_requested": [
+        "2026-12-17",
+        "2026-12-18",
+        "2026-12-19",
+        "2026-12-20",
+        "2026-12-21"
+      ],
+      "klines_days": 5,
+      "aggtrades_days": 5,
+      "metrics_days": 5,
+      "funding_rows": 200,
+      "skipped_cached": 0,
+      "missing_404": 0,
+      "errors": []
+    },
+    "DOGEUSDT": {
+      "symbol": "DOGEUSDT",
+      "dates_requested": [
+        "2026-12-17",
+        "2026-12-18",
+        "2026-12-19",
+        "2026-12-20",
+        "2026-12-21"
+      ],
+      "klines_days": 5,
+      "aggtrades_days": 5,
+      "metrics_days": 5,
+      "funding_rows": 200,
+      "skipped_cached": 0,
+      "missing_404": 0,
+      "errors": []
+    }
+  }
+}
