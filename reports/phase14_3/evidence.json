@@ -1,0 +1,212 @@
+{
+  "phase": "phase14_3",
+  "generated_at_utc": "2026-12-23T12:10:42.033442+00:00",
+  "symbols_analyzed": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "SOLUSDT",
+    "BNBUSDT",
+    "XRPUSDT",
+    "PAXGUSDT"
+  ],
+  "dataset_engine_version": "dataset_engine_v1",
+  "point_in_time_version": "orderflow_pit_v1",
+  "backtest_engine_version": "orderflow_event_bt_v1",
+  "validation_engine_version": "of_validation_v1",
+  "walk_forward_version": "walk_forward_v1",
+  "promotion_framework_version": "phase14_3_promotion_v1",
+  "strategy_ids": [
+    "of_momentum_continuation",
+    "of_cvd_price_divergence",
+    "of_absorption_reversal",
+    "of_liquidity_sweep_reclaim",
+    "of_vwap_mean_reversion",
+    "of_volume_profile_auction",
+    "of_obi_continuation",
+    "of_oi_price_interaction",
+    "of_funding_basis_dislocation",
+    "of_mtf_trend_continuation",
+    "of_volatility_breakout",
+    "of_cross_venue_divergence"
+  ],
+  "per_symbol": {
+    "BTCUSDT": {
+      "candle_count": 720,
+      "mcp_event_count": 4,
+      "integrity_status": "DEGRADED",
+      "integrity_issues": [
+        "limited_mcp_events"
+      ],
+      "coverage_pct": 12.5
+    },
+    "ETHUSDT": {
+      "candle_count": 720,
+      "mcp_event_count": 4,
+      "integrity_status": "DEGRADED",
+      "integrity_issues": [
+        "limited_mcp_events"
+      ],
+      "coverage_pct": 12.5
+    },
+    "SOLUSDT": {
+      "candle_count": 720,
+      "mcp_event_count": 4,
+      "integrity_status": "DEGRADED",
+      "integrity_issues": [
+        "limited_mcp_events"
+      ],
+      "coverage_pct": 12.5
+    },
+    "BNBUSDT": {
+      "candle_count": 720,
+      "mcp_event_count": 4,
+      "integrity_status": "DEGRADED",
+      "integrity_issues": [
+        "limited_mcp_events"
+      ],
+      "coverage_pct": 12.5
+    },
+    "XRPUSDT": {
+      "candle_count": 720,
+      "mcp_event_count": 4,
+      "integrity_status": "DEGRADED",
+      "integrity_issues": [
+        "limited_mcp_events"
+      ],
+      "coverage_pct": 12.5
+    },
+    "PAXGUSDT": {
+      "candle_count": 720,
+      "mcp_event_count": 4,
+      "integrity_status": "DEGRADED",
+      "integrity_issues": [
+        "limited_mcp_events"
+      ],
+      "coverage_pct": 12.5
+    }
+  },
+  "strategy_evaluation": {
+    "BTCUSDT": {
+      "strategy_count": 12,
+      "signals_found": 0,
+      "regime": "UNKNOWN",
+      "candidate_signals": 0
+    },
+    "ETHUSDT": {
+      "strategy_count": 12,
+      "signals_found": 0,
+      "regime": "UNKNOWN",
+      "candidate_signals": 0
+    },
+    "SOLUSDT": {
+      "strategy_count": 12,
+      "signals_found": 0,
+      "regime": "UNKNOWN",
+      "candidate_signals": 0
+    },
+    "BNBUSDT": {
+      "strategy_count": 12,
+      "signals_found": 0,
+      "regime": "UNKNOWN",
+      "candidate_signals": 0
+    },
+    "XRPUSDT": {
+      "strategy_count": 12,
+      "signals_found": 0,
+      "regime": "UNKNOWN",
+      "candidate_signals": 0
+    },
+    "PAXGUSDT": {
+      "strategy_count": 12,
+      "signals_found": 0,
+      "regime": "UNKNOWN",
+      "candidate_signals": 0
+    }
+  },
+  "baselines_on_1h_candles": {
+    "buy_and_hold": {
+      "trades": 1,
+      "net_return_pct": -0.0981,
+      "gross_return_pct": -0.0981
+    },
+    "momentum": {
+      "trades": 58,
+      "net_return_pct": -1.5805,
+      "gross_return_pct": -1.5805
+    },
+    "mean_reversion": {
+      "trades": 51,
+      "net_return_pct": -3.1213,
+      "gross_return_pct": -3.1213
+    },
+    "flat": {
+      "trades": 0,
+      "net_return_pct": 0.0,
+      "gross_return_pct": 0.0
+    },
+    "random_entry": {
+      "trades": 26,
+      "net_return_pct": -0.0083,
+      "gross_return_pct": -0.0083
+    }
+  },
+  "walk_forward": {
+    "ok": false,
+    "reason": "NO_SNAPSHOTS_FOR_WALK_FORWARD",
+    "folds": []
+  },
+  "statistical_validation": {
+    "status": "INSUFFICIENT_DATA",
+    "reason": "FEWER_THAN_5_TRADES",
+    "trades": 0,
+    "n": 0
+  },
+  "promotion_statuses": {
+    "BTCUSDT": "INSUFFICIENT_DATA",
+    "ETHUSDT": "INSUFFICIENT_DATA",
+    "SOLUSDT": "INSUFFICIENT_DATA",
+    "BNBUSDT": "INSUFFICIENT_DATA",
+    "XRPUSDT": "INSUFFICIENT_DATA",
+    "PAXGUSDT": "INSUFFICIENT_DATA"
+  },
+  "promotion_trade_counts": {
+    "BTCUSDT": 0,
+    "ETHUSDT": 0,
+    "SOLUSDT": 0,
+    "BNBUSDT": 0,
+    "XRPUSDT": 0,
+    "PAXGUSDT": 0
+  },
+  "cost_sensitivity": {
+    "cost_grid_labels": [
+      "low",
+      "base",
+      "high",
+      "stress"
+    ],
+    "overall_note": "No candidate signals at any cost level; insufficient data for sensitivity analysis."
+  },
+  "portfolio_validation": {
+    "signals_considered": 0,
+    "trades": 0,
+    "net_return_pct": 0.0,
+    "max_drawdown_pct": 0.0
+  },
+  "honest_answer": {
+    "question": "Do any of our 12 quantitative strategy hypotheses demonstrate a repeatable, statistically defensible net edge on unseen market data after realistic trading costs?",
+    "answer": "INSUFFICIENT_DATA",
+    "details": {
+      "min_trades_any_strategy": 0,
+      "max_trades_any_strategy": 0,
+      "all_statuses": {
+        "BTCUSDT": "INSUFFICIENT_DATA",
+        "ETHUSDT": "INSUFFICIENT_DATA",
+        "SOLUSDT": "INSUFFICIENT_DATA",
+        "BNBUSDT": "INSUFFICIENT_DATA",
+        "XRPUSDT": "INSUFFICIENT_DATA",
+        "PAXGUSDT": "INSUFFICIENT_DATA"
+      },
+      "data_limitations": "Only 64 captured MCP events across 4 timestamps; 30 days of 1h klines for 6 symbols; insufficient for statistically defensible edge determination."
+    }
+  }
+}
