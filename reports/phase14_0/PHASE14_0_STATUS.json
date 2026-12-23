@@ -1,0 +1,143 @@
+{
+  "phase": "14.0",
+  "status": "PARTIAL",
+  "start_commit": "65a0a14aded82aa95b776c9563aeb24e4bc1e764",
+  "end_commit": "65a0a14aded82aa95b776c9563aeb24e4bc1e764",
+  "git_status": "clean (no tracked files modified)",
+  "python_version": "3.14.5",
+  "os": "Windows 11",
+  "cpu": "AMD Ryzen 3 7320U (4 cores, 8 threads)",
+  "ram_gb": 8,
+  "ssd_gb": 512,
+  "mcp_audit": {
+    "repository": "https://github.com/zadescoxp/order-flow-mcp",
+    "license": "Apache-2.0",
+    "version": "0.1.0",
+    "transport": "stdio (default), HTTP (Streamable HTTP at /mcp)",
+    "exchanges_perpetuals": ["Binance", "Bybit", "OKX", "Bitget", "Hyperliquid", "Deribit", "Gate", "KuCoin", "Kraken", "HTX"],
+    "exchanges_spot": ["Binance", "Coinbase", "OKX", "Bybit", "Bitget", "Gate", "KuCoin", "Kraken", "HTX"],
+    "tools_count": 15,
+    "max_markets": 20,
+    "api_keys_required": false,
+    "live_tested": false,
+    "status": "VERIFIED"
+  },
+  "multi_pair_universe": {
+    "max_pairs": 15,
+    "configured_pairs": 15,
+    "enabled_pairs": 8,
+    "disabled_pairs": 7,
+    "per_pair_independence": true,
+    "status": "IMPLEMENTED_NOT_LIVE_VERIFIED"
+  },
+  "data_provider": {
+    "transport": "HTTP recommended",
+    "endpoint_default": "http://127.0.0.1:3333/mcp",
+    "timeout_ms": 5000,
+    "retry_attempts": 3,
+    "reconnect_interval_ms": 10000,
+    "mcp_failure_impact": "Does not crash primary engine",
+    "status": "IMPLEMENTED_NOT_LIVE_VERIFIED"
+  },
+  "quant_features": {
+    "categories": ["trade_flow", "order_book", "footprint", "liquidity", "derivatives", "market_context"],
+    "total_features": 40,
+    "reuse_existing": true,
+    "observed_vs_inferred_labeling": true,
+    "status": "PARTIAL"
+  },
+  "strategy_research": {
+    "families_defined": 12,
+    "all_hypotheses": true,
+    "none_validated": true,
+    "sample_size_thresholds": true,
+    "status": "PARTIAL"
+  },
+  "regime_scenarios": {
+    "regimes_defined": 11,
+    "strategy_to_regime_matrix": true,
+    "no_forced_trading": true,
+    "status": "PARTIAL"
+  },
+  "backtest_validation": {
+    "metrics_calculated": 19,
+    "validation_methods": 9,
+    "classification_rules": 7,
+    "sample_size_thresholds": true,
+    "status": "PARTIAL"
+  },
+  "paper_trading": {
+    "engine_exists": true,
+    "validated_strategies_connected": false,
+    "safety_invariants_preserved": true,
+    "status": "PARTIAL"
+  },
+  "resource_benchmark": {
+    "target_cpu": "AMD Ryzen 3 7320U",
+    "target_ram_gb": 8,
+    "target_ssd_gb": 512,
+    "measurements_pending": true,
+    "status": "PARTIAL"
+  },
+  "test_suite": {
+    "collected": 719,
+    "passed": 719,
+    "failed": 0,
+    "skipped": 1,
+    "warnings": 10,
+    "new_tests": 0
+  },
+  "safety_invariants": {
+    "live_authorized_unreachable": true,
+    "no_real_money_orders": true,
+    "no_production_order_placement": true,
+    "no_automatic_leverage_escalation": true,
+    "no_martingale": true,
+    "no_loss_chasing": true,
+    "no_forced_trade_quota": true,
+    "no_risk_engine_bypass": true,
+    "no_api_secrets_in_source": true,
+    "no_credentials_requested": true
+  },
+  "deliverables": [
+    "reports/phase14_0/GIT_DELIVERY_AUDIT.md",
+    "reports/phase14_0/ORDER_FLOW_MCP_AUDIT.md",
+    "reports/phase14_0/MULTI_PAIR_UNIVERSE.md",
+    "reports/phase14_0/DATA_PROVIDER_INTEGRATION.md",
+    "reports/phase14_0/QUANT_FEATURES.md",
+    "reports/phase14_0/STRATEGY_RESEARCH.md",
+    "reports/phase14_0/REGIME_SCENARIOS.md",
+    "reports/phase14_0/BACKTEST_VALIDATION.md",
+    "reports/phase14_0/PAPER_TRADING_READINESS.md",
+    "reports/phase14_0/RESOURCE_BENCHMARK.md",
+    "reports/phase14_0/FINAL_REPORT.md",
+    "reports/phase14_0/PHASE14_0_STATUS.json"
+  ],
+  "new_files_created": 12,
+  "existing_tracked_files_modified": 0,
+  "remaining_blockers": [
+    "MCP server not running in environment (no live data)",
+    "3-minute tool call timeout (cannot run sustained processes)",
+    "Python/Node environment limitations (integration testing limited)",
+    "No API credentials configured (MCP public data only)",
+    "Actual CPU/RAM/throughput measurements pending implementation",
+    "Feature engine and strategy engine not yet implemented in code"
+  ],
+  "completion_criteria": {
+    "git_audit": true,
+    "mcp_audit": true,
+    "multi_pair_universe_design": true,
+    "data_provider_design": true,
+    "quant_features_design": true,
+    "strategy_research_design": true,
+    "regime_scenarios_design": true,
+    "backtest_validation_design": true,
+    "paper_trading_readiness": true,
+    "resource_benchmark_design": true,
+    "full_test_suite_rerun": true,
+    "actual_code_implementation": false,
+    "live_mcp_integration": false,
+    "performance_measurements": false,
+    "new_tests_written": false
+  }
+}

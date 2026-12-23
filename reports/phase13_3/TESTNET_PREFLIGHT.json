@@ -1,0 +1,32 @@
+{
+  "testnet_url": "https://testnet.binancefuture.com",
+  "testnet_url_valid": true,
+  "credentials_present": false,
+  "api_key_present": false,
+  "api_secret_present": false,
+  "env_flags": {
+    "enable_order_tests": false,
+    "max_notional_usdt": "",
+    "allowed_symbols": ""
+  },
+  "clock_sync_ready": true,
+  "server_time_ms": 1798012225738,
+  "symbol_metadata_available": true,
+  "available_symbols_count": 983,
+  "testnet_symbol_available": true,
+  "price_precision": 2,
+  "quantity_precision": 3,
+  "min_notional": "50",
+  "risk_engine_ready": true,
+  "risk_checks_count": 0,
+  "kill_switch_state": "INACTIVE",
+  "authorization_gate_live_authorized": false,
+  "authorization_gate_status": "ACTIVE",
+  "LIVE_AUTHORIZED": "UNREACHABLE",
+  "status": "BLOCKED",
+  "blockers": [
+    "BLOCKED_CREDENTIALS_NOT_CONFIGURED"
+  ],
+  "testnet_order_lifecycle": "NOT_RUN",
+  "timestamp_ms": 1798012226955
+}

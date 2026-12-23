@@ -101,6 +101,19 @@ class QuantOS:
             except Exception as exc:  # streaming must never stop the REST/paper app
                 log(f"stream runtime failed to start: {type(exc).__name__}: {exc}")
                 self.market_runtime = None
+        # Phase 14.1: Order Flow MCP provider (optional, additive, disabled by default).
+        self.orderflow_runtime = None
+        self.orderflow_config: dict = {}
+        try:
+            from .providers.orderflow_mcp.config import load_orderflow_config
+            self.orderflow_config = load_orderflow_config()
+        except Exception as exc:
+            log(f"orderflow config load failed: {type(exc).__name__}: {exc}")
+        if start_loop and bool(self.orderflow_config.get("enabled", False)):
+            try:
+                self.start_orderflow()
+            except Exception as exc:
+                log(f"orderflow runtime failed to start: {type(exc).__name__}: {exc}")
         self.started_at_ms = now_ms()
         self._scan_lock = threading.Lock()
         self._state_lock = threading.RLock()
@@ -701,8 +714,61 @@ class QuantOS:
         return {"ok": True, "source": source, "symbol": analysis["symbol"], "narrative": narrative,
                 "note": "LLM review is offline-only and never sends orders."}
 
+    # ------------------------------------------------------------- order flow MCP
+    def _binance_mid_for_conflict(self, symbol: str) -> dict:
+        """Return Binance stream mid + feed status for conflict detection only."""
+        if self.market_runtime is None:
+            return {"status": "DISABLED", "mid": None}
+        try:
+            ss = self.market_runtime.symbol_snapshot(symbol)
+            return {"status": ss.get("feed_status", "UNKNOWN"),
+                    "mid": (ss.get("book") or {}).get("mid")}
+        except Exception:
+            return {"status": "ERROR", "mid": None}
+
+    def start_orderflow(self, cfg: dict | None = None):
+        """Start the Order Flow MCP runtime (shares the existing store; no duplicate runtime)."""
+        from .providers.orderflow_mcp.runtime import OrderFlowRuntime
+        if self.orderflow_runtime is not None:
+            return self.orderflow_runtime
+        of_cfg = cfg or self.orderflow_config or {}
+        shared_store = self.market_runtime.store if self.market_runtime is not None else None
+        rt = OrderFlowRuntime(
+            of_cfg, store=shared_store,
+            binance_mid_provider=self._binance_mid_for_conflict,
+        )
+        rt.start()
+        self.orderflow_runtime = rt
+        return rt
+
+    def stop_orderflow(self) -> None:
+        rt = self.orderflow_runtime
+        self.orderflow_runtime = None
+        if rt is not None:
+            try:
+                rt.stop()
+            except Exception as exc:
+                log(f"orderflow runtime stop failed: {exc}")
+
+    def orderflow_status(self) -> dict:
+        """Order Flow MCP status for /api/orderflow/status and the Ops Center."""
+        if self.orderflow_runtime is None:
+            return {"enabled": bool(self.orderflow_config.get("enabled", False)),
+                    "running": False, "status": "NOT_ENABLED",
+                    "provider_state": "DISCONNECTED",
+                    "note": "Order Flow MCP runtime is not started (config/orderflow.json enabled=false or start_loop=false)."}
+        try:
+            return json_safe(self.orderflow_runtime.status())
+        except Exception as exc:
+            return {"enabled": True, "running": False, "status": "ERROR",
+                    "error": f"{type(exc).__name__}: {exc}"}
+
     def shutdown(self) -> None:
         self._stop.set()
+        try:
+            self.stop_orderflow()
+        except Exception:
+            pass
         if self.market_runtime is not None and self._owns_runtime:
             try:
                 self.market_runtime.stop()

@@ -1,0 +1,230 @@
+{
+  "phase": 13,
+  "kind": "TWO_HOUR_LIVE_SOAK",
+  "status": "COMPLETE",
+  "error": null,
+  "started_at": "2026-12-23T06:48:29.243000+00:00",
+  "target_seconds": 7200,
+  "elapsed_seconds": 7201.14,
+  "coverage_pct": 100.0,
+  "sample_interval_s": 15.0,
+  "symbols": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "SOLUSDT",
+    "XRPUSDT",
+    "BNBUSDT",
+    "DOGEUSDT"
+  ],
+  "machine": {
+    "platform": "win32",
+    "python": "3.14.5",
+    "cpu_logical": 8,
+    "ram_gb": 5.83
+  },
+  "final": {
+    "feed_status": "DISCONNECTED",
+    "books": {
+      "BTCUSDT": "INVALID",
+      "ETHUSDT": "INVALID",
+      "SOLUSDT": "INVALID",
+      "XRPUSDT": "INVALID",
+      "BNBUSDT": "INVALID",
+      "DOGEUSDT": "INVALID"
+    },
+    "valid_books": 0,
+    "dq_status": {
+      "BTCUSDT": "DISCONNECTED",
+      "ETHUSDT": "DISCONNECTED",
+      "SOLUSDT": "DISCONNECTED",
+      "XRPUSDT": "DISCONNECTED",
+      "BNBUSDT": "DISCONNECTED",
+      "DOGEUSDT": "DISCONNECTED"
+    },
+    "reconnects": 7,
+    "messages": 9114589,
+    "events": 9114589,
+    "dropped_events": 726737,
+    "accounting": {
+      "received": 9114589,
+      "queued": 8893348,
+      "processed": 8893348,
+      "persisted": 8884506,
+      "rejected": 0,
+      "dropped": 221241
+    }
+  },
+  "latency": {
+    "feed_exchange_to_receive": {
+      "p50_ms": null,
+      "p95_ms": null,
+      "p99_ms": null,
+      "min_ms": null,
+      "max_ms": null,
+      "mean_ms": null
+    },
+    "processing": {
+      "p50_ms": null,
+      "p95_ms": null,
+      "p99_ms": null,
+      "min_ms": null,
+      "max_ms": null,
+      "mean_ms": null
+    },
+    "storage_write_ms": {
+      "p50_ms": 117.846,
+      "p95_ms": 121.822,
+      "p99_ms": 122.768,
+      "min_ms": 94.946,
+      "max_ms": 123.095,
+      "mean_ms": 117.31984064665127
+    },
+    "queue_depth": {
+      "p50_ms": 200,
+      "p95_ms": 483,
+      "p99_ms": 7008,
+      "min_ms": 0,
+      "max_ms": 43441,
+      "mean_ms": 466.34411085450347
+    },
+    "cpu_pct": {
+      "p50_ms": null,
+      "p95_ms": null,
+      "p99_ms": null,
+      "min_ms": null,
+      "max_ms": null,
+      "mean_ms": null
+    },
+    "rss_mb": {
+      "p50_ms": null,
+      "p95_ms": null,
+      "p99_ms": null,
+      "min_ms": null,
+      "max_ms": null,
+      "mean_ms": null
+    }
+  },
+  "storage_final": {
+    "status": "STOPPED",
+    "events_written": 8884506,
+    "raw_written": 9114589,
+    "files": 8405,
+    "dropped_events": 9002,
+    "write_latency_ms": {
+      "p50_ms": 117.846,
+      "p95_ms": 121.822,
+      "p99_ms": 122.768,
+      "min_ms": 94.946,
+      "max_ms": 123.095,
+      "mean_ms": 117.31984064665127
+    },
+    "incidents": [
+      {
+        "ts_ms": 1798014789480,
+        "kind": "RETENTION_PRUNED",
+        "detail": {
+          "files_removed": 3654,
+          "bytes_freed": 614935107,
+          "dates_removed": [
+            "2026-12-21",
+            "2026-12-22"
+          ]
+        }
+      },
+      {
+        "ts_ms": 1798014789147,
+        "kind": "QUEUE_OVERFLOW",
+        "detail": {
+          "dropped": 1,
+          "symbol": "DOGEUSDT",
+          "event_type": "TRADE"
+        }
+      },
+      {
+        "ts_ms": 1798014789143,
+        "kind": "QUEUE_OVERFLOW",
+        "detail": {
+          "dropped": 1,
+          "symbol": "ETHUSDT",
+          "event_type": "BBO"
+        }
+      },
+      {
+        "ts_ms": 1798014789143,
+        "kind": "QUEUE_OVERFLOW",
+        "detail": {
+          "dropped": 1,
+          "symbol": "ETHUSDT",
+          "event_type": "BBO"
+        }
+      },
+      {
+        "ts_ms": 1798014789143,
+        "kind": "QUEUE_OVERFLOW",
+        "detail": {
+          "dropped": 1,
+          "symbol": "ETHUSDT",
+          "event_type": "BBO"
+        }
+      },
+      {
+        "ts_ms": 1798014789143,
+        "kind": "QUEUE_OVERFLOW",
+        "detail": {
+          "dropped": 1,
+          "symbol": "ETHUSDT",
+          "event_type": "BBO"
+        }
+      },
+      {
+        "ts_ms": 1798014789139,
+        "kind": "QUEUE_OVERFLOW",
+        "detail": {
+          "dropped": 1,
+          "symbol": "BTCUSDT",
+          "event_type": "BBO"
+        }
+      },
+      {
+        "ts_ms": 1798014789135,
+        "kind": "QUEUE_OVERFLOW",
+        "detail": {
+          "dropped": 1,
+          "symbol": "SOLUSDT",
+          "event_type": "BBO"
+        }
+      },
+      {
+        "ts_ms": 1798014789132,
+        "kind": "QUEUE_OVERFLOW",
+        "detail": {
+          "dropped": 1,
+          "symbol": "SOLUSDT",
+          "event_type": "BBO"
+        }
+      },
+      {
+        "ts_ms": 1798014789132,
+        "kind": "QUEUE_OVERFLOW",
+        "detail": {
+          "dropped": 1,
+          "symbol": "SOLUSDT",
+          "event_type": "BBO"
+        }
+      }
+    ]
+  },
+  "notes": [
+    "Live public Binance USD-M WebSocket streams, read-only. No API keys required.",
+    "No order placement. No real-money execution. Paper/research data only.",
+    "CPU and RAM measured directly via psutil \u2014 NOT linear estimates.",
+    "Feed latency: exchange timestamp \u2192 receive (measured via DQ monitor).",
+    "Processing latency: receive \u2192 feature calculation.",
+    "If a measurement cannot be collected, the value is null (NOT_MEASURED).",
+    "Run coverage: 100.0% of 7200s target.",
+    "No HEALTHY period observed.",
+    "Overall health counts: {'DEGRADED': 386, 'UNHEALTHY': 47}",
+    "Dropped events (queue + storage): 726737",
+    "Max reconnects observed: 7"
+  ]
+}

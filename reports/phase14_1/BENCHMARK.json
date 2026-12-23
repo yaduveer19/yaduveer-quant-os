@@ -1,0 +1,638 @@
+{
+  "phase": "14.1",
+  "kind": "ORDERFLOW_MCP_REAL_BENCHMARK",
+  "checked_at_ms": 1798015900834,
+  "endpoint": "http://127.0.0.1:3333/mcp",
+  "duration_s": 31.85,
+  "symbols": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "SOLUSDT"
+  ],
+  "live_connectivity": "VERIFIED",
+  "provider_state_at_stop": "CONNECTED",
+  "events": 63,
+  "events_per_sec": 1.978,
+  "stored_events": 63,
+  "storage_rejected": 0,
+  "provider_errors": 0,
+  "invalid": 0,
+  "duplicates": 0,
+  "dropped_queue": 0,
+  "requests": 55,
+  "tool_calls": 55,
+  "reconnects": 0,
+  "conflict_count": 0,
+  "cpu_pct": {
+    "mean": 3.03,
+    "max": 51.5,
+    "samples": 30
+  },
+  "ram_mb": {
+    "mean": 74.7,
+    "max": 79.4,
+    "samples": 30
+  },
+  "queue_depth": {
+    "max": 0,
+    "mean": 0.0
+  },
+  "request_latency_ms": {
+    "count": 59,
+    "p50": 12.79,
+    "p95": 33.19,
+    "max": 42.05
+  },
+  "per_tool": {
+    "list_markets": {
+      "count": 1,
+      "last_latency_ms": 4.78,
+      "errors": 0
+    },
+    "watch_markets": {
+      "count": 1,
+      "last_latency_ms": 9.05,
+      "errors": 0
+    },
+    "scan_markets": {
+      "count": 4,
+      "last_latency_ms": 12.74,
+      "errors": 0
+    },
+    "get_market_snapshot": {
+      "count": 21,
+      "last_latency_ms": 6.59,
+      "errors": 0
+    },
+    "get_order_book": {
+      "count": 12,
+      "last_latency_ms": 11.62,
+      "errors": 0
+    },
+    "get_derivatives": {
+      "count": 9,
+      "last_latency_ms": 5.87,
+      "errors": 0
+    },
+    "get_liquidations": {
+      "count": 9,
+      "last_latency_ms": 7.87,
+      "errors": 0
+    }
+  },
+  "per_symbol": {
+    "BTCUSDT": {
+      "status": "HEALTHY",
+      "events": 21,
+      "stored": 21,
+      "errors": 0,
+      "quality_score": 0.914,
+      "freshness_ms": 1803,
+      "coverage": {
+        "scan_markets": {
+          "count": 4,
+          "last_latency_ms": 13.22
+        },
+        "get_market_snapshot": {
+          "count": 7,
+          "last_latency_ms": 12.25
+        },
+        "get_order_book": {
+          "count": 4,
+          "last_latency_ms": 19.61
+        },
+        "get_derivatives": {
+          "count": 3,
+          "last_latency_ms": 30.55
+        },
+        "get_liquidations": {
+          "count": 3,
+          "last_latency_ms": 25.69
+        }
+      },
+      "metrics": {
+        "price": 47304.9,
+        "spread_bps": 0.02,
+        "open_interest": 405560.0,
+        "funding_8h_pct": 0.01048
+      }
+    },
+    "ETHUSDT": {
+      "status": "HEALTHY",
+      "events": 21,
+      "stored": 21,
+      "errors": 0,
+      "quality_score": 0.914,
+      "freshness_ms": 1790,
+      "coverage": {
+        "scan_markets": {
+          "count": 4,
+          "last_latency_ms": 13.22
+        },
+        "get_order_book": {
+          "count": 4,
+          "last_latency_ms": 12.76
+        },
+        "get_derivatives": {
+          "count": 3,
+          "last_latency_ms": 5.55
+        },
+        "get_market_snapshot": {
+          "count": 7,
+          "last_latency_ms": 25.01
+        },
+        "get_liquidations": {
+          "count": 3,
+          "last_latency_ms": 16.34
+        }
+      },
+      "metrics": {
+        "price": 1522.15,
+        "spread_bps": 0.07,
+        "open_interest": 6635500.0,
+        "funding_8h_pct": 0.00408
+      }
+    },
+    "SOLUSDT": {
+      "status": "HEALTHY",
+      "events": 21,
+      "stored": 21,
+      "errors": 0,
+      "quality_score": 0.914,
+      "freshness_ms": 1060,
+      "coverage": {
+        "scan_markets": {
+          "count": 4,
+          "last_latency_ms": 13.22
+        },
+        "get_order_book": {
+          "count": 4,
+          "last_latency_ms": 8.32
+        },
+        "get_market_snapshot": {
+          "count": 7,
+          "last_latency_ms": 7.05
+        },
+        "get_derivatives": {
+          "count": 3,
+          "last_latency_ms": 6.52
+        },
+        "get_liquidations": {
+          "count": 3,
+          "last_latency_ms": 8.38
+        }
+      },
+      "metrics": {
+        "price": 59.08,
+        "spread_bps": 1.69,
+        "open_interest": 36436000.0,
+        "funding_8h_pct": 0.00333
+      }
+    }
+  },
+  "storage": {
+    "status": "HEALTHY",
+    "events_written": 63,
+    "raw_written": 0,
+    "files": 15,
+    "dropped_events": 0,
+    "write_latency_ms": {
+      "count": 1,
+      "p50_ms": 1744.822,
+      "p95_ms": 1744.822,
+      "p99_ms": 1744.822,
+      "min_ms": 1744.822,
+      "max_ms": 1744.822,
+      "mean_ms": 1744.822,
+      "sufficient": true,
+      "min_samples": 1
+    }
+  },
+  "samples": [
+    {
+      "t_s": 1.0,
+      "events": 6,
+      "stored": 6,
+      "requests": 4,
+      "tool_calls": 4,
+      "invalid": 0,
+      "provider_errors": 0,
+      "queue_depth": 0,
+      "cpu_pct": 51.5,
+      "ram_mb": 78.1,
+      "provider_state": "CONNECTED",
+      "conflicts": 0
+    },
+    {
+      "t_s": 2.0,
+      "events": 10,
+      "stored": 10,
+      "requests": 8,
+      "tool_calls": 8,
+      "invalid": 0,
+      "provider_errors": 0,
+      "queue_depth": 0,
+      "cpu_pct": 1.6,
+      "ram_mb": 78.6,
+      "provider_state": "CONNECTED",
+      "conflicts": 0
+    },
+    {
+      "t_s": 3.0,
+      "events": 14,
+      "stored": 14,
+      "requests": 12,
+      "tool_calls": 12,
+      "invalid": 0,
+      "provider_errors": 0,
+      "queue_depth": 0,
+      "cpu_pct": 1.6,
+      "ram_mb": 78.7,
+      "provider_state": "CONNECTED",
+      "conflicts": 0
+    },
+    {
+      "t_s": 4.0,
+      "events": 14,
+      "stored": 14,
+      "requests": 12,
+      "tool_calls": 12,
+      "invalid": 0,
+      "provider_errors": 0,
+      "queue_depth": 0,
+      "cpu_pct": 1.6,
+      "ram_mb": 78.7,
+      "provider_state": "CONNECTED",
+      "conflicts": 0
+    },
+    {
+      "t_s": 5.0,
+      "events": 15,
+      "stored": 15,
+      "requests": 13,
+      "tool_calls": 13,
+      "invalid": 0,
+      "provider_errors": 0,
+      "queue_depth": 0,
+      "cpu_pct": 3.1,
+      "ram_mb": 78.7,
+      "provider_state": "CONNECTED",
+      "conflicts": 0
+    },
+    {
+      "t_s": 6.0,
+      "events": 18,
+      "stored": 18,
+      "requests": 16,
+      "tool_calls": 16,
+      "invalid": 0,
+      "provider_errors": 0,
+      "queue_depth": 0,
+      "cpu_pct": 3.1,
+      "ram_mb": 78.8,
+      "provider_state": "CONNECTED",
+      "conflicts": 0
+    },
+    {
+      "t_s": 7.0,
+      "events": 18,
+      "stored": 18,
+      "requests": 16,
+      "tool_calls": 16,
+      "invalid": 0,
+      "provider_errors": 0,
+      "queue_depth": 0,
+      "cpu_pct": 1.6,
+      "ram_mb": 78.8,
+      "provider_state": "CONNECTED",
+      "conflicts": 0
+    },
+    {
+      "t_s": 8.0,
+      "events": 18,
+      "stored": 18,
+      "requests": 16,
+      "tool_calls": 16,
+      "invalid": 0,
+      "provider_errors": 0,
+      "queue_depth": 0,
+      "cpu_pct": 0.0,
+      "ram_mb": 78.8,
+      "provider_state": "CONNECTED",
+      "conflicts": 0
+    },
+    {
+      "t_s": 9.0,
+      "events": 24,
+      "stored": 24,
+      "requests": 20,
+      "tool_calls": 20,
+      "invalid": 0,
+      "provider_errors": 0,
+      "queue_depth": 0,
+      "cpu_pct": 4.7,
+      "ram_mb": 78.9,
+      "provider_state": "CONNECTED",
+      "conflicts": 0
+    },
+    {
+      "t_s": 10.0,
+      "events": 27,
+      "stored": 27,
+      "requests": 23,
+      "tool_calls": 23,
+      "invalid": 0,
+      "provider_errors": 0,
+      "queue_depth": 0,
+      "cpu_pct": 0.0,
+      "ram_mb": 79.1,
+      "provider_state": "CONNECTED",
+      "conflicts": 0
+    },
+    {
+      "t_s": 11.0,
+      "events": 27,
+      "stored": 27,
+      "requests": 23,
+      "tool_calls": 23,
+      "invalid": 0,
+      "provider_errors": 0,
+      "queue_depth": 0,
+      "cpu_pct": 0.0,
+      "ram_mb": 79.1,
+      "provider_state": "CONNECTED",
+      "conflicts": 0
+    },
+    {
+      "t_s": 12.0,
+      "events": 27,
+      "stored": 27,
+      "requests": 23,
+      "tool_calls": 23,
+      "invalid": 0,
+      "provider_errors": 0,
+      "queue_depth": 0,
+      "cpu_pct": 0.0,
+      "ram_mb": 79.1,
+      "provider_state": "CONNECTED",
+      "conflicts": 0
+    },
+    {
+      "t_s": 13.0,
+      "events": 27,
+      "stored": 27,
+      "requests": 23,
+      "tool_calls": 23,
+      "invalid": 0,
+      "provider_errors": 0,
+      "queue_depth": 0,
+      "cpu_pct": 0.0,
+      "ram_mb": 79.1,
+      "provider_state": "CONNECTED",
+      "conflicts": 0
+    },
+    {
+      "t_s": 14.0,
+      "events": 31,
+      "stored": 31,
+      "requests": 27,
+      "tool_calls": 27,
+      "invalid": 0,
+      "provider_errors": 0,
+      "queue_depth": 0,
+      "cpu_pct": 1.6,
+      "ram_mb": 79.2,
+      "provider_state": "CONNECTED",
+      "conflicts": 0
+    },
+    {
+      "t_s": 15.0,
+      "events": 35,
+      "stored": 35,
+      "requests": 31,
+      "tool_calls": 31,
+      "invalid": 0,
+      "provider_errors": 0,
+      "queue_depth": 0,
+      "cpu_pct": 0.0,
+      "ram_mb": 79.3,
+      "provider_state": "CONNECTED",
+      "conflicts": 0
+    },
+    {
+      "t_s": 16.0,
+      "events": 36,
+      "stored": 36,
+      "requests": 32,
+      "tool_calls": 32,
+      "invalid": 0,
+      "provider_errors": 0,
+      "queue_depth": 0,
+      "cpu_pct": 0.0,
+      "ram_mb": 79.3,
+      "provider_state": "CONNECTED",
+      "conflicts": 0
+    },
+    {
+      "t_s": 17.0,
+      "events": 36,
+      "stored": 36,
+      "requests": 32,
+      "tool_calls": 32,
+      "invalid": 0,
+      "provider_errors": 0,
+      "queue_depth": 0,
+      "cpu_pct": 1.6,
+      "ram_mb": 79.3,
+      "provider_state": "CONNECTED",
+      "conflicts": 0
+    },
+    {
+      "t_s": 18.0,
+      "events": 42,
+      "stored": 42,
+      "requests": 36,
+      "tool_calls": 36,
+      "invalid": 0,
+      "provider_errors": 0,
+      "queue_depth": 0,
+      "cpu_pct": 3.1,
+      "ram_mb": 79.3,
+      "provider_state": "CONNECTED",
+      "conflicts": 0
+    },
+    {
+      "t_s": 19.0,
+      "events": 45,
+      "stored": 45,
+      "requests": 39,
+      "tool_calls": 39,
+      "invalid": 0,
+      "provider_errors": 0,
+      "queue_depth": 0,
+      "cpu_pct": 0.0,
+      "ram_mb": 79.4,
+      "provider_state": "CONNECTED",
+      "conflicts": 0
+    },
+    {
+      "t_s": 20.0,
+      "events": 45,
+      "stored": 45,
+      "requests": 39,
+      "tool_calls": 39,
+      "invalid": 0,
+      "provider_errors": 0,
+      "queue_depth": 0,
+      "cpu_pct": 0.0,
+      "ram_mb": 79.4,
+      "provider_state": "CONNECTED",
+      "conflicts": 0
+    },
+    {
+      "t_s": 21.0,
+      "events": 45,
+      "stored": 45,
+      "requests": 39,
+      "tool_calls": 39,
+      "invalid": 0,
+      "provider_errors": 0,
+      "queue_depth": 0,
+      "cpu_pct": 1.6,
+      "ram_mb": 79.4,
+      "provider_state": "CONNECTED",
+      "conflicts": 0
+    },
+    {
+      "t_s": 22.0,
+      "events": 45,
+      "stored": 45,
+      "requests": 39,
+      "tool_calls": 39,
+      "invalid": 0,
+      "provider_errors": 0,
+      "queue_depth": 0,
+      "cpu_pct": 0.0,
+      "ram_mb": 75.7,
+      "provider_state": "CONNECTED",
+      "conflicts": 0
+    },
+    {
+      "t_s": 23.0,
+      "events": 48,
+      "stored": 48,
+      "requests": 42,
+      "tool_calls": 42,
+      "invalid": 0,
+      "provider_errors": 0,
+      "queue_depth": 0,
+      "cpu_pct": 6.2,
+      "ram_mb": 75.8,
+      "provider_state": "CONNECTED",
+      "conflicts": 0
+    },
+    {
+      "t_s": 24.0,
+      "events": 48,
+      "stored": 48,
+      "requests": 42,
+      "tool_calls": 42,
+      "invalid": 0,
+      "provider_errors": 0,
+      "queue_depth": 0,
+      "cpu_pct": 1.6,
+      "ram_mb": 75.8,
+      "provider_state": "CONNECTED",
+      "conflicts": 0
+    },
+    {
+      "t_s": 25.0,
+      "events": 48,
+      "stored": 48,
+      "requests": 42,
+      "tool_calls": 42,
+      "invalid": 0,
+      "provider_errors": 0,
+      "queue_depth": 0,
+      "cpu_pct": 1.6,
+      "ram_mb": 60.1,
+      "provider_state": "CONNECTED",
+      "conflicts": 0
+    },
+    {
+      "t_s": 26.0,
+      "events": 54,
+      "stored": 54,
+      "requests": 46,
+      "tool_calls": 46,
+      "invalid": 0,
+      "provider_errors": 0,
+      "queue_depth": 0,
+      "cpu_pct": 1.6,
+      "ram_mb": 60.2,
+      "provider_state": "CONNECTED",
+      "conflicts": 0
+    },
+    {
+      "t_s": 27.0,
+      "events": 58,
+      "stored": 58,
+      "requests": 50,
+      "tool_calls": 50,
+      "invalid": 0,
+      "provider_errors": 0,
+      "queue_depth": 0,
+      "cpu_pct": 1.6,
+      "ram_mb": 60.4,
+      "provider_state": "CONNECTED",
+      "conflicts": 0
+    },
+    {
+      "t_s": 28.0,
+      "events": 62,
+      "stored": 62,
+      "requests": 54,
+      "tool_calls": 54,
+      "invalid": 0,
+      "provider_errors": 0,
+      "queue_depth": 0,
+      "cpu_pct": 1.6,
+      "ram_mb": 60.5,
+      "provider_state": "CONNECTED",
+      "conflicts": 0
+    },
+    {
+      "t_s": 29.0,
+      "events": 63,
+      "stored": 63,
+      "requests": 55,
+      "tool_calls": 55,
+      "invalid": 0,
+      "provider_errors": 0,
+      "queue_depth": 0,
+      "cpu_pct": 0.0,
+      "ram_mb": 60.7,
+      "provider_state": "CONNECTED",
+      "conflicts": 0
+    },
+    {
+      "t_s": 30.0,
+      "events": 63,
+      "stored": 63,
+      "requests": 55,
+      "tool_calls": 55,
+      "invalid": 0,
+      "provider_errors": 0,
+      "queue_depth": 0,
+      "cpu_pct": 0.0,
+      "ram_mb": 52.1,
+      "provider_state": "CONNECTED",
+      "conflicts": 0
+    }
+  ],
+  "notes": [
+    "Bounded real public-data run against the local order-flow-mcp server (127.0.0.1:3333, read-only).",
+    "CPU/RAM are psutil measurements of the benchmark process.",
+    "Storage root was a temporary directory; benchmark data is not part of the repository."
+  ]
+}

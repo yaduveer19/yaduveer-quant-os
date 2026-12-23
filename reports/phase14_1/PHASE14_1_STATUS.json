@@ -1,0 +1,176 @@
+{
+  "phase": "14.1",
+  "title": "Actual Order Flow MCP Implementation & Live Data Integration",
+  "status": "PARTIAL",
+  "checked_at_ms": 1798015900834,
+  "start_commit": "65a0a14aded82aa95b776c9563aeb24e4bc1e764",
+  "branch": "main",
+  "environment": {
+    "os": "Windows 11",
+    "python": "3.14.5",
+    "node": "v24.15.0",
+    "cpu": "AMD Ryzen 3 7320U (4 cores, 8 threads)",
+    "ram_gb": 8
+  },
+  "mcp": {
+    "repository": "https://github.com/zadescoxp/order-flow-mcp",
+    "license": "Apache-2.0",
+    "server_version": "0.1.0",
+    "protocol_version": "2025-06-18",
+    "hosted_endpoint": "https://mcp.order-flow.zadescoxp.com/mcp",
+    "hosted_status": "BLOCKED (HTTP 404)",
+    "local_endpoint": "http://127.0.0.1:3333/mcp",
+    "local_transport": "HTTP Streamable (stdio implemented as fallback)",
+    "local_status": "VERIFIED",
+    "tools_discovered": 22,
+    "tools_called_live": [
+      "list_markets", "watch_markets", "scan_markets", "get_market_snapshot",
+      "get_order_book", "get_derivatives", "get_liquidations"
+    ],
+    "blocked_tools_never_called": ["open_screener", "wait_for", "unwatch_market"],
+    "live_connectivity": "VERIFIED_LOCAL",
+    "status": "PARTIAL"
+  },
+  "exchanges_symbols": {
+    "perp_venues": [
+      "binance-futures", "bybit-futures", "okx-futures", "hyperliquid", "bitget-futures",
+      "deribit", "gate-futures", "kucoin-futures", "kraken-futures", "htx-futures"
+    ],
+    "spot_venues": [
+      "binance-spot", "coinbase-spot", "okx-spot", "bybit-spot", "bitget-spot",
+      "gate-spot", "kucoin-spot", "kraken-spot", "htx-spot"
+    ],
+    "list_markets_count": 219,
+    "configured_pairs": 15,
+    "enabled_pairs_default": 8,
+    "discovery_supported": 11,
+    "discovery_unsupported": ["DOTUSDT", "LTCUSDT", "ATOMUSDT", "APTUSDT"],
+    "live_verified_symbols": ["BTCUSDT", "ETHUSDT", "SOLUSDT"],
+    "status": "PARTIAL"
+  },
+  "normalization": {
+    "event_types": [
+      "MCP_SNAPSHOT", "MCP_ORDER_BOOK", "MCP_FOOTPRINT", "MCP_VOLUME_PROFILE",
+      "MCP_FLOW_SERIES", "MCP_DERIVATIVES", "MCP_LIQUIDATIONS", "MCP_BIG_TRADES",
+      "MCP_MICROSTRUCTURE_EVENTS", "MCP_VENUE_COMPARISON", "MCP_SCAN_ROW", "TRADE"
+    ],
+    "microstructure_labelled_inferred": true,
+    "source_provenance": true,
+    "quality_score_live": 0.914,
+    "status": "VERIFIED"
+  },
+  "live_evidence": {
+    "smoke_report": "reports/phase14_1/LIVE_SMOKE.json",
+    "smoke_live_connectivity": "VERIFIED",
+    "smoke_symbols": {"BTC": {"mid": 47266.4, "venues_live": "10/10", "latency_ms": 33.7}, "ETH": {"mid": 1521.22, "venues_live": "10/10", "latency_ms": 17.3}},
+    "benchmark_report": "reports/phase14_1/BENCHMARK.json",
+    "benchmark_duration_s": 31.85,
+    "benchmark_symbols": ["BTCUSDT", "ETHUSDT", "SOLUSDT"],
+    "events_received": 63,
+    "events_stored": 63,
+    "events_per_sec": 1.978,
+    "stored_rejected": 0,
+    "invalid": 0,
+    "duplicates": 0,
+    "provider_errors": 0,
+    "dropped_queue": 0,
+    "requests": 55,
+    "tool_calls": 55,
+    "conflicts": 0,
+    "reconnects": 0,
+    "per_symbol_events": {"BTCUSDT": 21, "ETHUSDT": 21, "SOLUSDT": 21},
+    "status": "PARTIAL"
+  },
+  "resources": {
+    "source": "reports/phase14_1/BENCHMARK.json (psutil, benchmark process)",
+    "cpu_pct_mean": 3.03,
+    "cpu_pct_max": 51.5,
+    "ram_mb_mean": 74.7,
+    "ram_mb_max": 79.4,
+    "request_latency_ms": {"p50": 12.79, "p95": 33.19, "max": 42.05},
+    "queue_depth_max": 0,
+    "storage_write_latency_ms_samples": 1,
+    "storage_write_latency_ms_last": 1744.822,
+    "status": "VERIFIED"
+  },
+  "storage_replay": {
+    "backend": "existing MarketDataStore (Parquet + DuckDB)",
+    "live_events_written": 63,
+    "dropped_events": 0,
+    "parquet_files": 15,
+    "replay_unit_test": "passed (deterministic digest)",
+    "live_replay_executed": false,
+    "status": "PARTIAL"
+  },
+  "pipeline_integration": {
+    "shared_store_supported": true,
+    "default_enabled": false,
+    "binance_pipeline_untouched": true,
+    "conflicts_preserved_both": true,
+    "api_endpoint": "GET /api/orderflow/status",
+    "ops_center_panel": true,
+    "live_qos_service_run": false,
+    "status": "IMPLEMENTED_NOT_LIVE_VERIFIED"
+  },
+  "tests": {
+    "new_file": "tests/test_phase14_1_orderflow_mcp.py",
+    "new_collected": 29,
+    "new_passed": 29,
+    "new_failed": 0,
+    "full_collected": 749,
+    "full_passed": 741,
+    "full_failed": 7,
+    "full_skipped": 1,
+    "full_failed_tests": [
+      "tests/test_phase6_research.py::test_read_norm_events_bbo",
+      "tests/test_phase6_research.py::test_read_norm_events_trade",
+      "tests/test_phase6_research.py::test_check_duplicate_records",
+      "tests/test_phase6_research.py::test_load_trade_candles_1m",
+      "tests/test_phase6_research.py::test_load_trade_candles_1m_has_volume",
+      "tests/test_phase6_research.py::test_load_midpoint_series",
+      "tests/test_phase6_research.py::test_load_candles_1m_deprecated"
+    ],
+    "full_failures_cause": "Pre-existing environment mismatch: tests hard-code date=2026-12-21; local normalized data exists only for date=2026-12-23. Not touched in Phase 14.1.",
+    "status": "PARTIAL"
+  },
+  "safety": {
+    "live_authorized": "UNREACHABLE",
+    "market_data_only": true,
+    "order_execution": false,
+    "no_secrets_in_source_or_reports": true,
+    "token_from_env_only": true,
+    "no_llm_in_market_data_path": true,
+    "existing_execution_gates_unchanged": true,
+    "status": "VERIFIED"
+  },
+  "modules": [
+    "python/yq/providers/orderflow_mcp/config.py",
+    "python/yq/providers/orderflow_mcp/transport.py",
+    "python/yq/providers/orderflow_mcp/client.py",
+    "python/yq/providers/orderflow_mcp/normalizer.py",
+    "python/yq/providers/orderflow_mcp/universe.py",
+    "python/yq/providers/orderflow_mcp/provider.py",
+    "python/yq/providers/orderflow_mcp/runtime.py"
+  ],
+  "deliverables": [
+    "reports/phase14_1/GIT_DELIVERY_AUDIT.md",
+    "reports/phase14_1/MCP_CONNECTION_REPORT.md",
+    "reports/phase14_1/DATA_NORMALIZATION_REPORT.md",
+    "reports/phase14_1/MULTI_PAIR_LIVE_REPORT.md",
+    "reports/phase14_1/PIPELINE_INTEGRATION.md",
+    "reports/phase14_1/STORAGE_REPLAY_REPORT.md",
+    "reports/phase14_1/RESOURCE_BENCHMARK.md",
+    "reports/phase14_1/TEST_REPORT.md",
+    "reports/phase14_1/FINAL_REPORT.md",
+    "reports/phase14_1/PHASE14_1_STATUS.json"
+  ],
+  "remaining_blockers": [
+    "Hosted MCP endpoint https://mcp.order-flow.zadescoxp.com/mcp returns HTTP 404 (BLOCKED); live verified against local HTTP server from the same repo.",
+    "Local MCP server must be started manually; not left running by repo.",
+    "Full 15-pair live session and long soak not run (3-minute tool-call limit; 3 symbols live-verified).",
+    "Full QuantOS service + Ops Center live run with MCP attached not executed end-to-end.",
+    "Live DuckDB replay of captured MCP events not executed (unit replay + live storage write verified).",
+    "7 pre-existing test_phase6_research.py failures from hard-coded data date 2026-12-21 vs local 2026-12-23."
+  ],
+  "next_phase": "Phase 14.2 — Quant features & strategy engine on live Order Flow MCP data (first: live QuantOS + Ops Center run for all enabled pairs, re-enable footprint/volume-profile/flow-series, live replay check, fix Phase 6 data-date test dependency)."
+}

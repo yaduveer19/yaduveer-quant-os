@@ -15,7 +15,7 @@ from pydantic import BaseModel, Field
 
 from .quant_agents import AGENT_REGISTRY
 from .core import APP_NAME, APP_VERSION, DESKTOP_DIR, now_ms
-from .service import INTERVALS, SYMBOL_RE, QuantOS
+from .service import INTERVALS, SYMBOL_RE, QuantOS, json_safe
 
 _os_instance: QuantOS | None = None
 
@@ -154,6 +154,12 @@ def stream_symbol(symbol: str = Query(default="BTCUSDT")):
 @app.get("/api/storage/status")
 def storage_status():
     return get_os().storage_status()
+
+
+@app.get("/api/orderflow/status")
+def orderflow_status():
+    """Phase 14.1 Order Flow MCP multi-pair monitor (read-only market data)."""
+    return json_safe(get_os().orderflow_status())
 
 
 @app.get("/api/reliability")

@@ -1,0 +1,330 @@
+{
+  "phase": "14.1",
+  "kind": "ORDERFLOW_MCP_LIVE_SMOKE",
+  "checked_at_ms": 1798015760417,
+  "endpoint": "http://127.0.0.1:3333/mcp",
+  "live_connectivity": "VERIFIED",
+  "tools_discovered": [
+    "get_big_trades",
+    "get_derivatives",
+    "get_flow_series",
+    "get_footprint",
+    "get_liquidation_levels",
+    "get_liquidations",
+    "get_liquidity_heatmap",
+    "get_market_snapshot",
+    "get_microstructure_events",
+    "get_order_book",
+    "get_spot_perp_flow",
+    "get_surface",
+    "get_trades",
+    "get_venue_comparison",
+    "get_volume_profile",
+    "list_active_markets",
+    "list_markets",
+    "open_screener",
+    "scan_markets",
+    "unwatch_market",
+    "wait_for",
+    "watch_markets"
+  ],
+  "tools_count": 22,
+  "symbols_requested": [
+    "BTC",
+    "ETH"
+  ],
+  "snapshots": {
+    "BTC": {
+      "ok": true,
+      "latency_ms": 33.7,
+      "provider_status": null,
+      "warming_up": false,
+      "stream_age_s": 952,
+      "market": {
+        "symbol": "BTCUSDT",
+        "market_type": "perpetual",
+        "venue_selection": "all-perps",
+        "venues": [
+          "binance-futures",
+          "bybit-futures",
+          "okx-futures",
+          "hyperliquid",
+          "bitget-futures",
+          "deribit",
+          "gate-futures",
+          "kucoin-futures",
+          "kraken-futures",
+          "htx-futures"
+        ]
+      },
+      "price": {
+        "last": 47269.2,
+        "mid": 47266.4,
+        "spread_bps": 0.02
+      },
+      "vwap": 47254.9,
+      "delta": -744.15,
+      "connections_live": 10,
+      "connections_total": 10,
+      "venues": [
+        [
+          "binance-futures",
+          "live"
+        ],
+        [
+          "bybit-futures",
+          "live"
+        ],
+        [
+          "okx-futures",
+          "live"
+        ],
+        [
+          "hyperliquid",
+          "live"
+        ],
+        [
+          "bitget-futures",
+          "live"
+        ],
+        [
+          "deribit",
+          "live"
+        ],
+        [
+          "gate-futures",
+          "live"
+        ],
+        [
+          "kucoin-futures",
+          "live"
+        ],
+        [
+          "kraken-futures",
+          "live"
+        ],
+        [
+          "htx-futures",
+          "live"
+        ]
+      ],
+      "normalized_event_type": "MCP_SNAPSHOT",
+      "quality": 1.0,
+      "flags": [],
+      "errors": []
+    },
+    "ETH": {
+      "ok": true,
+      "latency_ms": 17.3,
+      "provider_status": null,
+      "warming_up": false,
+      "stream_age_s": 950,
+      "market": {
+        "symbol": "ETHUSDT",
+        "market_type": "perpetual",
+        "venue_selection": "all-perps",
+        "venues": [
+          "binance-futures",
+          "bybit-futures",
+          "okx-futures",
+          "hyperliquid",
+          "bitget-futures",
+          "deribit",
+          "gate-futures",
+          "kucoin-futures",
+          "kraken-futures",
+          "htx-futures"
+        ]
+      },
+      "price": {
+        "last": 1521.27,
+        "mid": 1521.22,
+        "spread_bps": 0.07
+      },
+      "vwap": 1519.71,
+      "delta": -21946,
+      "connections_live": 10,
+      "connections_total": 10,
+      "venues": [
+        [
+          "binance-futures",
+          "live"
+        ],
+        [
+          "bybit-futures",
+          "live"
+        ],
+        [
+          "okx-futures",
+          "live"
+        ],
+        [
+          "hyperliquid",
+          "live"
+        ],
+        [
+          "bitget-futures",
+          "live"
+        ],
+        [
+          "deribit",
+          "live"
+        ],
+        [
+          "gate-futures",
+          "live"
+        ],
+        [
+          "kucoin-futures",
+          "live"
+        ],
+        [
+          "kraken-futures",
+          "live"
+        ],
+        [
+          "htx-futures",
+          "live"
+        ]
+      ],
+      "normalized_event_type": "MCP_SNAPSHOT",
+      "quality": 1.0,
+      "flags": [],
+      "errors": []
+    }
+  },
+  "actions": [
+    {
+      "step": "initialize",
+      "ok": true,
+      "state": "CONNECTED",
+      "last_error": null
+    },
+    {
+      "step": "tools/list",
+      "ok": true,
+      "count": 22
+    },
+    {
+      "step": "tools/call list_markets",
+      "ok": true,
+      "count": 219
+    },
+    {
+      "step": "tools/call get_market_snapshot BTC",
+      "ok": true,
+      "latency_ms": 33.7
+    },
+    {
+      "step": "tools/call get_market_snapshot ETH",
+      "ok": true,
+      "latency_ms": 17.3
+    }
+  ],
+  "errors": [],
+  "protocol_version": "2025-06-18",
+  "server_info": {
+    "name": "order-flow-mcp",
+    "version": "0.1.0"
+  },
+  "capabilities": {
+    "tools": {
+      "listChanged": true
+    },
+    "prompts": {
+      "listChanged": true
+    }
+  },
+  "list_markets": {
+    "count": 219,
+    "returned": 30,
+    "columns": [
+      "symbol",
+      "name",
+      "kind",
+      "perp_venues",
+      "spot_venues"
+    ],
+    "perp_venues": [
+      "binance-futures",
+      "bybit-futures",
+      "okx-futures",
+      "hyperliquid",
+      "bitget-futures",
+      "deribit",
+      "gate-futures",
+      "kucoin-futures",
+      "kraken-futures",
+      "htx-futures"
+    ],
+    "spot_venues": [
+      "binance-spot",
+      "coinbase-spot",
+      "okx-spot",
+      "bybit-spot",
+      "bitget-spot",
+      "gate-spot",
+      "kucoin-spot",
+      "kraken-spot",
+      "htx-spot"
+    ],
+    "sample_assets": [
+      [
+        "XAUUSDT",
+        "Gold",
+        "metal",
+        "binance-futures,bybit-futures,okx-futures,bitget-futures",
+        ""
+      ],
+      [
+        "XAGUSDT",
+        "Silver",
+        "metal",
+        "binance-futures,bybit-futures,okx-futures,bitget-futures",
+        ""
+      ],
+      [
+        "BTCUSDT",
+        "Bitcoin",
+        "coin",
+        "binance-futures,bybit-futures,okx-futures,bitget-futures,hyperliquid,deribit,gate-futures,kucoin-futures,kraken-futures,htx-futures",
+        "binance-spot,bybit-spot,okx-spot,coinbase-spot,bitget-spot,gate-spot,kucoin-spot,kraken-spot,htx-spot"
+      ],
+      [
+        "ETHUSDT",
+        "Ethereum",
+        "coin",
+        "binance-futures,bybit-futures,okx-futures,bitget-futures,hyperliquid,deribit,gate-futures,kucoin-futures,kraken-futures,htx-futures",
+        "binance-spot,bybit-spot,okx-spot,coinbase-spot,bitget-spot,gate-spot,kucoin-spot,kraken-spot,htx-spot"
+      ],
+      [
+        "ZECUSDT",
+        "Zcash",
+        "coin",
+        "binance-futures,bybit-futures,okx-futures,bitget-futures,hyperliquid,gate-futures,kucoin-futures,kraken-futures,htx-futures",
+        "binance-spot,okx-spot,coinbase-spot,bitget-spot,gate-spot,kucoin-spot,kraken-spot,htx-spot"
+      ]
+    ]
+  },
+  "universe_discovery": {
+    "checked": 15,
+    "supported": 11,
+    "unsupported": [
+      "DOTUSDT",
+      "LTCUSDT",
+      "ATOMUSDT",
+      "APTUSDT"
+    ]
+  },
+  "health_probe": {
+    "ok": true,
+    "checked_at_ms": 1798015761446,
+    "source": "http_health",
+    "version": "0.1.0",
+    "markets": [
+      "BTCUSDT|perpetual|all-perps",
+      "ETHUSDT|perpetual|all-perps"
+    ]
+  },
+  "duration_ms": 1040.1
+}

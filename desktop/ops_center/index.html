@@ -1,0 +1,120 @@
+<!-- Phase 13.3 Ops Center Dashboard (Phase 14.1 adds Order Flow MCP monitor) -->
+<!-- Standalone operational monitoring interface -->
+<!-- Ops Center binds to 127.0.0.1:8087 by default -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>YADUVEER QUANT OS — Ops Center</title>
+  <style>
+    body { font-family: monospace; background: #0d1117; color: #c9d1d9; margin: 0; padding: 20px; }
+    h1 { color: #58a6ff; font-size: 20px; }
+    h2 { color: #79c0ff; font-size: 15px; margin: 0 0 8px; }
+    .section { border: 1px solid #30363d; padding: 12px; margin: 10px 0; border-radius: 6px; }
+    .metric { display: inline-block; margin: 4px 12px; }
+    .label { color: #8b949e; font-size: 11px; }
+    .value { color: #f0f6fc; font-weight: bold; font-size: 13px; }
+    .ok { color: #3fb950; }
+    .bad { color: #f85149; }
+    .na { color: #8b949e; }
+    table { border-collapse: collapse; width: 100%; font-size: 12px; }
+    th, td { border-bottom: 1px solid #21262d; padding: 4px 6px; text-align: left; }
+    th { color: #8b949e; font-weight: normal; }
+    pre { white-space: pre-wrap; font-size: 11px; color: #8b949e; }
+  </style>
+</head>
+<body>
+  <h1>YADUVEER QUANT OS — Ops Center</h1>
+  <p>Standalone operational monitoring (127.0.0.1:8087). Read-only. No trading controls.</p>
+
+  <div class="section"><h2>A. System Overview</h2><div id="system"></div></div>
+  <div class="section"><h2>B. Market Feed</h2><div id="feed"></div></div>
+  <div class="section"><h2>C. Storage</h2><div id="storage"></div></div>
+  <div class="section"><h2>D. Reliability</h2><div id="reliability"></div></div>
+  <div class="section"><h2>E. Order Flow MCP — Multi-Pair Monitor (Phase 14.1)</h2><div id="orderflow"></div></div>
+  <div class="section"><h2>F. Safety</h2><div id="safety"></div></div>
+  <pre id="status">Loading...</pre>
+
+  <script>
+    var esc = function(v) {
+      return String(v === null || v === undefined ? 'NOT_AVAILABLE' : v)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    };
+    var cls = function(v) {
+      if (v === true || /^(CONNECTED|HEALTHY|RUNNING|OK|SUBSCRIBED|PASS)$/i.test(String(v))) return 'ok';
+      if (v === false || /^(DISCONNECTED|ERROR|INVALID|UNSTABLE|UNSUPPORTED)$/i.test(String(v))) return 'bad';
+      return 'na';
+    };
+    var kv = function(label, value) {
+      return '<span class="metric"><span class="label">' + esc(label) +
+        '</span> <span class="value ' + cls(value) + '">' + esc(value) + '</span></span>';
+    };
+    function renderOrderflow(of) {
+      var el = document.getElementById('orderflow');
+      if (!of || typeof of !== 'object') { el.innerHTML = '<span class="na">NOT_AVAILABLE</span>'; return; }
+      if (of.status === 'NOT_AVAILABLE') {
+        el.innerHTML = '<span class="na">Backend orderflow endpoint not available: ' + esc(of.error) + '</span>';
+        return;
+      }
+      if (of.status === 'NOT_ENABLED') {
+        el.innerHTML = '<span class="na">Order Flow MCP runtime is not started. ' + esc(of.note) + '</span>';
+        return;
+      }
+      var html = '';
+      html += kv('status', of.status) + kv('provider_state', of.provider_state) +
+              kv('running', of.running) + kv('conflict_count', of.conflict_count);
+      var p = of.provider || {};
+      html += kv('tools_discovered', p.tools_discovered) + kv('requests', p.requests) +
+              kv('errors', p.errors);
+      var res = of.resources || {};
+      html += kv('cpu_pct', res.cpu_pct) + kv('ram_mb', res.ram_mb);
+      var q = of.queue || {};
+      html += kv('queue_depth', q.depth) + kv('queue_dropped', q.dropped);
+      var syms = of.symbols || {};
+      html += '<table><thead><tr><th>Symbol</th><th>Status</th><th>Subscription</th>' +
+              '<th>Events</th><th>Stored</th><th>Errors</th><th>Freshness ms</th><th>Spread bps</th></tr></thead><tbody>';
+      Object.keys(syms).sort().forEach(function(s) {
+        var r = syms[s] || {};
+        var m = r.metrics || {};
+        html += '<tr><td>' + esc(s) + '</td><td class="' + cls(r.status) + '">' + esc(r.status) +
+                '</td><td>' + esc(r.subscription) + '</td><td>' + esc(r.events) + '</td><td>' +
+                esc(r.stored) + '</td><td>' + esc(r.errors) + '</td><td>' + esc(r.freshness_ms) +
+                '</td><td>' + esc(m.spread_bps) + '</td></tr>';
+      });
+      html += '</tbody></table>';
+      el.innerHTML = html;
+    }
+    async function refresh() {
+      try {
+        var res = await fetch('/api/status');
+        var data = await res.json();
+        var sysEl = document.getElementById('system');
+        var sys = data.system || {};
+        sysEl.innerHTML = kv('connection', data.connection_state) + kv('status', sys.status) +
+                          kv('mode', sys.data_mode) + kv('label', sys.label);
+        var feedEl = document.getElementById('feed');
+        var feed = data.feed || {};
+        feedEl.innerHTML = kv('overall', feed.overall_status) + kv('reconnects', feed.reconnects);
+        var stEl = document.getElementById('storage');
+        var st = data.storage || {};
+        stEl.innerHTML = kv('storage', st.status) + kv('events_written', st.events_written);
+        var relEl = document.getElementById('reliability');
+        var rel = data.reliability || {};
+        relEl.innerHTML = kv('overall', rel.overall) + kv('label', rel.label);
+        var safeEl = document.getElementById('safety');
+        var safe = data.safety || {};
+        safeEl.innerHTML = kv('LIVE_AUTHORIZED', safe.LIVE_AUTHORIZED) +
+                           kv('real_money_orders', safe.real_money_orders) +
+                           kv('production_auth_trading', safe.production_auth_trading);
+        renderOrderflow(data.orderflow);
+        document.getElementById('status').textContent = JSON.stringify(data, null, 2).slice(0, 20000);
+      } catch (e) {
+        document.getElementById('status').textContent = 'Error: ' + e.message;
+      }
+    }
+    setInterval(refresh, 5000);
+    refresh();
+  </script>
+</body>
+</html>
