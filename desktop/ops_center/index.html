@@ -1,4 +1,4 @@
-<!-- Phase 13.3 Ops Center Dashboard (Phase 14.1 Order Flow MCP + Phase 14.2 Research Engine) -->
+<!-- Phase 13.3 Ops Center Dashboard (Phase 14.1 MCP + Phase 14.2 Research + Phase 14.4 Evidence Factory) -->
 <!-- Standalone operational monitoring interface -->
 <!-- Ops Center binds to 127.0.0.1:8087 by default. Read-only. No trading controls. -->
 <!DOCTYPE html>
@@ -54,6 +54,7 @@
     </div>
     <div id="research"></div>
   </div>
+  <div class="section"><h2>H. Market Data Evidence Factory - Streams / Quality / Readiness (Phase 14.4)</h2><div id="evidence"></div></div>
   <div class="section"><h2>F. Safety</h2><div id="safety"></div></div>
   <pre id="status">Loading...</pre>
 
@@ -272,6 +273,45 @@
     document.getElementById('research-symbol').addEventListener('keydown', function(ev) {
       if (ev.key === 'Enter') loadResearch();
     });
+    function renderEvidence(ev) {
+      var el = document.getElementById('evidence');
+      if (!el) return;
+      if (!ev || typeof ev !== 'object' || ev.status === 'NOT_AVAILABLE' || ev.ok === false) {
+        el.innerHTML = '<span class="na">NOT_AVAILABLE' +
+          (ev && (ev.reason || ev.error) ? ': ' + esc(ev.reason || ev.error) : '') + '</span>';
+        return;
+      }
+      var html = '';
+      var ds = ev.dataset || {};
+      html += kv('collector_status', ev.status) + kv('rows', ds.rows) + kv('files', ds.files) +
+              kv('bytes', ds.bytes) + kv('sequence_gaps', ev.sequence_gaps) +
+              kv('queue_drops', ev.queue_drops) + kv('resyncs', ev.resyncs) +
+              kv('live_authorized', ev.live_authorized);
+      var ph = ev.provider_health || {};
+      html += '<h3>Provider health</h3>';
+      Object.keys(ph).forEach(function(k) {
+        var v = ph[k] || {};
+        var st = v.status;
+        if (!st && v.endpoint_status && Object.keys(v.endpoint_status).length) st = Object.keys(v.endpoint_status).map(function(x) { return x + ':' + v.endpoint_status[x]; }).join(' ');
+        html += kv(k + '.status', st || 'NOT_AVAILABLE') + kv(k + '.last_error', v.last_error || 'none');
+      });
+      html += '<h3>Per-symbol stream evidence and readiness</h3><table><tr><th>symbol</th><th>events</th><th>freshness_ms</th><th>stale</th><th>depth_gaps</th><th>resyncs</th><th>synced</th><th>readiness</th></tr>';
+      var ps = ev.per_symbol || {};
+      Object.keys(ps).sort().forEach(function(sym) {
+        var r = ps[sym] || {};
+        html += '<tr><td>' + esc(sym) + '</td><td>' + esc(r.events) + '</td><td>' + esc(r.freshness_ms) +
+                '</td><td class="' + cls(r.stale) + '">' + esc(r.stale) + '</td><td>' + esc(r.depth_gaps) +
+                '</td><td>' + esc(r.depth_resyncs) + '</td><td>' + esc(r.synced) + '</td><td>' +
+                esc((r.readiness || {}).status) + '</td></tr>';
+      });
+      html += '</table>';
+      var rs = ev.resources || {};
+      html += '<h3>Resources</h3>' + kv('cpu_system_pct', rs.cpu_percent_system) +
+              kv('process_rss_mb', rs.process_rss_mb) + kv('ram_used_pct', rs.system_ram_used_pct) +
+              kv('disk_free_gb', rs.disk_free_gb);
+      html += '<div class="small">Read-only evidence store. Readiness thresholds are configurable defaults, not proven laws. LIVE_AUTHORIZED = UNREACHABLE.</div>';
+      el.innerHTML = html;
+    }
     async function refresh() {
       try {
         var res = await fetch('/api/status');
@@ -301,6 +341,7 @@
           }).join(' ');
         }
         renderOrderflow(data.orderflow);
+        renderEvidence(data.evidence);
         var symInput = (document.getElementById('research-symbol').value || 'BTCUSDT').trim().toUpperCase();
         if (symInput === 'BTCUSDT' && data.research && data.research.features) {
           renderResearch(data.research, 'BTCUSDT');

@@ -991,6 +991,45 @@ class QuantOS:
             "error": None,
         })
 
+    # --------------------------------------------------- Phase 14.4 evidence
+    def evidence_status(self) -> dict:
+        """Phase 14.4: read-only evidence factory status (no fabricated values)."""
+        from .data.evidence_factory import collect_ops_status
+        return json_safe(collect_ops_status())
+
+    def evidence_readiness(self, symbol: str | None = None) -> dict:
+        """Phase 14.4: per-symbol / per-strategy data readiness classification."""
+        from .data.evidence_factory import collect_ops_status, READINESS_CLASSIFIER_VERSION, READINESS_STATUSES
+        st = collect_ops_status()
+        if symbol:
+            sym = symbol.upper()
+            ps = (st.get("per_symbol") or {}).get(sym)
+            return json_safe({
+                "ok": bool(st.get("ok")), "symbol": sym, "status": st.get("status"),
+                "readiness": ps, "classifier_version": READINESS_CLASSIFIER_VERSION,
+                "allowed_statuses": list(READINESS_STATUSES),
+                "provider_health": st.get("provider_health"), "resources": st.get("resources"),
+                "research_only": True, "live_authorized": "UNREACHABLE",
+                "note": "Readiness thresholds are configurable defaults, not proven laws.",
+            })
+        return json_safe({
+            "ok": bool(st.get("ok")), "status": st.get("status"),
+            "readiness": st.get("readiness"), "per_symbol": st.get("per_symbol"),
+            "classifier_version": READINESS_CLASSIFIER_VERSION,
+            "allowed_statuses": list(READINESS_STATUSES),
+            "research_only": True, "live_authorized": "UNREACHABLE",
+        })
+
+    def evidence_datasets(self) -> dict:
+        """Phase 14.4: evidence store dataset inventory (manifest-backed)."""
+        from .data.evidence_factory import collect_ops_status
+        st = collect_ops_status()
+        return json_safe({
+            "ok": bool(st.get("ok")), "evidence_root": st.get("evidence_root"),
+            "dataset": st.get("dataset"), "data_mode": st.get("data_mode"),
+            "note": st.get("note"), "research_only": True, "live_authorized": "UNREACHABLE",
+        })
+
     def llm_review(self, symbol: str | None = None) -> dict:
         """Offline narrative review. Uses YQ_LLM_CMD if set; never runs in the hot path."""
         with self._state_lock:

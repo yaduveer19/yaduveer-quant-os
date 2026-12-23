@@ -44,3 +44,7 @@ Thumbs.db
 .DS_Store
 .idea/
 .vscode/
+
+# Phase 14.4 Python source package (not runtime data)
+!python/yq/data/
+!python/yq/data/*.py

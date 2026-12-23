@@ -31,10 +31,8 @@ DATASET_ENGINE_VERSION = "dataset_engine_v1"
 DATASET_SCHEMA_VERSION = "phase14_3_dataset_v1"
 POINT_IN_TIME_VERSION = "orderflow_pit_v1"
 
-ROOT = Path(__file__).resolve().parents[3]
-HISTORICAL_ROOT = ROOT / "data" / "historical" / "historical"
-MARKET_STORE_ROOT = ROOT / "data" / "market"
-MCP_CAPTURE_DEFAULT = ROOT / "reports" / "phase14_2" / "CAPTURED_MCP_EVENTS.json"
+from ..paths import REPO_ROOT as ROOT, HISTORICAL_ROOT, MARKET_STORE_ROOT, REPORTS_ROOT
+MCP_CAPTURE_DEFAULT = REPORTS_ROOT / "phase14_2" / "CAPTURED_MCP_EVENTS.json"
 
 INTERVAL_MS = {
     "1m": 60_000, "3m": 180_000, "5m": 300_000, "15m": 900_000,
@@ -69,6 +67,11 @@ def ts_to_ms(v: Any) -> int | None:
         s = v.strip()
         if not s:
             return None
+        try:
+            # Numeric strings are epoch values, not ISO dates.
+            return ts_to_ms(float(s))
+        except ValueError:
+            pass
         try:
             dt = datetime.fromisoformat(s.replace("Z", "+00:00"))
             if dt.tzinfo is None:

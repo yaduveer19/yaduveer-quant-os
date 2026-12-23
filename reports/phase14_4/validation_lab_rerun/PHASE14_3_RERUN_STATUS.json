@@ -1,0 +1,16 @@
+{
+  "phase": "phase14_3_rerun",
+  "status": "INSUFFICIENT_DATA",
+  "symbols_analyzed": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "SOLUSDT",
+    "BNBUSDT",
+    "XRPUSDT",
+    "PAXGUSDT"
+  ],
+  "total_strategies_evaluated": 72,
+  "evidence_json": "C:\\Users\\nishant yadav\\yaduveer-quant-ai\\reports\\phase14_4\\validation_lab_rerun\\evidence.json",
+  "generated_at_utc": "2026-12-23T20:48:08.551374+00:00",
+  "error_count": 0
+}

@@ -1,0 +1,398 @@
+{
+  "phase": "phase14_3",
+  "repaired_by": "phase14_4",
+  "generated_at_utc": "2026-12-23T20:48:08.551374+00:00",
+  "symbols_analyzed": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "SOLUSDT",
+    "BNBUSDT",
+    "XRPUSDT",
+    "PAXGUSDT"
+  ],
+  "dataset_engine_version": "dataset_engine_v1",
+  "backtest_engine_version": "orderflow_event_bt_v1",
+  "validation_engine_version": "of_validation_v1",
+  "walk_forward_version": "walk_forward_v1",
+  "promotion_framework_version": "phase14_3_promotion_v1",
+  "strategy_ids": [
+    "of_momentum_continuation",
+    "of_cvd_price_divergence",
+    "of_absorption_reversal",
+    "of_liquidity_sweep_reclaim",
+    "of_vwap_mean_reversion",
+    "of_volume_profile_auction",
+    "of_obi_continuation",
+    "of_oi_price_interaction",
+    "of_funding_basis_dislocation",
+    "of_mtf_trend_continuation",
+    "of_volatility_breakout",
+    "of_cross_venue_divergence"
+  ],
+  "paths": {
+    "repo_root": "C:\\Users\\nishant yadav\\yaduveer-quant-ai",
+    "data_root": "C:\\Users\\nishant yadav\\yaduveer-quant-ai\\data",
+    "historical_root": "C:\\Users\\nishant yadav\\yaduveer-quant-ai\\data\\historical\\historical",
+    "historical_nested_root": "C:\\Users\\nishant yadav\\yaduveer-quant-ai\\data\\historical\\historical",
+    "historical_flat_root": "C:\\Users\\nishant yadav\\yaduveer-quant-ai\\data\\historical",
+    "market_store_root": "C:\\Users\\nishant yadav\\yaduveer-quant-ai\\data\\market",
+    "reports_root": "C:\\Users\\nishant yadav\\yaduveer-quant-ai\\reports",
+    "config_root": "C:\\Users\\nishant yadav\\yaduveer-quant-ai\\config",
+    "evidence_root": "C:\\Users\\nishant yadav\\yaduveer-quant-ai\\data\\evidence",
+    "research_root": "C:\\Users\\nishant yadav\\yaduveer-quant-ai\\data\\research"
+  },
+  "mcp_source_summary": {
+    "source_path": "C:\\Users\\nishant yadav\\yaduveer-quant-ai\\reports\\phase14_2\\CAPTURED_MCP_EVENTS.json",
+    "raw_event_count": 64,
+    "raw_events_per_symbol": {
+      "BTCUSDT": 64
+    },
+    "normalized_event_count": 64,
+    "normalized_events_per_symbol": {
+      "BTCUSDT": 64
+    },
+    "note": "Strict per-symbol filtering: an event goes only to its own symbol."
+  },
+  "per_symbol": {
+    "BTCUSDT": {
+      "candle_count": 720,
+      "funding_row_count": 90,
+      "mcp_event_count": 64,
+      "mcp_timestamps": 4,
+      "integrity_status": "OK",
+      "integrity_issues": [
+        "MISSING_TIMESTAMP"
+      ],
+      "coverage_pct": 100.0
+    },
+    "ETHUSDT": {
+      "candle_count": 720,
+      "funding_row_count": 90,
+      "mcp_event_count": 0,
+      "mcp_timestamps": 0,
+      "integrity_status": "UNAVAILABLE",
+      "integrity_issues": [
+        "NO_MCP_EVENTS_FOR_SYMBOL"
+      ],
+      "coverage_pct": 0.0
+    },
+    "SOLUSDT": {
+      "candle_count": 720,
+      "funding_row_count": 90,
+      "mcp_event_count": 0,
+      "mcp_timestamps": 0,
+      "integrity_status": "UNAVAILABLE",
+      "integrity_issues": [
+        "NO_MCP_EVENTS_FOR_SYMBOL"
+      ],
+      "coverage_pct": 0.0
+    },
+    "BNBUSDT": {
+      "candle_count": 720,
+      "funding_row_count": 90,
+      "mcp_event_count": 0,
+      "mcp_timestamps": 0,
+      "integrity_status": "UNAVAILABLE",
+      "integrity_issues": [
+        "NO_MCP_EVENTS_FOR_SYMBOL"
+      ],
+      "coverage_pct": 0.0
+    },
+    "XRPUSDT": {
+      "candle_count": 720,
+      "funding_row_count": 90,
+      "mcp_event_count": 0,
+      "mcp_timestamps": 0,
+      "integrity_status": "UNAVAILABLE",
+      "integrity_issues": [
+        "NO_MCP_EVENTS_FOR_SYMBOL"
+      ],
+      "coverage_pct": 0.0
+    },
+    "PAXGUSDT": {
+      "candle_count": 720,
+      "funding_row_count": 180,
+      "mcp_event_count": 0,
+      "mcp_timestamps": 0,
+      "integrity_status": "UNAVAILABLE",
+      "integrity_issues": [
+        "NO_MCP_EVENTS_FOR_SYMBOL"
+      ],
+      "coverage_pct": 0.0
+    }
+  },
+  "strategy_evaluation": {
+    "BTCUSDT": {
+      "strategy_count": 12,
+      "snapshots": 4,
+      "signals_found": 48,
+      "candidate_signals": 0,
+      "regime": "LIQUIDITY_DRIVEN",
+      "verdict": "NO_TRADE",
+      "evaluated_strategies": {
+        "of_momentum_continuation": "INSUFFICIENT_DATA",
+        "of_cvd_price_divergence": "INSUFFICIENT_DATA",
+        "of_absorption_reversal": "INSUFFICIENT_DATA",
+        "of_liquidity_sweep_reclaim": "INSUFFICIENT_DATA",
+        "of_vwap_mean_reversion": "INSUFFICIENT_DATA",
+        "of_volume_profile_auction": "INSUFFICIENT_DATA",
+        "of_obi_continuation": "INSUFFICIENT_DATA",
+        "of_oi_price_interaction": "INSUFFICIENT_DATA",
+        "of_funding_basis_dislocation": "INSUFFICIENT_DATA",
+        "of_mtf_trend_continuation": "INSUFFICIENT_DATA",
+        "of_volatility_breakout": "INSUFFICIENT_DATA",
+        "of_cross_venue_divergence": "INSUFFICIENT_DATA"
+      }
+    },
+    "ETHUSDT": {
+      "strategy_count": 12,
+      "snapshots": 0,
+      "signals_found": 0,
+      "candidate_signals": 0,
+      "regime": "UNKNOWN",
+      "verdict": "INSUFFICIENT_DATA",
+      "evaluated_strategies": {
+        "of_momentum_continuation": "INSUFFICIENT_DATA",
+        "of_cvd_price_divergence": "INSUFFICIENT_DATA",
+        "of_absorption_reversal": "INSUFFICIENT_DATA",
+        "of_liquidity_sweep_reclaim": "INSUFFICIENT_DATA",
+        "of_vwap_mean_reversion": "INSUFFICIENT_DATA",
+        "of_volume_profile_auction": "INSUFFICIENT_DATA",
+        "of_obi_continuation": "INSUFFICIENT_DATA",
+        "of_oi_price_interaction": "INSUFFICIENT_DATA",
+        "of_funding_basis_dislocation": "INSUFFICIENT_DATA",
+        "of_mtf_trend_continuation": "INSUFFICIENT_DATA",
+        "of_volatility_breakout": "INSUFFICIENT_DATA",
+        "of_cross_venue_divergence": "INSUFFICIENT_DATA"
+      }
+    },
+    "SOLUSDT": {
+      "strategy_count": 12,
+      "snapshots": 0,
+      "signals_found": 0,
+      "candidate_signals": 0,
+      "regime": "UNKNOWN",
+      "verdict": "INSUFFICIENT_DATA",
+      "evaluated_strategies": {
+        "of_momentum_continuation": "INSUFFICIENT_DATA",
+        "of_cvd_price_divergence": "INSUFFICIENT_DATA",
+        "of_absorption_reversal": "INSUFFICIENT_DATA",
+        "of_liquidity_sweep_reclaim": "INSUFFICIENT_DATA",
+        "of_vwap_mean_reversion": "INSUFFICIENT_DATA",
+        "of_volume_profile_auction": "INSUFFICIENT_DATA",
+        "of_obi_continuation": "INSUFFICIENT_DATA",
+        "of_oi_price_interaction": "INSUFFICIENT_DATA",
+        "of_funding_basis_dislocation": "INSUFFICIENT_DATA",
+        "of_mtf_trend_continuation": "INSUFFICIENT_DATA",
+        "of_volatility_breakout": "INSUFFICIENT_DATA",
+        "of_cross_venue_divergence": "INSUFFICIENT_DATA"
+      }
+    },
+    "BNBUSDT": {
+      "strategy_count": 12,
+      "snapshots": 0,
+      "signals_found": 0,
+      "candidate_signals": 0,
+      "regime": "UNKNOWN",
+      "verdict": "INSUFFICIENT_DATA",
+      "evaluated_strategies": {
+        "of_momentum_continuation": "INSUFFICIENT_DATA",
+        "of_cvd_price_divergence": "INSUFFICIENT_DATA",
+        "of_absorption_reversal": "INSUFFICIENT_DATA",
+        "of_liquidity_sweep_reclaim": "INSUFFICIENT_DATA",
+        "of_vwap_mean_reversion": "INSUFFICIENT_DATA",
+        "of_volume_profile_auction": "INSUFFICIENT_DATA",
+        "of_obi_continuation": "INSUFFICIENT_DATA",
+        "of_oi_price_interaction": "INSUFFICIENT_DATA",
+        "of_funding_basis_dislocation": "INSUFFICIENT_DATA",
+        "of_mtf_trend_continuation": "INSUFFICIENT_DATA",
+        "of_volatility_breakout": "INSUFFICIENT_DATA",
+        "of_cross_venue_divergence": "INSUFFICIENT_DATA"
+      }
+    },
+    "XRPUSDT": {
+      "strategy_count": 12,
+      "snapshots": 0,
+      "signals_found": 0,
+      "candidate_signals": 0,
+      "regime": "UNKNOWN",
+      "verdict": "INSUFFICIENT_DATA",
+      "evaluated_strategies": {
+        "of_momentum_continuation": "INSUFFICIENT_DATA",
+        "of_cvd_price_divergence": "INSUFFICIENT_DATA",
+        "of_absorption_reversal": "INSUFFICIENT_DATA",
+        "of_liquidity_sweep_reclaim": "INSUFFICIENT_DATA",
+        "of_vwap_mean_reversion": "INSUFFICIENT_DATA",
+        "of_volume_profile_auction": "INSUFFICIENT_DATA",
+        "of_obi_continuation": "INSUFFICIENT_DATA",
+        "of_oi_price_interaction": "INSUFFICIENT_DATA",
+        "of_funding_basis_dislocation": "INSUFFICIENT_DATA",
+        "of_mtf_trend_continuation": "INSUFFICIENT_DATA",
+        "of_volatility_breakout": "INSUFFICIENT_DATA",
+        "of_cross_venue_divergence": "INSUFFICIENT_DATA"
+      }
+    },
+    "PAXGUSDT": {
+      "strategy_count": 12,
+      "snapshots": 0,
+      "signals_found": 0,
+      "candidate_signals": 0,
+      "regime": "UNKNOWN",
+      "verdict": "INSUFFICIENT_DATA",
+      "evaluated_strategies": {
+        "of_momentum_continuation": "INSUFFICIENT_DATA",
+        "of_cvd_price_divergence": "INSUFFICIENT_DATA",
+        "of_absorption_reversal": "INSUFFICIENT_DATA",
+        "of_liquidity_sweep_reclaim": "INSUFFICIENT_DATA",
+        "of_vwap_mean_reversion": "INSUFFICIENT_DATA",
+        "of_volume_profile_auction": "INSUFFICIENT_DATA",
+        "of_obi_continuation": "INSUFFICIENT_DATA",
+        "of_oi_price_interaction": "INSUFFICIENT_DATA",
+        "of_funding_basis_dislocation": "INSUFFICIENT_DATA",
+        "of_mtf_trend_continuation": "INSUFFICIENT_DATA",
+        "of_volatility_breakout": "INSUFFICIENT_DATA",
+        "of_cross_venue_divergence": "INSUFFICIENT_DATA"
+      }
+    }
+  },
+  "baselines_on_1h_candles": {
+    "buy_and_hold": {
+      "trades": 1,
+      "net_return_pct": -0.0981,
+      "gross_return_pct": -0.0951
+    },
+    "momentum": {
+      "trades": 58,
+      "net_return_pct": -1.5805,
+      "gross_return_pct": 0.4323
+    },
+    "mean_reversion": {
+      "trades": 51,
+      "net_return_pct": -3.1213,
+      "gross_return_pct": -1.4918
+    },
+    "flat": {
+      "trades": 0,
+      "net_return_pct": 0.0,
+      "gross_return_pct": 0.0
+    },
+    "random_entry": {
+      "trades": 26,
+      "net_return_pct": -0.0083,
+      "gross_return_pct": 0.7623
+    }
+  },
+  "baseline_symbol": "BTCUSDT",
+  "walk_forward": {
+    "ok": false,
+    "folds": [],
+    "reason": "NO_SNAPSHOTS_FOR_WALK_FORWARD",
+    "n_snapshots": 4
+  },
+  "statistical_validation": {
+    "statistical_validation_version": "of_validation_v1",
+    "trades": 0,
+    "independent_observations_note": "Trades on overlapping bars/symbols are not independent; sample counts below are trade counts unless stated.",
+    "status": "INSUFFICIENT_DATA",
+    "reason": "FEWER_THAN_5_TRADES",
+    "bootstrap_ci": {
+      "ok": false,
+      "reason": "INSUFFICIENT_SAMPLES",
+      "n": 0
+    },
+    "block_bootstrap": {
+      "ok": false,
+      "reason": "INSUFFICIENT_SAMPLES",
+      "n": 0
+    },
+    "permutation": {
+      "ok": false,
+      "reason": "INSUFFICIENT_SAMPLES",
+      "n": 0
+    },
+    "multiple_testing": null,
+    "deflated_sharpe": null,
+    "pbo": null
+  },
+  "promotion_statuses": {
+    "BTCUSDT": "INSUFFICIENT_DATA",
+    "ETHUSDT": "INSUFFICIENT_DATA",
+    "SOLUSDT": "INSUFFICIENT_DATA",
+    "BNBUSDT": "INSUFFICIENT_DATA",
+    "XRPUSDT": "INSUFFICIENT_DATA",
+    "PAXGUSDT": "INSUFFICIENT_DATA"
+  },
+  "promotion_details": {
+    "BTCUSDT": {
+      "status": "INSUFFICIENT_DATA",
+      "reason": "FEWER_THAN_MIN_INDEPENDENT_OBSERVATIONS",
+      "mcp_event_count": 64,
+      "independent_timestamps": 4,
+      "candidate_signals": 0
+    },
+    "ETHUSDT": {
+      "status": "INSUFFICIENT_DATA",
+      "reason": "NO_MCP_EVENTS_FOR_SYMBOL",
+      "mcp_event_count": 0,
+      "independent_timestamps": 0,
+      "candidate_signals": 0
+    },
+    "SOLUSDT": {
+      "status": "INSUFFICIENT_DATA",
+      "reason": "NO_MCP_EVENTS_FOR_SYMBOL",
+      "mcp_event_count": 0,
+      "independent_timestamps": 0,
+      "candidate_signals": 0
+    },
+    "BNBUSDT": {
+      "status": "INSUFFICIENT_DATA",
+      "reason": "NO_MCP_EVENTS_FOR_SYMBOL",
+      "mcp_event_count": 0,
+      "independent_timestamps": 0,
+      "candidate_signals": 0
+    },
+    "XRPUSDT": {
+      "status": "INSUFFICIENT_DATA",
+      "reason": "NO_MCP_EVENTS_FOR_SYMBOL",
+      "mcp_event_count": 0,
+      "independent_timestamps": 0,
+      "candidate_signals": 0
+    },
+    "PAXGUSDT": {
+      "status": "INSUFFICIENT_DATA",
+      "reason": "NO_MCP_EVENTS_FOR_SYMBOL",
+      "mcp_event_count": 0,
+      "independent_timestamps": 0,
+      "candidate_signals": 0
+    }
+  },
+  "candidate_signals_total": 0,
+  "cost_sensitivity": {
+    "cost_grid_labels": [
+      "low",
+      "base",
+      "high",
+      "stress"
+    ],
+    "rows": [],
+    "trades_total": 0,
+    "positive_net_across_all_costs": null,
+    "note": "No candidate signals at any cost level; INSUFFICIENT_DATA."
+  },
+  "portfolio_validation": {
+    "signals_considered": 0,
+    "trades": 0,
+    "net_return_pct": 0.0,
+    "max_drawdown_pct": 0.0,
+    "ok": false,
+    "reason": "NO_CANDIDATE_SIGNALS"
+  },
+  "errors": [],
+  "error_count": 0,
+  "honest_answer": {
+    "answer": "INSUFFICIENT_DATA",
+    "reason": "Only captured MCP order-flow evidence exists (per-symbol counts in mcp_source_summary). No statistically defensible repeatable net edge can be claimed for any of the 12 strategies on unseen data after costs.",
+    "live_authorized": "UNREACHABLE",
+    "research_only": true
+  }
+}

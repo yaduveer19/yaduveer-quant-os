@@ -106,6 +106,22 @@ def _get_orderflow_status(backend_url: str) -> dict:
     return {"status": "NOT_AVAILABLE", "error": err}
 
 
+def _get_evidence_status(backend_url: str) -> dict:
+    """Phase 14.4 evidence factory status (read-only, never fabricates)."""
+    data, err = _fetch_backend("/api/evidence/status", backend_url)
+    if data is not None:
+        return data
+    return {"status": "NOT_AVAILABLE", "error": err}
+
+
+def _get_evidence_readiness(backend_url: str) -> dict:
+    """Phase 14.4 per-symbol data readiness (read-only)."""
+    data, err = _fetch_backend("/api/evidence/readiness", backend_url)
+    if data is not None:
+        return data
+    return {"status": "NOT_AVAILABLE", "error": err}
+
+
 RESEARCH_ENDPOINTS = ("/api/research/features", "/api/research/regime",
                       "/api/research/strategies", "/api/research/signals",
                       "/api/research/data-quality")
@@ -152,6 +168,7 @@ def _get_full_status(backend_url: str) -> dict:
             "reliability": {"status": "NOT_AVAILABLE"},
             "state": {"status": "NOT_AVAILABLE"},
             "research": {"status": "NOT_AVAILABLE"},
+            "evidence": {"status": "NOT_AVAILABLE"},
             "data_distinctions": DATA_DISTINCTIONS,
             "safety": {
                 "production_auth_trading": "BLOCKED",
@@ -189,6 +206,7 @@ def _get_full_status(backend_url: str) -> dict:
         "state": state,
                     "orderflow": orderflow,
             "research": _get_research_bundle(backend_url, "BTCUSDT"),
+            "evidence": _get_evidence_status(backend_url),
             "data_distinctions": DATA_DISTINCTIONS,
             "safety": {
                 "production_auth_trading": "BLOCKED",
@@ -245,6 +263,12 @@ class OpsCenterHandler(BaseHTTPRequestHandler):
                 if part.startswith("symbol="):
                     sym = part.split("=", 1)[1] or "BTCUSDT"
             self._send_json(_get_research_bundle(backend_url, sym))
+        elif path == "/api/evidence":
+            backend_url = getattr(self.server, "backend_url", DEFAULT_BACKEND_URL)
+            self._send_json(_get_evidence_status(backend_url))
+        elif path == "/api/evidence/readiness":
+            backend_url = getattr(self.server, "backend_url", DEFAULT_BACKEND_URL)
+            self._send_json(_get_evidence_readiness(backend_url))
         elif path == "/api/connection":
             self._send_json({
                 "state": _connection_state["state"],

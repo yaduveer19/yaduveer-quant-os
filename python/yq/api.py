@@ -230,6 +230,25 @@ def research_challenge_sim(req: ChallengeSimRequest):
     return get_os().research_challenge_sim(req.model_dump())
 
 
+@app.get("/api/evidence/status")
+def evidence_status():
+    """Phase 14.4: read-only evidence factory provider/stream/queue/resource status."""
+    return get_os().evidence_status()
+
+
+@app.get("/api/evidence/readiness")
+def evidence_readiness(symbol: str | None = Query(default=None)):
+    """Phase 14.4: per-symbol and per-strategy data readiness classification."""
+    sym = _symbol(symbol) if symbol else None
+    return get_os().evidence_readiness(sym)
+
+
+@app.get("/api/evidence/datasets")
+def evidence_datasets():
+    """Phase 14.4: evidence store dataset inventory."""
+    return get_os().evidence_datasets()
+
+
 @app.get("/api/agents")
 def agents():
     return {"agents": AGENT_REGISTRY, "note": ("Status is honest: ACTIVE means implemented for the current data path; "
