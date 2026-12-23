@@ -34,6 +34,9 @@ DEFAULT_TOOLS = {
     "get_big_trades": {"enabled": False, "interval_sec": 30.0},
     "get_microstructure_events": {"enabled": False, "interval_sec": 30.0},
     "get_venue_comparison": {"enabled": False, "interval_sec": 30.0},
+    "get_liquidity_heatmap": {"enabled": False, "interval_sec": 30.0},
+    "get_spot_perp_flow": {"enabled": False, "interval_sec": 30.0},
+    "get_liquidation_levels": {"enabled": False, "interval_sec": 60.0},
 }
 
 DEFAULT_TOOL_ARGS: dict[str, dict[str, Any]] = {
@@ -43,11 +46,14 @@ DEFAULT_TOOL_ARGS: dict[str, dict[str, Any]] = {
     "get_liquidations": {"wait_seconds": 2},
     "get_footprint": {"candles": 6, "max_rows": 24, "timeframe": "5m", "wait_seconds": 2},
     "get_volume_profile": {"rows": 40, "value_area_pct": 70, "wait_seconds": 2},
-    "get_flow_series": {"wait_seconds": 2},
+    "get_flow_series": {"wait_seconds": 2, "interval_seconds": 60, "bars": 60},
     "get_trades": {"limit": 50, "wait_seconds": 2},
     "get_big_trades": {"wait_seconds": 2},
     "get_microstructure_events": {"window_minutes": 60, "limit": 20, "wait_seconds": 2},
     "get_venue_comparison": {"wait_seconds": 2},
+    "get_liquidity_heatmap": {"wait_seconds": 2, "minutes": 10, "rows": 8, "columns": 8},
+    "get_spot_perp_flow": {"wait_seconds": 2, "interval_seconds": 60, "bars": 10},
+    "get_liquidation_levels": {"window": "24h", "levels": 5, "columns": 6},
 }
 
 DEFAULT_CONFIG: dict[str, Any] = {

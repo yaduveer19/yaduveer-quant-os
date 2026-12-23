@@ -43,17 +43,29 @@ TOOL_EVENT_TYPES = {
 }
 CONTROL_TOOLS = frozenset({"list_markets", "watch_markets", "list_active_markets"})
 
+# Expected keys are reconciled against the live order-flow-mcp v0.1.0 payloads
+# (probed 2026-12-23). Legacy key names used by earlier tests are accepted too.
 EXPECTED_KEYS = {
     "get_market_snapshot": ("price", "session", "flow"),
     "get_order_book": ("bids", "asks", "mid"),
     "get_footprint": ("candles",),
     "get_volume_profile": ("rows", "poc"),
     "get_flow_series": ("bars",),
-    "get_derivatives": ("derivatives",),
-    "get_liquidations": ("liquidations",),
+    "get_derivatives": ("aggregate", "venues"),
+    "get_liquidations": ("summary", "venues_with_liquidation_feed"),
+    "get_big_trades": ("summary", "trades"),
     "get_microstructure_events": ("events",),
+    "get_venue_comparison": ("venues",),
+    "get_liquidity_heatmap": ("rows", "persistent_walls"),
+    "get_spot_perp_flow": ("windows", "rows"),
+    "get_liquidation_levels": ("totals", "magnet_above", "magnet_below"),
     "scan_markets": ("rows",),
     "get_trades": ("trades",),
+}
+# Alternative key present in payloads for a few tools (legacy or nested form).
+EXPECTED_ALT_KEYS = {
+    "get_derivatives": ("derivatives",),
+    "get_liquidations": ("liquidations",),
 }
 
 MAX_RAW_CHARS = 16000
@@ -321,7 +333,13 @@ class CanonicalNormalizer:
             self.counts["out_of_order"] += 1
 
         expected = EXPECTED_KEYS.get(tool, ())
+        alt = EXPECTED_ALT_KEYS.get(tool, ())
         present = sum(1 for k in expected if payload.get(k) not in (None, [], {}))
+        if present == 0 and alt:
+            alt_present = sum(1 for k in alt if payload.get(k) not in (None, [], {}))
+            if alt_present:
+                expected = alt
+                present = alt_present
         completeness = (present / len(expected)) if expected else 1.0
         if expected and present < len(expected):
             flags.append("INCOMPLETE_DATA")
@@ -414,7 +432,7 @@ class CanonicalNormalizer:
             side = str(rec.get("aggressor") or "").lower()
             venue = str(rec.get("venue") or "unknown")
             tid_src = f"{ts}|{venue}|{price}|{qty}|{idx}"
-            trade_id = int.from_bytes(hashlib.sha256(tid_src.encode()).digest()[:8], "big")
+            trade_id = int.from_bytes(hashlib.sha256(tid_src.encode()).digest()[:8], "big") & 0x7FFFFFFFFFFFFFFF
             key = f"TRADE|{sym}|{trade_id}"
             if self.dedupe.check(key):
                 self.counts["duplicates"] += 1

@@ -41,6 +41,26 @@ SCAN_METRIC_MAP = {
 }
 
 
+def _money(v: Any) -> float | None:
+    """Parse provider money strings like '$19.27B', '$7.5K', '$167.91M' to float."""
+    if isinstance(v, (int, float)):
+        return float(v)
+    if not isinstance(v, str):
+        return None
+    s = v.strip().replace("$", "").replace(",", "")
+    mult = 1.0
+    if s.endswith(("B", "b")):
+        mult, s = 1e9, s[:-1]
+    elif s.endswith(("M", "m")):
+        mult, s = 1e6, s[:-1]
+    elif s.endswith(("K", "k")):
+        mult, s = 1e3, s[:-1]
+    try:
+        return float(s) * mult
+    except ValueError:
+        return None
+
+
 def _num(v: Any) -> float | None:
     try:
         if v is None or isinstance(v, bool):
@@ -576,16 +596,71 @@ class OrderFlowRuntime:
                       "obi": _num(payload.get("obi")) or m.get("obi"),
                       "book_updated_ms": self.clock()})
         elif tool == "get_derivatives":
-            d = payload.get("derivatives") or {}
-            if isinstance(d, dict):
+            d = payload.get("derivatives") if isinstance(payload.get("derivatives"), dict) else None
+            if d is None:
+                agg = payload.get("aggregate") if isinstance(payload.get("aggregate"), dict) else {}
+                d = {"open_interest": agg.get("open_interest"),
+                     "funding_8h_pct": agg.get("funding_8h_pct"),
+                     "basis_bps": agg.get("basis_bps"),
+                     "mark": agg.get("mark")}
+                for row in payload.get("oi_changes") or []:
+                    if isinstance(row, dict) and row.get("window_m") in (5, "5"):
+                        d["oi_change_5m_pct"] = row.get("oi_change_pct")
+                        d["oi_regime_5m"] = row.get("regime")
+            if isinstance(d, dict) and d:
                 m.update({"open_interest": _num(d.get("open_interest")),
                           "funding_8h_pct": _num(d.get("funding_8h_pct")),
-                          "oi_change_5m_pct": _num(d.get("oi_change_5m_pct")) or m.get("oi_change_5m_pct")})
+                          "basis_bps": _num(d.get("basis_bps")) if d.get("basis_bps") is not None else m.get("basis_bps"),
+                          "oi_change_5m_pct": _num(d.get("oi_change_5m_pct")) if d.get("oi_change_5m_pct") is not None else m.get("oi_change_5m_pct"),
+                          "oi_regime_5m": d.get("oi_regime_5m") or m.get("oi_regime_5m")})
         elif tool == "get_liquidations":
             liq = payload.get("summary") or payload.get("liquidations") or {}
             if isinstance(liq, dict):
                 m["liquidations_updated_ms"] = self.clock()
-                m["cascade"] = payload.get("cascade")
+                m["cascade_now"] = bool(liq.get("cascade_now", False))
+                m["long_liquidated_usd"] = _money(liq.get("long_liquidated_usd"))
+                m["short_liquidated_usd"] = _money(liq.get("short_liquidated_usd"))
+        elif tool == "get_volume_profile":
+            m.update({"poc": _num(payload.get("poc")), "vah": _num(payload.get("vah")),
+                      "val": _num(payload.get("val")), "vp_delta": _num(payload.get("delta")),
+                      "vp_updated_ms": self.clock()})
+        elif tool == "get_footprint":
+            candles = payload.get("candles") or []
+            last = candles[-1] if candles and isinstance(candles[-1], dict) else {}
+            if last:
+                m.update({"footprint_delta": _num(last.get("delta")),
+                          "footprint_cvd": _num(last.get("cvd")),
+                          "footprint_poc": _num(last.get("poc")),
+                          "footprint_updated_ms": self.clock()})
+        elif tool == "get_flow_series":
+            m.update({"session_cvd": _num(payload.get("session_cvd")),
+                      "realized_vol_5m_ann_pct": _num(payload.get("realized_vol_5m_ann_pct")) or m.get("realized_vol_5m_ann_pct"),
+                      "flow_updated_ms": self.clock()})
+        elif tool == "get_big_trades":
+            sm = payload.get("summary") or {}
+            m.update({"big_trade_count": _num(sm.get("count")) if isinstance(sm, dict) else None,
+                      "big_trade_buy_usd": _money(sm.get("buy_usd")) if isinstance(sm, dict) else None,
+                      "big_trade_sell_usd": _money(sm.get("sell_usd")) if isinstance(sm, dict) else None})
+        elif tool == "get_venue_comparison":
+            venues = payload.get("venues") or []
+            prems = [_num(r.get("premium_bps")) for r in venues if isinstance(r, dict)]
+            prems = [p for p in prems if p is not None]
+            if prems:
+                m["cross_venue_divergence_bps"] = round(max(prems) - min(prems), 4)
+                m["cross_venue_max_premium_bps"] = round(max(prems), 4)
+                m["cross_venue_min_premium_bps"] = round(min(prems), 4)
+            if payload.get("leader"):
+                m["venue_leader"] = payload.get("leader")
+        elif tool == "get_spot_perp_flow":
+            w5 = (payload.get("windows") or {}).get("5m") or {}
+            if isinstance(w5, dict):
+                m["spot_perp_leader_5m"] = w5.get("leader")
+                m["spot_perp_agreement_5m"] = w5.get("agreement")
+                m["spot_perp_spot_delta_usd_5m"] = _num(w5.get("spot_delta_usd"))
+                m["spot_perp_perp_delta_usd_5m"] = _num(w5.get("perp_delta_usd"))
+        elif tool == "get_microstructure_events":
+            m["micro_event_count"] = _num(payload.get("count")) or len(payload.get("events") or [])
+            m["micro_updated_ms"] = self.clock()
 
     def _check_binance_conflict(self, sym: str, mcp_price: Any, as_of: Any) -> None:
         if self.binance_mid_provider is None:

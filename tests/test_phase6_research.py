@@ -45,13 +45,58 @@ from yq.research.alpha_engine import (
     ALPHA_ENGINE_VERSION,
 )
 
+# Phase 14.2 test-design fix: these tests used to depend on whichever local
+# normalized dataset existed on the developer machine. They now run against a
+# deterministic, generated parquet fixture written to a temporary directory.
+PHASE6_FIXTURE_DATE = "2026-12-21"
+
+
+@pytest.fixture(scope="module")
+def _phase6_norm_base(tmp_path_factory):
+    """Build a deterministic normalized parquet fixture (BBO + TRADE, BTCUSDT)."""
+    import pandas as pd
+
+    base = tmp_path_factory.mktemp("phase6_norm")
+    start_ms = 1_798_000_000_000  # fixed timestamp, independent of wall clock
+    for event_type in ("BBO", "TRADE"):
+        rows = []
+        for minute in range(8):
+            ts = start_ms + minute * 60_000 + 1_000
+            for j in range(2):
+                t = ts + j * 500
+                if event_type == "BBO":
+                    bid = 100.0 + minute + j * 0.1
+                    payload = {"bid_px": bid, "ask_px": round(bid + 0.2, 6), "bid_sz": 1.0, "ask_sz": 1.0}
+                else:
+                    payload = {"px": 100.0 + minute + j * 0.1, "qty": 1.5 * (minute + 1),
+                               "aggressor": "BUY" if j == 0 else "SELL"}
+                rows.append({
+                    "schema_version": "0.2.0", "event_type": event_type,
+                    "venue": "BINANCE", "symbol": "BTCUSDT",
+                    "stream": "fixture", "ingest_seq": minute * 2 + j,
+                    "exchange_ts_ms": t, "receive_ts_ms": t + 5,
+                    "payload_json": json.dumps(payload, sort_keys=True),
+                    "raw_json": json.dumps(payload, sort_keys=True), "error": None,
+                })
+        part = (base / f"event_type={event_type}" / "venue=BINANCE" / "symbol=BTCUSDT"
+                / f"date={PHASE6_FIXTURE_DATE}")
+        part.mkdir(parents=True, exist_ok=True)
+        pd.DataFrame(rows).to_parquet(part / "part-00000.parquet", index=False)
+    return base
+
+
+@pytest.fixture(autouse=True)
+def _use_deterministic_phase6_dataset(_phase6_norm_base, monkeypatch):
+    import yq.research.data_ingestion as di
+    monkeypatch.setattr(di, "NORM_BASE", _phase6_norm_base)
+
 
 # ---------------------------------------------------------------------------
 # Data ingestion tests
 # ---------------------------------------------------------------------------
 
 def test_read_norm_events_bbo():
-    events = read_norm_events(venue="BINANCE", symbol="BTCUSDT", event_type="BBO", date_parts=["2026-12-21"])
+    events = read_norm_events(venue="BINANCE", symbol="BTCUSDT", event_type="BBO", date_parts=[PHASE6_FIXTURE_DATE])
     assert isinstance(events, list)
     assert len(events) > 0
     assert all(e.get("symbol") == "BTCUSDT" for e in events)
@@ -59,7 +104,7 @@ def test_read_norm_events_bbo():
 
 
 def test_read_norm_events_trade():
-    events = read_norm_events(venue="BINANCE", symbol="BTCUSDT", event_type="TRADE", date_parts=["2026-12-21"])
+    events = read_norm_events(venue="BINANCE", symbol="BTCUSDT", event_type="TRADE", date_parts=[PHASE6_FIXTURE_DATE])
     assert isinstance(events, list)
     assert len(events) > 0
     assert all(e.get("symbol") == "BTCUSDT" for e in events)
@@ -72,7 +117,7 @@ def test_read_norm_events_empty():
 
 
 def test_check_duplicate_records():
-    events = read_norm_events(venue="BINANCE", symbol="BTCUSDT", event_type="BBO", date_parts=["2026-12-21"])
+    events = read_norm_events(venue="BINANCE", symbol="BTCUSDT", event_type="BBO", date_parts=[PHASE6_FIXTURE_DATE])
     result = check_duplicate_records(events, symbol="BTCUSDT", event_type="BBO")
     assert "duplicate_count" in result
     assert "total_records" in result
@@ -82,7 +127,7 @@ def test_check_duplicate_records():
 
 
 def test_check_out_of_order():
-    events = read_norm_events(venue="BINANCE", symbol="BTCUSDT", event_type="BBO", date_parts=["2026-12-21"])
+    events = read_norm_events(venue="BINANCE", symbol="BTCUSDT", event_type="BBO", date_parts=[PHASE6_FIXTURE_DATE])
     result = check_out_of_order(events, symbol="BTCUSDT", event_type="BBO")
     assert "out_of_order_count" in result
     assert "total" in result
@@ -90,7 +135,7 @@ def test_check_out_of_order():
 
 
 def test_check_missing_candles():
-    events = read_norm_events(venue="BINANCE", symbol="BTCUSDT", event_type="BBO", date_parts=["2026-12-21"])
+    events = read_norm_events(venue="BINANCE", symbol="BTCUSDT", event_type="BBO", date_parts=[PHASE6_FIXTURE_DATE])
     result = check_missing_candles(events, symbol="BTCUSDT", event_type="BBO")
     assert "missing_count" in result
     assert "total_observed" in result
@@ -99,7 +144,7 @@ def test_check_missing_candles():
 
 
 def test_compute_data_quality_score():
-    events = read_norm_events(venue="BINANCE", symbol="BTCUSDT", event_type="BBO", date_parts=["2026-12-21"])
+    events = read_norm_events(venue="BINANCE", symbol="BTCUSDT", event_type="BBO", date_parts=[PHASE6_FIXTURE_DATE])
     result = compute_data_quality_score(events, symbol="BTCUSDT")
     assert "overall_score" in result
     assert 0.0 <= result["overall_score"] <= 1.0
@@ -108,7 +153,7 @@ def test_compute_data_quality_score():
 
 
 def test_load_trade_candles_1m():
-    candles = load_trade_candles_1m(symbol="BTCUSDT", venue="BINANCE", date="2026-12-21")
+    candles = load_trade_candles_1m(symbol="BTCUSDT", venue="BINANCE", date=PHASE6_FIXTURE_DATE)
     assert candles is not None
     assert isinstance(candles, list)
     assert len(candles) > 0
@@ -125,13 +170,13 @@ def test_load_trade_candles_1m():
 
 def test_load_trade_candles_1m_has_volume():
     """Verify that trade candles have real volume (not zero like BBO candles)."""
-    candles = load_trade_candles_1m(symbol="BTCUSDT", venue="BINANCE", date="2026-12-21")
+    candles = load_trade_candles_1m(symbol="BTCUSDT", venue="BINANCE", date=PHASE6_FIXTURE_DATE)
     assert candles is not None
     assert any(c["volume"] > 0 for c in candles)
 
 
 def test_load_midpoint_series():
-    midpoints = load_midpoint_series(symbol="BTCUSDT", venue="BINANCE", date="2026-12-21")
+    midpoints = load_midpoint_series(symbol="BTCUSDT", venue="BINANCE", date=PHASE6_FIXTURE_DATE)
     assert midpoints is not None
     assert isinstance(midpoints, list)
     assert len(midpoints) > 0
@@ -142,7 +187,7 @@ def test_load_midpoint_series():
 
 def test_load_candles_1m_deprecated():
     """BBO-derived candles should have volume=0 (no real volume)."""
-    candles = load_candles_1m(symbol="BTCUSDT", venue="BINANCE", date="2026-12-21")
+    candles = load_candles_1m(symbol="BTCUSDT", venue="BINANCE", date=PHASE6_FIXTURE_DATE)
     assert candles is not None
     assert isinstance(candles, list)
     assert len(candles) > 0
@@ -152,7 +197,7 @@ def test_load_candles_1m_deprecated():
 
 
 def test_compute_dataset_checksum():
-    events = read_norm_events(venue="BINANCE", symbol="BTCUSDT", event_type="TRADE", date_parts=["2026-12-21"])
+    events = read_norm_events(venue="BINANCE", symbol="BTCUSDT", event_type="TRADE", date_parts=[PHASE6_FIXTURE_DATE])
     clean = [{k: v for k, v in e.items() if k not in ("raw_json", "error")} for e in events]
     checksum = compute_dataset_checksum(clean)
     assert isinstance(checksum, str)
@@ -164,7 +209,7 @@ def test_generate_dataset_manifest():
         venue="BINANCE",
         symbols=["BTCUSDT"],
         event_types=["BBO", "TRADE"],
-        date_range=("2026-12-21", "2026-12-21"),
+        date_range=(PHASE6_FIXTURE_DATE, PHASE6_FIXTURE_DATE),
     )
     assert "schema_version" in manifest
     assert "venue" in manifest
@@ -304,7 +349,7 @@ def test_promotion_gates_configured():
 # ---------------------------------------------------------------------------
 
 def test_run_experiment():
-    events = read_norm_events(venue="BINANCE", symbol="BTCUSDT", event_type="BBO", date_parts=["2026-12-21"])
+    events = read_norm_events(venue="BINANCE", symbol="BTCUSDT", event_type="BBO", date_parts=[PHASE6_FIXTURE_DATE])
     # Create a simple dataset
     dataset = [{"value": i} for i in range(100)]
     checksum = compute_dataset_checksum(dataset)

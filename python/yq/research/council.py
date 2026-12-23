@@ -46,6 +46,75 @@ REGIME_SUITABILITY: dict[str, dict[str, float]] = {
 }
 
 
+# Phase 14.2 — additive regime suitability for the extended order-flow regimes and
+# order-flow strategy IDs. Existing regime keys above are unchanged.
+_OF_IDS = (
+    "of_momentum_continuation", "of_cvd_price_divergence", "of_absorption_reversal",
+    "of_liquidity_sweep_reclaim", "of_vwap_mean_reversion", "of_volume_profile_auction",
+    "of_obi_continuation", "of_oi_price_interaction", "of_funding_basis_dislocation",
+    "of_mtf_trend_continuation", "of_volatility_breakout", "of_cross_venue_divergence",
+)
+
+def _of_weights(**overrides: float) -> dict[str, float]:
+    base = {sid: 0.30 for sid in _OF_IDS}
+    base.update(overrides)
+    return base
+
+
+REGIME_SUITABILITY.update({
+    "TRENDING_BULLISH": _of_weights(
+        of_momentum_continuation=1.0, of_mtf_trend_continuation=0.95, of_obi_continuation=0.75,
+        of_oi_price_interaction=0.80, of_volatility_breakout=0.85, of_cross_venue_divergence=0.60,
+        of_cvd_price_divergence=0.35, of_absorption_reversal=0.25, of_liquidity_sweep_reclaim=0.30,
+        of_vwap_mean_reversion=0.15, of_volume_profile_auction=0.35, of_funding_basis_dislocation=0.40),
+    "TRENDING_BEARISH": _of_weights(
+        of_momentum_continuation=1.0, of_mtf_trend_continuation=0.95, of_obi_continuation=0.75,
+        of_oi_price_interaction=0.80, of_volatility_breakout=0.85, of_cross_venue_divergence=0.60,
+        of_cvd_price_divergence=0.35, of_absorption_reversal=0.25, of_liquidity_sweep_reclaim=0.30,
+        of_vwap_mean_reversion=0.15, of_volume_profile_auction=0.35, of_funding_basis_dislocation=0.40),
+    "SIDEWAYS_RANGE": _of_weights(
+        of_vwap_mean_reversion=0.95, of_volume_profile_auction=0.90, of_cvd_price_divergence=0.80,
+        of_absorption_reversal=0.80, of_liquidity_sweep_reclaim=0.75, of_obi_continuation=0.60,
+        of_cross_venue_divergence=0.50, of_funding_basis_dislocation=0.40, of_oi_price_interaction=0.40,
+        of_momentum_continuation=0.25, of_mtf_trend_continuation=0.25, of_volatility_breakout=0.25),
+    "HIGH_VOLATILITY": _of_weights(
+        of_volatility_breakout=0.60, of_liquidity_sweep_reclaim=0.50, of_obi_continuation=0.50,
+        of_cross_venue_divergence=0.50, of_momentum_continuation=0.45, of_mtf_trend_continuation=0.40,
+        of_absorption_reversal=0.40, of_funding_basis_dislocation=0.40, of_cvd_price_divergence=0.35,
+        of_oi_price_interaction=0.35, of_volume_profile_auction=0.30, of_vwap_mean_reversion=0.25),
+    "LOW_VOLATILITY": _of_weights(
+        of_vwap_mean_reversion=0.90, of_volume_profile_auction=0.90, of_cvd_price_divergence=0.70,
+        of_absorption_reversal=0.70, of_liquidity_sweep_reclaim=0.60, of_volatility_breakout=0.55,
+        of_obi_continuation=0.55, of_cross_venue_divergence=0.40, of_funding_basis_dislocation=0.40,
+        of_oi_price_interaction=0.40, of_momentum_continuation=0.20, of_mtf_trend_continuation=0.20),
+    "VOLATILITY_EXPANSION": _of_weights(
+        of_volatility_breakout=1.0, of_momentum_continuation=0.85, of_mtf_trend_continuation=0.75,
+        of_obi_continuation=0.65, of_oi_price_interaction=0.60, of_cross_venue_divergence=0.55,
+        of_liquidity_sweep_reclaim=0.50, of_cvd_price_divergence=0.40, of_funding_basis_dislocation=0.40,
+        of_absorption_reversal=0.35, of_volume_profile_auction=0.30, of_vwap_mean_reversion=0.20),
+    "VOLATILITY_CONTRACTION": _of_weights(
+        of_volume_profile_auction=0.80, of_volatility_breakout=0.80, of_vwap_mean_reversion=0.75,
+        of_absorption_reversal=0.70, of_cvd_price_divergence=0.60, of_liquidity_sweep_reclaim=0.50,
+        of_obi_continuation=0.50, of_cross_venue_divergence=0.40, of_funding_basis_dislocation=0.40,
+        of_oi_price_interaction=0.40, of_momentum_continuation=0.25, of_mtf_trend_continuation=0.25),
+    "LIQUIDITY_DRIVEN": _of_weights(
+        of_liquidity_sweep_reclaim=0.85, of_absorption_reversal=0.50, of_volume_profile_auction=0.50,
+        of_obi_continuation=0.50, of_vwap_mean_reversion=0.40, of_funding_basis_dislocation=0.40,
+        of_cross_venue_divergence=0.40, of_momentum_continuation=0.30, of_volatility_breakout=0.30,
+        of_cvd_price_divergence=0.30, of_oi_price_interaction=0.30, of_mtf_trend_continuation=0.25),
+    "HIGH_ORDERFLOW_IMBALANCE": _of_weights(
+        of_momentum_continuation=0.85, of_obi_continuation=0.85, of_cvd_price_divergence=0.65,
+        of_oi_price_interaction=0.60, of_liquidity_sweep_reclaim=0.55, of_absorption_reversal=0.55,
+        of_volume_profile_auction=0.50, of_cross_venue_divergence=0.50, of_volatility_breakout=0.45,
+        of_mtf_trend_continuation=0.40, of_funding_basis_dislocation=0.40, of_vwap_mean_reversion=0.30),
+    "DERIVATIVES_DRIVEN": _of_weights(
+        of_oi_price_interaction=0.95, of_funding_basis_dislocation=0.95, of_momentum_continuation=0.55,
+        of_mtf_trend_continuation=0.45, of_volatility_breakout=0.45, of_obi_continuation=0.40,
+        of_cross_venue_divergence=0.40, of_cvd_price_divergence=0.35, of_vwap_mean_reversion=0.30,
+        of_volume_profile_auction=0.30, of_absorption_reversal=0.30, of_liquidity_sweep_reclaim=0.25),
+})
+
+
 def _redundancy_factor(strategy_id: str, active_ids: Sequence[str],
                        corr_matrix: Mapping[tuple[str, str], float] | None) -> float:
     """Discount weight when strategy signals correlate strongly with already-included peers."""

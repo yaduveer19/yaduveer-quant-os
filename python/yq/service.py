@@ -671,6 +671,326 @@ class QuantOS:
             "readiness": self.research_readiness(),
         })
 
+    # ------------------------------------------- Phase 14.2 order-flow research
+    RESEARCH_QUALITY_DEFAULT = {"min_quality": 0.60, "max_age_ms": 30_000,
+                                "max_group_age_ms": 90_000, "min_groups": 2}
+
+    def _mcp_event_store(self):
+        """Shared MarketDataStore used by the Order Flow MCP runtime (no duplicate storage)."""
+        rt = self.orderflow_runtime
+        if rt is not None:
+            st = getattr(rt, "store", None) or getattr(rt, "_store", None)
+            if st is not None:
+                return st
+        ref = getattr(self, "_orderflow_store_ref", None)
+        if ref is not None:
+            return ref
+        if self.market_runtime is not None:
+            return getattr(self.market_runtime, "store", None)
+        return None
+
+    def _orderflow_brief(self) -> dict:
+        st = self.orderflow_status() or {}
+        return {
+            "enabled": bool(st.get("enabled", False)),
+            "running": bool(st.get("running", False)),
+            "status": st.get("status"),
+            "provider_state": st.get("provider_state"),
+            "generated_at_ms": st.get("generated_at_ms"),
+        }
+
+    def _research_fused(self, symbol: str = "BTCUSDT", *, limit: int = 4000,
+                        with_price_context: bool = True,
+                        config: dict | None = None) -> dict:
+        """Read stored MCP events for one symbol and fuse features (no caching)."""
+        from .research.orderflow_features import fuse_orderflow_features
+        from .research.orderflow_strategies import merge_strategy_config
+        sym = (symbol or "BTCUSDT").upper().strip()
+        t0 = time.perf_counter()
+        cfg = merge_strategy_config(config)
+        quality_cfg = cfg.get("quality") or dict(self.RESEARCH_QUALITY_DEFAULT)
+        events: list = []
+        store = self._mcp_event_store()
+        store_meta: dict = {"available": store is not None, "returned": 0, "error": None}
+        if store is not None:
+            try:
+                # Make buffered events visible to DuckDB reads (bounded flush, no drop).
+                if hasattr(store, "flush"):
+                    store.flush(2.0)
+                lim = max(50, min(int(limit or 4000), 8000))
+                events = store.query_events(symbol=sym, limit=lim, order="desc") or []
+                store_meta["returned"] = len(events)
+            except Exception as exc:
+                store_meta["error"] = f"{type(exc).__name__}: {exc}"
+        candles = None
+        pc_meta: dict = {"available": False, "bars": 0, "source": "binance_klines_context", "error": None,
+                         "cached": False}
+        if with_price_context:
+            cache = getattr(self, "_research_kline_cache", None)
+            if cache is None:
+                cache = {}
+                self._research_kline_cache = cache
+            hit = cache.get(sym)
+            now_c = now_ms()
+            if hit is not None and now_c - hit[0] < 20_000:
+                candles = hit[1]
+                pc_meta.update({"available": bool(candles), "bars": len(candles) if candles else 0,
+                                "cached": True})
+            else:
+                try:
+                    klines = self.client.binance_klines(sym, "5m", limit=150)
+                    candles = closed_candles(klines, now_c)
+                    cache[sym] = (now_c, candles)
+                    pc_meta["available"] = bool(candles)
+                    pc_meta["bars"] = len(candles) if candles else 0
+                except Exception as exc:
+                    pc_meta["error"] = f"{type(exc).__name__}: {exc}"
+        st = self.orderflow_status() or {}
+        running = bool(st.get("running", False))
+        pstate = str(st.get("provider_state") or "").upper()
+        provider_connected = running and pstate not in ("", "DISCONNECTED", "ERROR", "STOPPED", "NOT_ENABLED")
+        now = now_ms()
+        fused = fuse_orderflow_features(
+            sym, events, now_ms_=now, candles=candles,
+            provider_connected=provider_connected, config=quality_cfg,
+        )
+        fused["read_meta"] = {
+            "store": store_meta,
+            "price_context": pc_meta,
+            "provider_running": running,
+            "provider_state": pstate or None,
+            "events_store_returned": len(events),
+            "events_mcp_used": fused.get("source_events"),
+            "calc_latency_ms": round((time.perf_counter() - t0) * 1000.0, 3),
+            "quality_config": dict(quality_cfg),
+        }
+        return fused
+
+    def _research_mode_fields(self, fused: dict) -> dict:
+        return {
+            "research_only": True,
+            "live_authorized": "UNREACHABLE",
+            "order_execution": False,
+            "data_mode": fused.get("data_mode"),
+            "mode_label": fused.get("mode_label"),
+            "symbol": fused.get("symbol"),
+            "as_of_ts_ms": fused.get("as_of_ts_ms"),
+            "reference_price": fused.get("reference_price"),
+            "feature_version": fused.get("feature_version"),
+            "calc_latency_ms": (fused.get("read_meta") or {}).get("calc_latency_ms"),
+            "feature_calc_ms": (fused.get("timings_ms") or {}).get("total"),
+            "provider": self._orderflow_brief(),
+        }
+
+    def research_features(self, symbol: str = "BTCUSDT", *, limit: int = 4000,
+                          config: dict | None = None) -> dict:
+        """Phase 14.2: fused order-flow features + metadata + quality (read-only)."""
+        from .research.orderflow_features import (
+            FEATURE_CATALOG, OF_FEATURE_VERSION, PROXY_FEATURES, INFERRED_FEATURES,
+        )
+        fused = self._research_fused(symbol, limit=limit, config=config)
+        feats = fused.get("features") or {}
+        meta = {k: FEATURE_CATALOG[k] for k in feats if k in FEATURE_CATALOG}
+        out = {
+            "ok": bool(fused.get("ok")),
+            **self._research_mode_fields(fused),
+            "feature_catalog_version": OF_FEATURE_VERSION,
+            "feature_count": len(feats),
+            "confirmed_feature_count": len(fused.get("confirmed_features") or []),
+            "inferred_feature_count": len(fused.get("inferred_features") or []),
+            "proxy_feature_count": len(fused.get("proxy_features") or []),
+            "classification_note": "INFERRED/PROXY features are model estimates, not confirmed facts.",
+            "features": feats,
+            "feature_metadata": meta,
+            "feature_group": fused.get("feature_group"),
+            "availability": fused.get("availability"),
+            "missing_groups": fused.get("missing_groups"),
+            "stale_groups": fused.get("stale_groups"),
+            "inferred_features": fused.get("inferred_features"),
+            "proxy_features": fused.get("proxy_features"),
+            "confirmed_features": fused.get("confirmed_features"),
+            "missing_catalog_features": sorted(k for k in feats if k not in FEATURE_CATALOG),
+            "quality": fused.get("quality"),
+            "group_meta": fused.get("group_meta"),
+            "timings_ms": fused.get("timings_ms"),
+            "source_events": fused.get("source_events"),
+            "read_meta": fused.get("read_meta"),
+            "provenance": fused.get("provenance"),
+            "error": None,
+        }
+        if not fused.get("ok"):
+            out["note"] = "No normalized MCP events for this symbol in shared storage."
+        return json_safe(out)
+
+    def research_regime(self, symbol: str = "BTCUSDT", *, limit: int = 4000,
+                        config: dict | None = None) -> dict:
+        """Phase 14.2: extended 12-label order-flow regime classification."""
+        from .research.contracts import ExecutionMode
+        from .research.orderflow_strategies import merge_strategy_config
+        from .research.regime import classify_orderflow_regime
+        cfg = merge_strategy_config(config)
+        fused = self._research_fused(symbol, limit=limit, config=cfg)
+        q = fused.get("quality") or {}
+        mode = fused.get("data_mode") or "UNAVAILABLE"
+        reg = classify_orderflow_regime(
+            fused.get("features") or {}, group_meta=fused.get("group_meta"),
+            data_quality=q.get("status"), quality_score=q.get("score"),
+            symbol=fused.get("symbol") or symbol,
+            data_mode=ExecutionMode.PAPER if mode in ("LIVE_PUBLIC", "PAPER") else ExecutionMode.HISTORICAL,
+            as_of_ts_ms=fused.get("as_of_ts_ms"),
+        )
+        return json_safe({
+            "ok": bool(fused.get("ok")),
+            **self._research_mode_fields(fused),
+            "regime": reg.get("regime"),
+            "confidence": reg.get("confidence"),
+            "probability_note": reg.get("probability_note"),
+            "supporting_features": reg.get("supporting_features"),
+            "conflicting_features": reg.get("conflicting_features"),
+            "explanation_codes": reg.get("explanation_codes"),
+            "dimensions": reg.get("dimensions"),
+            "data_quality": {"score": q.get("score"), "status": q.get("status"),
+                             "valid_for_signal": q.get("valid_for_signal"),
+                             "warnings": q.get("warnings") or []},
+            "regime_detail": reg,
+            "feature_count": len(fused.get("features") or {}),
+            "read_meta": fused.get("read_meta"),
+            "error": None,
+        })
+
+    def research_strategies(self, symbol: str = "BTCUSDT", *, limit: int = 4000,
+                            config: dict | None = None) -> dict:
+        """Phase 14.2: evaluate 12 versioned research strategy hypotheses."""
+        from .research.orderflow_strategies import (
+            ORDERFLOW_STRATEGY_SPECS, STRATEGY_ENGINE_VERSION, evaluate_orderflow_strategies,
+            merge_strategy_config, strategy_catalog,
+        )
+        cfg = merge_strategy_config(config)
+        t0 = time.perf_counter()
+        fused = self._research_fused(symbol, limit=limit, config=cfg)
+        from .research.regime import classify_orderflow_regime
+        q = fused.get("quality") or {}
+        mode = fused.get("data_mode") or "UNAVAILABLE"
+        from .research.contracts import ExecutionMode
+        reg = classify_orderflow_regime(
+            fused.get("features") or {}, group_meta=fused.get("group_meta"),
+            data_quality=q.get("status"), quality_score=q.get("score"),
+            symbol=fused.get("symbol") or symbol,
+            data_mode=ExecutionMode.PAPER if mode in ("LIVE_PUBLIC", "PAPER") else ExecutionMode.HISTORICAL,
+            as_of_ts_ms=fused.get("as_of_ts_ms"),
+        )
+        signals = evaluate_orderflow_strategies(fused, reg, config=cfg, now_ms=now_ms())
+        return json_safe({
+            "ok": bool(fused.get("ok")),
+            **self._research_mode_fields(fused),
+            "strategy_engine_version": STRATEGY_ENGINE_VERSION,
+            "threshold_set_version": cfg.get("version"),
+            "regime": reg.get("regime"),
+            "regime_confidence": reg.get("confidence"),
+            "quality": {"score": q.get("score"), "status": q.get("status"),
+                        "valid_for_signal": q.get("valid_for_signal"),
+                        "warnings": q.get("warnings") or []},
+            "catalog": strategy_catalog(),
+            "thresholds": {k: cfg.get(k) for k in ("version", "quality", "cost_bps_rt",
+                                                    "min_reward_risk", "max_confidence")},
+            "strategy_thresholds": {sid: {k: (cfg.get(sid) or {}).get(k) for k in (cfg.get(sid) or {})}
+                                    for sid in ORDERFLOW_STRATEGY_SPECS},
+            "candidate_count": sum(1 for s in signals if s.get("status") == "CANDIDATE"),
+            "strategies": signals,
+            "calculation_latency_ms": round((time.perf_counter() - t0) * 1000.0, 3),
+            "note": "Research hypotheses only. Scores are uncalibrated and not win probabilities.",
+            "error": None,
+        })
+
+    def research_signals(self, symbol: str = "BTCUSDT", *, limit: int = 4000,
+                         config: dict | None = None) -> dict:
+        """Phase 14.2: strategy council verdict over order-flow candidate signals."""
+        from .research.orderflow_strategies import (
+            COUNCIL_WRAPPER_VERSION, STRATEGY_ENGINE_VERSION, evaluate_research_pipeline,
+            merge_strategy_config, signal_is_expired,
+        )
+        cfg = merge_strategy_config(config)
+        t0 = time.perf_counter()
+        fused = self._research_fused(symbol, limit=limit, config=cfg)
+        res = evaluate_research_pipeline(fused, now_ms=now_ms(), config=cfg)
+        now = now_ms()
+        signals = res["signals"]
+        expired = [s["strategy_id"] for s in signals if signal_is_expired(s, now)]
+        council = res["council"]
+        return json_safe({
+            "ok": bool(fused.get("ok")),
+            **self._research_mode_fields(fused),
+            "strategy_engine_version": STRATEGY_ENGINE_VERSION,
+            "council_version": COUNCIL_WRAPPER_VERSION,
+            "threshold_set_version": cfg.get("version"),
+            "regime": res["regime"].get("regime"),
+            "regime_confidence": res["regime"].get("confidence"),
+            "verdict": council.get("verdict"),
+            "direction": council.get("direction"),
+            "council": council,
+            "signals": signals,
+            "candidate_signals": [s for s in signals if s.get("status") == "CANDIDATE"],
+            "rejected_signals": [s for s in signals if s.get("status") != "CANDIDATE"],
+            "expired_strategy_ids": expired,
+            "expired": bool(expired),
+            "quality": fused.get("quality"),
+            "calculation_latency_ms": round((time.perf_counter() - t0) * 1000.0, 3),
+            "note": ("Research only; LIVE_AUTHORIZED=UNREACHABLE; no order execution. "
+                     "NO_TRADE/INSUFFICIENT_DATA are valid outcomes."),
+            "error": None,
+        })
+
+    def research_data_quality(self, symbol: str = "BTCUSDT", *, limit: int = 4000,
+                              config: dict | None = None) -> dict:
+        """Phase 14.2: data-quality gate, freshness, provider and feed health."""
+        from .research.orderflow_features import GROUP_REQUIRED_TOOLS, OF_FEATURE_VERSION
+        fused = self._research_fused(symbol, limit=limit, config=config)
+        q = fused.get("quality") or {}
+        pstatus = self.orderflow_status() or {}
+        sym_health = None
+        try:
+            syms = pstatus.get("symbols")
+            sym_u = (fused.get("symbol") or symbol).upper()
+            if isinstance(syms, dict):
+                sym_health = syms.get(sym_u)
+            elif isinstance(syms, list):
+                sym_health = next((s for s in syms if isinstance(s, dict) and
+                                   str(s.get("symbol") or "").upper() == sym_u), None)
+            if isinstance(sym_health, dict):
+                sym_health = {k: v for k, v in sym_health.items() if k not in ("tools", "last_tools")}
+        except Exception:
+            sym_health = None
+        return json_safe({
+            "ok": True,
+            **self._research_mode_fields(fused),
+            "feature_catalog_version": OF_FEATURE_VERSION,
+            "quality": q,
+            "valid_for_signal": bool(q.get("valid_for_signal")),
+            "quality_gate": {
+                "min_quality": q.get("min_quality"),
+                "score": q.get("score"),
+                "passed": bool(q.get("valid_for_signal")),
+                "warnings": q.get("warnings") or [],
+                "missing_groups": q.get("missing_groups") or [],
+                "stale_groups": q.get("stale_groups") or [],
+                "errors": q.get("errors") or [],
+            },
+            "group_availability": fused.get("availability"),
+            "group_meta": fused.get("group_meta"),
+            "required_tools": GROUP_REQUIRED_TOOLS,
+            "missing_groups": fused.get("missing_groups"),
+            "stale_groups": fused.get("stale_groups"),
+            "symbol_feed_health": sym_health,
+            "provider_status": pstatus,
+            "storage": fused.get("read_meta", {}).get("store"),
+            "events_used": fused.get("source_events"),
+            "timings_ms": fused.get("timings_ms"),
+            "read_meta": fused.get("read_meta"),
+            "note": ("Data mode labels: LIVE_PUBLIC (fresh + provider connected), HISTORICAL (stored/old), "
+                     "REPLAY, SYNTHETIC, PAPER, UNAVAILABLE. Missing data is never zero-filled."),
+            "error": None,
+        })
+
     def llm_review(self, symbol: str | None = None) -> dict:
         """Offline narrative review. Uses YQ_LLM_CMD if set; never runs in the hot path."""
         with self._state_lock:
@@ -726,19 +1046,20 @@ class QuantOS:
         except Exception:
             return {"status": "ERROR", "mid": None}
 
-    def start_orderflow(self, cfg: dict | None = None):
+    def start_orderflow(self, cfg: dict | None = None, store=None):
         """Start the Order Flow MCP runtime (shares the existing store; no duplicate runtime)."""
         from .providers.orderflow_mcp.runtime import OrderFlowRuntime
         if self.orderflow_runtime is not None:
             return self.orderflow_runtime
         of_cfg = cfg or self.orderflow_config or {}
-        shared_store = self.market_runtime.store if self.market_runtime is not None else None
+        shared_store = store if store is not None else (self.market_runtime.store if self.market_runtime is not None else None)
         rt = OrderFlowRuntime(
             of_cfg, store=shared_store,
             binance_mid_provider=self._binance_mid_for_conflict,
         )
         rt.start()
         self.orderflow_runtime = rt
+        self._orderflow_store_ref = shared_store if shared_store is not None else getattr(rt, "_store", None)
         return rt
 
     def stop_orderflow(self) -> None:

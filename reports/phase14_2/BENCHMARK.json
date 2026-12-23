@@ -1,0 +1,495 @@
+{
+ "phase": "14.2",
+ "generated_at_utc": "2026-12-23T10:13:36Z",
+ "research_only": true,
+ "live_authorized": "UNREACHABLE",
+ "hardware_note": "Measured on the user's local Windows laptop via psutil (process RSS/CPU + system RAM).",
+ "system": {
+  "platform": "win32",
+  "python": "3.14.5",
+  "cpu": {
+   "logical_cpus": 8,
+   "physical_cpus": 4
+  },
+  "ram_total_gb": 5.83,
+  "ram_available_gb": 0.35
+ },
+ "input_dataset": {
+  "source": "reports/phase14_2/CAPTURED_MCP_EVENTS.json (real local MCP server capture)",
+  "events": 64,
+  "symbol": "BTCUSDT",
+  "captured_at_utc": "2026-12-23T10:10:43Z"
+ },
+ "feature_calculation": {
+  "iterations": 300,
+  "wall_s": 0.384,
+  "calculations_per_second": 780.58,
+  "latency_ms": {
+   "n": 300,
+   "mean": 1.2745,
+   "min": 0.9266,
+   "max": 2.1391,
+   "p50": 1.1886,
+   "p95": 1.7947,
+   "p99": 2.0765
+  },
+  "features_per_record": {
+   "min": 162,
+   "max": 162,
+   "avg": 162.0
+  },
+  "per_group_feature_calc_ms_avg": {
+   "big_trades": 0.0078,
+   "derivatives": 0.0237,
+   "flow_series": 0.2064,
+   "footprint": 0.0593,
+   "liquidations": 0.011,
+   "liquidity_heatmap": 0.0122,
+   "microstructure": 0.0198,
+   "orderbook": 0.1163,
+   "scan": 0.0112,
+   "snapshot": 0.0341,
+   "spot_perp_flow": 0.0344,
+   "total": 1.1727,
+   "trades": 0.1511,
+   "venue_comparison": 0.0406,
+   "volume_profile": 0.0727
+  },
+  "per_group_feature_calc_ms_p95": {
+   "big_trades": 0.011,
+   "derivatives": 0.0344,
+   "flow_series": 0.2772,
+   "footprint": 0.0806,
+   "liquidations": 0.0145,
+   "liquidity_heatmap": 0.0173,
+   "microstructure": 0.0288,
+   "orderbook": 0.1686,
+   "scan": 0.0169,
+   "snapshot": 0.0497,
+   "spot_perp_flow": 0.0556,
+   "total": 1.6717,
+   "trades": 0.2181,
+   "venue_comparison": 0.0597,
+   "volume_profile": 0.0963
+  },
+  "resources": {
+   "cpu_pct_avg": 82.78,
+   "cpu_pct_max": 100.6,
+   "rss_mb_avg": 73.06,
+   "rss_mb_max": 73.16,
+   "system_ram_pct_avg": 94.12,
+   "system_ram_pct_max": 94.2,
+   "samples": 6
+  }
+ },
+ "strategy_council_pipeline": {
+  "iterations": 200,
+  "wall_s": 0.129,
+  "evaluations_per_second": 1547.76,
+  "latency_ms": {
+   "n": 200,
+   "mean": 0.6449,
+   "min": 0.3883,
+   "max": 3.5954,
+   "p50": 0.5895,
+   "p95": 1.0054,
+   "p99": 1.4852
+  },
+  "resources": {
+   "cpu_pct_avg": 47.1,
+   "cpu_pct_max": 94.2,
+   "rss_mb_avg": 73.2,
+   "rss_mb_max": 73.2,
+   "system_ram_pct_avg": 94.0,
+   "system_ram_pct_max": 94.0,
+   "samples": 2
+  }
+ },
+ "concurrent_multi_symbol": {
+  "workers_4": {
+   "tasks": 64,
+   "symbols": 8,
+   "wall_s": 0.13,
+   "calculations_per_second": 493.55,
+   "latency_ms": {
+    "n": 64,
+    "mean": 4.2222,
+    "min": 1.1891,
+    "max": 66.4208,
+    "p50": 1.7719,
+    "p95": 18.3312,
+    "p99": 46.4058
+   },
+   "resources": {
+    "cpu_pct_avg": 51.25,
+    "cpu_pct_max": 102.5,
+    "rss_mb_avg": 74.45,
+    "rss_mb_max": 74.63,
+    "system_ram_pct_avg": 93.75,
+    "system_ram_pct_max": 93.9,
+    "samples": 2
+   },
+   "note": "8-symbol cloned events from real BTC capture; measures concurrent CPU throughput only."
+  },
+  "workers_8": {
+   "tasks": 64,
+   "symbols": 8,
+   "wall_s": 0.127,
+   "calculations_per_second": 501.97,
+   "latency_ms": {
+    "n": 64,
+    "mean": 2.4356,
+    "min": 1.2221,
+    "max": 18.5279,
+    "p50": 1.6968,
+    "p95": 6.286,
+    "p99": 17.7539
+   },
+   "resources": {
+    "cpu_pct_avg": 67.1,
+    "cpu_pct_max": 111.1,
+    "rss_mb_avg": 74.71,
+    "rss_mb_max": 74.83,
+    "system_ram_pct_avg": 93.3,
+    "system_ram_pct_max": 93.4,
+    "samples": 3
+   },
+   "note": "8-symbol cloned events from real BTC capture; measures concurrent CPU throughput only."
+  }
+ },
+ "storage_write": {
+  "events_enqueued": 256,
+  "enqueue_latency_ms": {
+   "n": 256,
+   "mean": 0.0031,
+   "min": 0.0015,
+   "max": 0.0544,
+   "p50": 0.0025,
+   "p95": 0.0046,
+   "p99": 0.0157
+  },
+  "flush_wall_ms": 1581.01,
+  "write_plus_flush_ms_per_event": 6.1758,
+  "storage_status": {
+   "status": "STOPPED",
+   "writer": {
+    "running": false,
+    "single_writer": true,
+    "batches": 1,
+    "write_cycles": 1,
+    "events_written": 106,
+    "raw_written": 0,
+    "files_written": 15,
+    "last_write_ts_ms": 1798020819101,
+    "last_write_completed_ts_ms": 1798020819101,
+    "consecutive_errors": 0,
+    "last_error": null,
+    "last_error_ts_ms": null
+   },
+   "schema_version": "0.2.0",
+   "writer_version": "yq-marketdata-store/0.2.0",
+   "root": "C:\\Users\\NISHAN~1\\AppData\\Local\\Temp\\yq142_bench_store_27jc34oh",
+   "datasets": {
+    "norm": "norm/event_type=*/venue=*/symbol=*/date=*/part-*.parquet",
+    "raw": "raw/venue=*/date=*/part-*.parquet"
+   },
+   "partitioning": [
+    "event_type",
+    "venue",
+    "symbol",
+    "date"
+   ],
+   "queue": {
+    "events_pending": 0,
+    "raw_pending": 0,
+    "maxsize": 50000,
+    "depth_pct": 0.0
+   },
+   "buffers": {
+    "open_partitions": 0,
+    "events_buffered": 0,
+    "estimated_bytes": 0,
+    "max_buffer_bytes": 67108864,
+    "max_buffer_rows": 250000
+   },
+   "batches": 1,
+   "write_cycles": 1,
+   "events_written": 106,
+   "raw_written": 0,
+   "files_written": 15,
+   "duplicates_ignored": 150,
+   "dropped_events": 0,
+   "rejected_events": 0,
+   "errors": 0,
+   "bytes_written": 192723,
+   "files": 15,
+   "files_created_this_process": 15,
+   "dataset_bytes": 192723,
+   "avg_file_bytes": 12848.2,
+   "compression": "snappy",
+   "batch_size": 500,
+   "flush_interval_ms": 100.0,
+   "file_rotation": {
+    "min_file_bytes": 4096,
+    "rotation_max_rows": 100000,
+    "rotation_max_age_ms": 600000.0,
+    "max_buffer_bytes": 67108864,
+    "max_buffer_rows": 250000,
+    "policy": "size_or_rows_or_age; bounded buffers; explicit flush/stop flushes all"
+   },
+   "write_latency_ms": {
+    "count": 1,
+    "p50_ms": 1579.143,
+    "p95_ms": 1579.143,
+    "p99_ms": 1579.143,
+    "min_ms": 1579.143,
+    "max_ms": 1579.143,
+    "mean_ms": 1579.143,
+    "sufficient": true,
+    "min_samples": 1
+   },
+   "event_to_write_latency_ms": {
+    "count": 106,
+    "p50_ms": 250776.0,
+    "p95_ms": 250812.0,
+    "p99_ms": 250818.0,
+    "min_ms": 249713.0,
+    "max_ms": 250818.0,
+    "mean_ms": 250586.491,
+    "sufficient": true,
+    "min_samples": 1
+   },
+   "disk": {
+    "total_bytes": 510963740672,
+    "used_bytes": 174984957952,
+    "free_bytes": 335978782720,
+    "free_mb": 320414.3
+   },
+   "retention": {
+    "retention_days": 7,
+    "max_bytes": 2147483648,
+    "min_free_disk_mb": 1024,
+    "prune_interval_sec": 300.0
+   },
+   "recovery": {
+    "tmp_removed": 0,
+    "corrupt_quarantined": 0,
+    "repaired": false
+   },
+   "incidents": []
+  }
+ },
+ "mcp_request_latency": {
+  "connected": true,
+  "tools_discovered": 22,
+  "requests_per_tool": 3,
+  "overall_ms": {
+   "n": 18,
+   "mean": 8.0211,
+   "min": 5.2149,
+   "max": 17.1028,
+   "p50": 6.637,
+   "p95": 13.3341,
+   "p99": 16.3491
+  },
+  "per_tool_ms": {
+   "get_order_book": {
+    "n": 3,
+    "mean": 13.9466,
+    "min": 12.0679,
+    "max": 17.1028,
+    "p50": 12.669,
+    "p95": 16.6594,
+    "p99": 17.0141
+   },
+   "get_flow_series": {
+    "n": 3,
+    "mean": 6.1676,
+    "min": 5.5965,
+    "max": 6.4943,
+    "p50": 6.4121,
+    "p95": 6.4861,
+    "p99": 6.4927
+   },
+   "get_footprint": {
+    "n": 3,
+    "mean": 7.1236,
+    "min": 5.2149,
+    "max": 8.9148,
+    "p50": 7.2411,
+    "p95": 8.7474,
+    "p99": 8.8813
+   },
+   "get_volume_profile": {
+    "n": 3,
+    "mean": 5.986,
+    "min": 5.4873,
+    "max": 6.7795,
+    "p50": 5.6911,
+    "p95": 6.6707,
+    "p99": 6.7577
+   },
+   "get_derivatives": {
+    "n": 3,
+    "mean": 6.629,
+    "min": 5.4966,
+    "max": 7.9689,
+    "p50": 6.4216,
+    "p95": 7.8142,
+    "p99": 7.938
+   },
+   "get_venue_comparison": {
+    "n": 3,
+    "mean": 8.2738,
+    "min": 6.4945,
+    "max": 9.7294,
+    "p50": 8.5975,
+    "p95": 9.6162,
+    "p99": 9.7068
+   }
+  },
+  "errors": [],
+  "client_health": {
+   "provider": "orderflow_mcp",
+   "state": "CONNECTED",
+   "connected": true,
+   "transport": "http",
+   "endpoint": "http://127.0.0.1:3333/mcp",
+   "connected_since_ms": 1798020821330,
+   "last_ok_ms": 1798020822007,
+   "last_error": null,
+   "last_error_kind": null,
+   "consecutive_failures": 0,
+   "reconnect_attempts": 1,
+   "reconnects": 0,
+   "requests": 20,
+   "errors": 0,
+   "timeouts": 0,
+   "rate_limited": 0,
+   "tool_errors": 0,
+   "tool_calls": 18,
+   "tools_discovered": 22,
+   "tools_discovered_flag": true,
+   "tool_names": [
+    "get_big_trades",
+    "get_derivatives",
+    "get_flow_series",
+    "get_footprint",
+    "get_liquidation_levels",
+    "get_liquidations",
+    "get_liquidity_heatmap",
+    "get_market_snapshot",
+    "get_microstructure_events",
+    "get_order_book",
+    "get_spot_perp_flow",
+    "get_surface",
+    "get_trades",
+    "get_venue_comparison",
+    "get_volume_profile",
+    "list_active_markets",
+    "list_markets",
+    "open_screener",
+    "scan_markets",
+    "unwatch_market",
+    "wait_for",
+    "watch_markets"
+   ],
+   "server_info": {
+    "name": "order-flow-mcp",
+    "version": "0.1.0"
+   },
+   "protocol_version": "2025-06-18",
+   "capabilities": {
+    "tools": {
+     "listChanged": true
+    },
+    "prompts": {
+     "listChanged": true
+    }
+   },
+   "health_payload": null,
+   "latency_ms": {
+    "count": 20,
+    "p50": 7.08,
+    "p95": 26.56,
+    "max": 26.56
+   },
+   "tool_metrics": {
+    "get_order_book": {
+     "count": 3,
+     "errors": 0,
+     "last_latency_ms": 12.65,
+     "last_ok_ms": 1798020821403,
+     "last_error": null
+    },
+    "get_flow_series": {
+     "count": 3,
+     "errors": 0,
+     "last_latency_ms": 6.39,
+     "last_ok_ms": 1798020821522,
+     "last_error": null
+    },
+    "get_footprint": {
+     "count": 3,
+     "errors": 0,
+     "last_latency_ms": 8.89,
+     "last_ok_ms": 1798020821644,
+     "last_error": null
+    },
+    "get_volume_profile": {
+     "count": 3,
+     "errors": 0,
+     "last_latency_ms": 6.76,
+     "last_ok_ms": 1798020821762,
+     "last_error": null
+    },
+    "get_derivatives": {
+     "count": 3,
+     "errors": 0,
+     "last_latency_ms": 6.4,
+     "last_ok_ms": 1798020821882,
+     "last_error": null
+    },
+    "get_venue_comparison": {
+     "count": 3,
+     "errors": 0,
+     "last_latency_ms": 9.7,
+     "last_ok_ms": 1798020822008,
+     "last_error": null
+    }
+   },
+   "read_only_tools": true,
+   "order_execution": false,
+   "live_authorized": "UNREACHABLE"
+  }
+ },
+ "operational_snapshot_from_live_run": {
+  "queue": {
+   "depth": 0,
+   "maxsize": 5000,
+   "dropped": 0
+  },
+  "totals": {
+   "events": 137,
+   "stored": 137,
+   "storage_rejected": 0,
+   "invalid": 0,
+   "duplicates": 0,
+   "out_of_order": 0,
+   "stale": 1,
+   "provider_errors": 0,
+   "requests": 32,
+   "tool_calls": 32,
+   "dropped_queue": 0
+  },
+  "conflict_count": 0,
+  "capture_loop": {
+   "duration_s": 70.57,
+   "cap_s": 70.0,
+   "symbols_received": 8,
+   "requests_made": 32
+  },
+  "source": "reports/phase14_2/LIVE_RESEARCH.json"
+ },
+ "ok": true
+}

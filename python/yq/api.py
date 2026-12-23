@@ -185,6 +185,36 @@ def research_overview(symbol: str = Query(default="BTCUSDT"), interval: str = Qu
     return get_os().research_overview(_symbol(symbol), _interval(interval), bars)
 
 
+@app.get("/api/research/features")
+def research_features(symbol: str = Query(default="BTCUSDT")):
+    """Phase 14.2: fused order-flow features + metadata + quality (read-only)."""
+    return get_os().research_features(_symbol(symbol))
+
+
+@app.get("/api/research/regime")
+def research_regime(symbol: str = Query(default="BTCUSDT")):
+    """Phase 14.2: extended order-flow market regime (read-only)."""
+    return get_os().research_regime(_symbol(symbol))
+
+
+@app.get("/api/research/strategies")
+def research_strategies(symbol: str = Query(default="BTCUSDT")):
+    """Phase 14.2: 12 research strategy hypotheses evaluated on stored MCP data."""
+    return get_os().research_strategies(_symbol(symbol))
+
+
+@app.get("/api/research/signals")
+def research_signals(symbol: str = Query(default="BTCUSDT")):
+    """Phase 14.2: signal contract + strategy council verdict (research only)."""
+    return get_os().research_signals(_symbol(symbol))
+
+
+@app.get("/api/research/data-quality")
+def research_data_quality(symbol: str = Query(default="BTCUSDT")):
+    """Phase 14.2: data-quality gate, freshness and provider feed health."""
+    return get_os().research_data_quality(_symbol(symbol))
+
+
 @app.get("/api/research/portfolio")
 def research_portfolio():
     return get_os().research_portfolio()

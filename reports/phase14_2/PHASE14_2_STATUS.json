@@ -1,0 +1,65 @@
+{
+  "phase": "14.2",
+  "date_utc": "2026-12-23",
+  "research_only": true,
+  "live_authorized": "UNREACHABLE",
+  "order_execution": false,
+  "overall_status": "PARTIAL",
+  "components": {
+    "exchange_to_mcp_to_storage_to_research_path": {"status": "VERIFIED", "evidence": "LIVE_RESEARCH.json ok=true; 137 events; DuckDB 137; 0 errors"},
+    "hosted_mcp_endpoint": {"status": "BLOCKED", "evidence": "HTTP 404 from https://mcp.order-flow.zadescoxp.com/mcp"},
+    "local_mcp_server": {"status": "VERIFIED", "evidence": "order-flow-mcp v0.1.0; /health ok; CONNECTED; 22 tools; 32 calls in 70s"},
+    "orderflow_mcp_tools_12_plus_snapshot": {"status": "VERIFIED", "evidence": "15 tool paths integrated; 15 coverage keys for BTC/ETH"},
+    "feature_engine_and_fusion": {"status": "VERIFIED", "evidence": "orderflow_features_v1; 198 catalog entries; BTC 179 features; metadata 179/179"},
+    "feature_metadata_completeness": {"status": "VERIFIED", "evidence": "missing_catalog_features=[] in LIVE_RESEARCH.json"},
+    "regime_engine_12_labels": {"status": "IMPLEMENTED_NOT_LIVE_VERIFIED", "evidence": "regime_v2_orderflow unit tests pass; live labels LIQUIDITY_DRIVEN and DERIVATIVES_DRIVEN; others UNKNOWN due quality/age"},
+    "strategy_research_12_families": {"status": "IMPLEMENTED_NOT_LIVE_VERIFIED", "evidence": "12 hypotheses evaluated on 8 symbols; 0 candidates; no out-of-sample validation"},
+    "signal_contract_and_council": {"status": "VERIFIED", "evidence": "orderflow_council_v1; NO_TRADE and INSUFFICIENT_DATA outcomes; tests pass"},
+    "storage_duckdb_replay_restart": {"status": "VERIFIED", "evidence": "DuckDB 137 rows; TRADE replay 50 BTC deterministic; restart 64 rows hash equal"},
+    "five_read_only_api_endpoints": {"status": "VERIFIED", "evidence": "all 200 in live contract check; invalid symbol 400"},
+    "ops_center_integration": {"status": "PARTIAL", "evidence": "backend proxy and HTML Section G added; node --check and proxy smoke passed; not visually inspected in browser"},
+    "phase6_seven_failures": {"status": "VERIFIED", "evidence": "tests/test_phase6_research.py 31 passed"},
+    "phase14_2_tests": {"status": "VERIFIED", "evidence": "22 passed"},
+    "full_test_suite": {"status": "VERIFIED", "evidence": "770 passed, 1 skipped, 0 failed, exit 0"},
+    "live_public_mode": {"status": "PARTIAL", "evidence": "final run events were stale (stream_age_s=633) and correctly labelled HISTORICAL; LIVE_PUBLIC only observed in an earlier engineering pass"},
+    "resource_benchmark": {"status": "VERIFIED", "evidence": "BENCHMARK.json ok=true; 780.58 feature calc/s p95 1.79 ms; 1547.76 pipeline eval/s; RSS ~73 MB"},
+    "safety_invariants": {"status": "VERIFIED", "evidence": "LIVE_AUTHORIZED=UNREACHABLE; research_only=true; no execution; no secrets"},
+    "eight_default_pairs_coverage": {"status": "PARTIAL", "evidence": "8/8 pairs received events; BTC/ETH 15 types; SOL 4 types; XRP/BNB/DOGE/HYPE/SUI scan-only (1 type)"}
+  },
+  "blockers": [
+    "Hosted MCP endpoint returns HTTP 404",
+    "Final live stream sample was stale (stream_age_s=633), so final research outputs are HISTORICAL not LIVE_PUBLIC",
+    "Six non-BTC/ETH pairs did not reach full 15-tool coverage during the 70s capture cap",
+    "flow_series warmup limits multi-bar flow features",
+    "No out-of-sample strategy validation or calibrated confidence",
+    "Ops Center UI not visually verified in a browser"
+  ],
+  "test_summary": {
+    "full_suite": "770 passed, 1 skipped, 0 failed in 87.04s",
+    "phase14_2": "22 passed",
+    "phase6": "31 passed",
+    "targeted_combined": "53 passed",
+    "exit_code": 0
+  },
+  "benchmark_summary": {
+    "host": "win32, Python 3.14.5, 8 logical CPUs, 5.83 GB RAM",
+    "input_events": 64,
+    "feature_features_per_record": 162,
+    "feature_calc_per_sec": 780.58,
+    "feature_latency_ms_p50_p95_p99": [1.1886, 1.7947, 2.0765],
+    "feature_cpu_pct_avg": 82.78,
+    "feature_rss_mb_max": 73.16,
+    "pipeline_eval_per_sec": 1547.76,
+    "pipeline_latency_ms_p50_p95": [0.5895, 1.0054],
+    "storage_unique_events_written": 106,
+    "storage_enqueue_ms_p50_p95": [0.0025, 0.0046],
+    "mcp_requests_ms_mean_p50_p95": [8.0211, 6.637, 13.3341],
+    "live_script_elapsed_s": 77.41
+  },
+  "artifacts": {
+    "live": "reports/phase14_2/LIVE_RESEARCH.json",
+    "captured_events": "reports/phase14_2/CAPTURED_MCP_EVENTS.json",
+    "benchmark": "reports/phase14_2/BENCHMARK.json",
+    "reports_count": 13
+  }
+}

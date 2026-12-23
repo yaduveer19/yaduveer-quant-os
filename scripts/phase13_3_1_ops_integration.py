@@ -18,6 +18,7 @@ import sys
 import time
 from http.server import HTTPServer, BaseHTTPRequestHandler
 from pathlib import Path
+from urllib.parse import urlparse
 from urllib.request import urlopen, Request
 from urllib.error import URLError, HTTPError
 
@@ -105,6 +106,34 @@ def _get_orderflow_status(backend_url: str) -> dict:
     return {"status": "NOT_AVAILABLE", "error": err}
 
 
+RESEARCH_ENDPOINTS = ("/api/research/features", "/api/research/regime",
+                      "/api/research/strategies", "/api/research/signals",
+                      "/api/research/data-quality")
+DATA_DISTINCTIONS = [
+    "LIVE PUBLIC MARKET DATA", "HISTORICAL DATA", "REPLAY DATA",
+    "SYNTHETIC DATA", "PAPER RESEARCH", "UNAVAILABLE DATA",
+]
+
+
+def _get_research_endpoint(backend_url: str, endpoint: str, symbol: str = "BTCUSDT") -> dict:
+    """Phase 14.2 read-only research endpoint (never fabricates data)."""
+    from urllib.parse import quote
+    sym = (symbol or "BTCUSDT").strip().upper()[:24]
+    data, err = _fetch_backend(f"{endpoint}?symbol={quote(sym)}", backend_url)
+    if data is not None:
+        return data
+    return {"status": "NOT_AVAILABLE", "error": err}
+
+
+def _get_research_bundle(backend_url: str, symbol: str = "BTCUSDT") -> dict:
+    """Collect the five Phase 14.2 read-only research endpoints for one symbol."""
+    out = {"symbol": symbol}
+    for ep in RESEARCH_ENDPOINTS:
+        key = ep.rsplit("/", 1)[-1].replace("-", "_")
+        out[key] = _get_research_endpoint(backend_url, ep, symbol)
+    return out
+
+
 def _get_full_status(backend_url: str) -> dict:
     """Aggregate all backend data. Never fabricates."""
     now = int(time.time() * 1000)
@@ -122,6 +151,8 @@ def _get_full_status(backend_url: str) -> dict:
             "storage": {"status": "NOT_AVAILABLE"},
             "reliability": {"status": "NOT_AVAILABLE"},
             "state": {"status": "NOT_AVAILABLE"},
+            "research": {"status": "NOT_AVAILABLE"},
+            "data_distinctions": DATA_DISTINCTIONS,
             "safety": {
                 "production_auth_trading": "BLOCKED",
                 "real_money_orders": "DISABLED",
@@ -156,15 +187,17 @@ def _get_full_status(backend_url: str) -> dict:
         "storage": storage,
         "reliability": reliability,
         "state": state,
-        "orderflow": orderflow,
-        "safety": {
-            "production_auth_trading": "BLOCKED",
-            "real_money_orders": "DISABLED",
-            "withdrawal": "DISABLED",
-            "transfer": "DISABLED",
-            "LIVE_AUTHORIZED": "UNREACHABLE",
-        },
-    }
+                    "orderflow": orderflow,
+            "research": _get_research_bundle(backend_url, "BTCUSDT"),
+            "data_distinctions": DATA_DISTINCTIONS,
+            "safety": {
+                "production_auth_trading": "BLOCKED",
+                "real_money_orders": "DISABLED",
+                "withdrawal": "DISABLED",
+                "transfer": "DISABLED",
+                "LIVE_AUTHORIZED": "UNREACHABLE",
+            },
+        }
 
 
 class OpsCenterHandler(BaseHTTPRequestHandler):
@@ -188,15 +221,31 @@ class OpsCenterHandler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_GET(self):
-        if self.path == "/api/health":
+        parsed = urlparse(self.path)
+        path = parsed.path
+        if path == "/api/health":
             self._send_json({"ok": True, "timestamp_ms": int(time.time() * 1000)})
-        elif self.path == "/api/status":
+        elif path == "/api/status":
             backend_url = getattr(self.server, "backend_url", DEFAULT_BACKEND_URL)
             self._send_json(_get_full_status(backend_url))
-        elif self.path == "/api/orderflow":
+        elif path == "/api/orderflow":
             backend_url = getattr(self.server, "backend_url", DEFAULT_BACKEND_URL)
             self._send_json(_get_orderflow_status(backend_url))
-        elif self.path == "/api/connection":
+        elif path in RESEARCH_ENDPOINTS:
+            backend_url = getattr(self.server, "backend_url", DEFAULT_BACKEND_URL)
+            sym = "BTCUSDT"
+            for part in (parsed.query or "").split("&"):
+                if part.startswith("symbol="):
+                    sym = part.split("=", 1)[1] or "BTCUSDT"
+            self._send_json(_get_research_endpoint(backend_url, path, sym))
+        elif path == "/api/research":
+            backend_url = getattr(self.server, "backend_url", DEFAULT_BACKEND_URL)
+            sym = "BTCUSDT"
+            for part in (parsed.query or "").split("&"):
+                if part.startswith("symbol="):
+                    sym = part.split("=", 1)[1] or "BTCUSDT"
+            self._send_json(_get_research_bundle(backend_url, sym))
+        elif path == "/api/connection":
             self._send_json({
                 "state": _connection_state["state"],
                 "last_check_ms": _connection_state["last_check_ms"],

@@ -1,0 +1,6551 @@
+{
+ "phase": "14.2",
+ "generated_at_utc": "2026-12-23T10:09:25Z",
+ "host": "127.0.0.1:3333",
+ "research_only": true,
+ "live_authorized": "UNREACHABLE",
+ "order_execution": false,
+ "symbols_configured_default_enabled": [
+  "BTCUSDT",
+  "ETHUSDT",
+  "SOLUSDT",
+  "XRPUSDT",
+  "BNBUSDT",
+  "DOGEUSDT",
+  "HYPEUSDT",
+  "SUIUSDT"
+ ],
+ "tools_required": [
+  "get_market_snapshot",
+  "get_footprint",
+  "get_volume_profile",
+  "get_flow_series",
+  "get_order_book",
+  "get_trades",
+  "get_big_trades",
+  "get_derivatives",
+  "get_liquidations",
+  "get_microstructure_events",
+  "get_venue_comparison",
+  "get_liquidity_heatmap",
+  "get_spot_perp_flow",
+  "get_liquidation_levels"
+ ],
+ "hosted_endpoint_probe": {
+  "url": "https://mcp.order-flow.zadescoxp.com/mcp",
+  "reachable": true,
+  "http_status": 404,
+  "error": "HTTPError 404 Not Found"
+ },
+ "default_config": {
+  "enabled": false,
+  "endpoint": "http://127.0.0.1:3333/mcp",
+  "enabled_pairs": [
+   "BTCUSDT",
+   "ETHUSDT",
+   "SOLUSDT",
+   "XRPUSDT",
+   "BNBUSDT",
+   "DOGEUSDT",
+   "HYPEUSDT",
+   "SUIUSDT"
+  ],
+  "tools_enabled_default": [
+   "get_market_snapshot",
+   "get_order_book",
+   "get_derivatives",
+   "get_liquidations"
+  ]
+ },
+ "safety_checks": {
+  "default_provider_enabled": false,
+  "all_symbol_signal_responses_research_only": true,
+  "live_authorized": "UNREACHABLE",
+  "order_execution": false
+ },
+ "service_attached": {
+  "service_config_enabled_default": false,
+  "runtime_before_start": false
+ },
+ "runtime_started": true,
+ "capture_loop": {
+  "duration_s": 70.57,
+  "cap_s": 70.0,
+  "symbols_received": 8,
+  "requests_made": 32
+ },
+ "live_status": {
+  "running": true,
+  "status": "RUNNING",
+  "provider_state": "CONNECTED",
+  "provider": {
+   "provider": "orderflow_mcp",
+   "state": "CONNECTED",
+   "connected": true,
+   "transport": "http",
+   "endpoint": "http://127.0.0.1:3333/mcp",
+   "connected_since_ms": 1798020567965,
+   "last_ok_ms": 1798020629194,
+   "last_error": null,
+   "last_error_kind": null,
+   "consecutive_failures": 0,
+   "reconnect_attempts": 1,
+   "reconnects": 0,
+   "requests": 36,
+   "errors": 0,
+   "timeouts": 0,
+   "rate_limited": 0,
+   "tool_errors": 0,
+   "tool_calls": 34,
+   "tools_discovered": 22,
+   "tools_discovered_flag": true,
+   "tool_names": [
+    "get_big_trades",
+    "get_derivatives",
+    "get_flow_series",
+    "get_footprint",
+    "get_liquidation_levels",
+    "get_liquidations",
+    "get_liquidity_heatmap",
+    "get_market_snapshot",
+    "get_microstructure_events",
+    "get_order_book",
+    "get_spot_perp_flow",
+    "get_surface",
+    "get_trades",
+    "get_venue_comparison",
+    "get_volume_profile",
+    "list_active_markets",
+    "list_markets",
+    "open_screener",
+    "scan_markets",
+    "unwatch_market",
+    "wait_for",
+    "watch_markets"
+   ],
+   "server_info": {
+    "name": "order-flow-mcp",
+    "version": "0.1.0"
+   },
+   "protocol_version": "2025-06-18",
+   "capabilities": {
+    "tools": {
+     "listChanged": true
+    },
+    "prompts": {
+     "listChanged": true
+    }
+   },
+   "health_payload": {
+    "ok": true,
+    "version": "0.1.0",
+    "markets": [
+     "BTCUSDT|perpetual|all-perps",
+     "ETHUSDT|perpetual|all-perps",
+     "SOLUSDT|perpetual|all-perps",
+     "XRPUSDT|perpetual|all-perps",
+     "BNBUSDT|perpetual|all-perps",
+     "DOGEUSDT|perpetual|all-perps",
+     "HYPEUSDT|perpetual|all-perps",
+     "SUIUSDT|perpetual|all-perps"
+    ]
+   },
+   "latency_ms": {
+    "count": 36,
+    "p50": 38.34,
+    "p95": 117.99,
+    "max": 121.67
+   },
+   "tool_metrics": {
+    "list_markets": {
+     "count": 1,
+     "errors": 0,
+     "last_latency_ms": 7.37,
+     "last_ok_ms": 1798020567989,
+     "last_error": null
+    },
+    "watch_markets": {
+     "count": 1,
+     "errors": 0,
+     "last_latency_ms": 5.71,
+     "last_ok_ms": 1798020567996,
+     "last_error": null
+    },
+    "scan_markets": {
+     "count": 1,
+     "errors": 0,
+     "last_latency_ms": 28.97,
+     "last_ok_ms": 1798020568283,
+     "last_error": null
+    },
+    "get_market_snapshot": {
+     "count": 3,
+     "errors": 0,
+     "last_latency_ms": 68.63,
+     "last_ok_ms": 1798020570424,
+     "last_error": null
+    },
+    "get_order_book": {
+     "count": 3,
+     "errors": 0,
+     "last_latency_ms": 9.31,
+     "last_ok_ms": 1798020571396,
+     "last_error": null
+    },
+    "get_derivatives": {
+     "count": 3,
+     "errors": 0,
+     "last_latency_ms": 5.76,
+     "last_ok_ms": 1798020571392,
+     "last_error": null
+    },
+    "get_liquidations": {
+     "count": 2,
+     "errors": 0,
+     "last_latency_ms": 121.81,
+     "last_ok_ms": 1798020569442,
+     "last_error": null
+    },
+    "get_footprint": {
+     "count": 2,
+     "errors": 0,
+     "last_latency_ms": 118.32,
+     "last_ok_ms": 1798020569448,
+     "last_error": null
+    },
+    "get_volume_profile": {
+     "count": 2,
+     "errors": 0,
+     "last_latency_ms": 14.12,
+     "last_ok_ms": 1798020570357,
+     "last_error": null
+    },
+    "get_flow_series": {
+     "count": 2,
+     "errors": 0,
+     "last_latency_ms": 6.21,
+     "last_ok_ms": 1798020570348,
+     "last_error": null
+    },
+    "get_trades": {
+     "count": 2,
+     "errors": 0,
+     "last_latency_ms": 10.23,
+     "last_ok_ms": 1798020570353,
+     "last_error": null
+    },
+    "get_big_trades": {
+     "count": 2,
+     "errors": 0,
+     "last_latency_ms": 37.9,
+     "last_ok_ms": 1798020570381,
+     "last_error": null
+    },
+    "get_spot_perp_flow": {
+     "count": 2,
+     "errors": 0,
+     "last_latency_ms": 26.44,
+     "last_ok_ms": 1798020570369,
+     "last_error": null
+    },
+    "get_venue_comparison": {
+     "count": 2,
+     "errors": 0,
+     "last_latency_ms": 32.77,
+     "last_ok_ms": 1798020570376,
+     "last_error": null
+    },
+    "get_liquidation_levels": {
+     "count": 2,
+     "errors": 0,
+     "last_latency_ms": 67.45,
+     "last_ok_ms": 1798020570416,
+     "last_error": null
+    },
+    "get_microstructure_events": {
+     "count": 2,
+     "errors": 0,
+     "last_latency_ms": 42.63,
+     "last_ok_ms": 1798020570385,
+     "last_error": null
+    },
+    "get_liquidity_heatmap": {
+     "count": 2,
+     "errors": 0,
+     "last_latency_ms": 21.54,
+     "last_ok_ms": 1798020570365,
+     "last_error": null
+    }
+   },
+   "read_only_tools": true,
+   "order_execution": false,
+   "live_authorized": "UNREACHABLE"
+  },
+  "tools_discovered_count": 22,
+  "tools_discovered": [
+   "get_big_trades",
+   "get_derivatives",
+   "get_flow_series",
+   "get_footprint",
+   "get_liquidation_levels",
+   "get_liquidations",
+   "get_liquidity_heatmap",
+   "get_market_snapshot",
+   "get_microstructure_events",
+   "get_order_book",
+   "get_spot_perp_flow",
+   "get_surface",
+   "get_trades",
+   "get_venue_comparison",
+   "get_volume_profile",
+   "list_active_markets",
+   "list_markets",
+   "open_screener",
+   "scan_markets",
+   "unwatch_market",
+   "wait_for",
+   "watch_markets"
+  ],
+  "tools_configured": [
+   "get_market_snapshot",
+   "get_order_book",
+   "get_derivatives",
+   "get_liquidations",
+   "get_footprint",
+   "get_volume_profile",
+   "get_flow_series",
+   "get_trades",
+   "get_big_trades",
+   "get_microstructure_events",
+   "get_venue_comparison",
+   "get_liquidity_heatmap",
+   "get_spot_perp_flow",
+   "get_liquidation_levels"
+  ],
+  "global_tools": {
+   "scan_markets": {
+    "enabled": true,
+    "interval_sec": 90.0
+   }
+  },
+  "queue": {
+   "depth": 0,
+   "maxsize": 5000,
+   "dropped": 0
+  },
+  "totals": {
+   "events": 137,
+   "stored": 137,
+   "storage_rejected": 0,
+   "invalid": 0,
+   "duplicates": 0,
+   "out_of_order": 0,
+   "stale": 1,
+   "provider_errors": 0,
+   "requests": 32,
+   "tool_calls": 32,
+   "dropped_queue": 0
+  },
+  "conflict_count": 0,
+  "storage": {
+   "shared_with_market_runtime": true,
+   "enabled": true
+  },
+  "safety": {
+   "live_authorized": "UNREACHABLE",
+   "order_execution": false,
+   "market_data_only": true
+  },
+  "resources": {
+   "cpu_pct": 0.8,
+   "ram_mb": 53.1,
+   "system_ram_pct": 88.7,
+   "measured_at_ms": 1798020636261
+  },
+  "generated_at_ms": 1798020638211
+ },
+ "runtime_symbol_health": {
+  "BTCUSDT": {
+   "enabled": true,
+   "supported": true,
+   "status": "STALE",
+   "provider_state": "CONNECTED",
+   "subscription": "SUBSCRIBED",
+   "last_event_ts_ms": 1798020569000,
+   "last_receive_ts_ms": 1798020569388,
+   "freshness_ms": 67881,
+   "events": 64,
+   "stored": 64,
+   "invalid": 0,
+   "duplicates": 0,
+   "out_of_order": 0,
+   "stale": 0,
+   "errors": 0,
+   "last_error": null,
+   "quality_score": 0.984,
+   "metrics": {
+    "price": 47261.6,
+    "change_5m_pct": 0.014,
+    "delta_5m": 16591.0,
+    "buy_pct_5m": 70.4,
+    "notional_5m_usd": 1922984995,
+    "volume_z_1m": -0.84,
+    "sigma_from_vwap": 1.4,
+    "obi": -0.292,
+    "funding_8h_pct": 0.01087,
+    "oi_change_5m_pct": 0.02,
+    "oi_regime_5m": "neutral",
+    "liquidations_5m_usd": 38232,
+    "big_prints_5m": 791,
+    "live_venues": "10/10",
+    "stream_age_s": 633,
+    "scan_ready": true,
+    "scan_updated_ms": 1798020568283,
+    "book_mid": 47261.7,
+    "spread_bps": 0.02,
+    "book_updated_ms": 1798020568290,
+    "mid": 47261.7,
+    "vwap": 47152.2,
+    "delta": 14765.0,
+    "buy_pct": 56.3,
+    "realized_vol_5m_ann_pct": 198.5,
+    "poc": 47210.0,
+    "vah": 47295.0,
+    "val": 47095.0,
+    "open_interest": 406320.0,
+    "basis_bps": -2.41,
+    "snapshot_updated_ms": 1798020568299,
+    "footprint_delta": 15041.0,
+    "footprint_cvd": 14765.0,
+    "footprint_poc": 47210.0,
+    "footprint_updated_ms": 1798020568305,
+    "liquidations_updated_ms": 1798020568308,
+    "cascade_now": false,
+    "long_liquidated_usd": 616100.0,
+    "short_liquidated_usd": 73400.0,
+    "big_trade_count": 1615.0,
+    "big_trade_buy_usd": 2630000000.0,
+    "big_trade_sell_usd": 1960000000.0,
+    "vp_delta": 14765.0,
+    "vp_updated_ms": 1798020568345,
+    "session_cvd": 14765.0,
+    "flow_updated_ms": 1798020568348,
+    "spot_perp_leader_5m": "perp",
+    "spot_perp_agreement_5m": "aligned",
+    "spot_perp_spot_delta_usd_5m": 2947621.0,
+    "spot_perp_perp_delta_usd_5m": 710904879.0,
+    "micro_event_count": 65.0,
+    "micro_updated_ms": 1798020569363
+   },
+   "feature_readiness": {
+    "order_flow": true,
+    "volume_profile": true,
+    "book_imbalance": true,
+    "derivatives": true,
+    "liquidations": true,
+    "warm_up_complete": true,
+    "stream_age_s": 633
+   },
+   "coverage": [
+    "scan_markets",
+    "get_order_book",
+    "get_market_snapshot",
+    "get_derivatives",
+    "get_footprint",
+    "get_liquidations",
+    "get_trades",
+    "get_big_trades",
+    "get_volume_profile",
+    "get_flow_series",
+    "get_spot_perp_flow",
+    "get_venue_comparison",
+    "get_microstructure_events",
+    "get_liquidation_levels",
+    "get_liquidity_heatmap"
+   ],
+   "coverage_detail": {
+    "scan_markets": {
+     "count": 1,
+     "errors": 0,
+     "last_ok_ms": 1798020568283,
+     "last_latency_ms": 29.67,
+     "quality": 1.0
+    },
+    "get_order_book": {
+     "count": 1,
+     "errors": 0,
+     "last_ok_ms": 1798020568289,
+     "last_latency_ms": 33.3,
+     "quality": 1.0
+    },
+    "get_market_snapshot": {
+     "count": 1,
+     "errors": 0,
+     "last_ok_ms": 1798020568298,
+     "last_latency_ms": 44.6,
+     "quality": 1.0
+    },
+    "get_derivatives": {
+     "count": 1,
+     "errors": 0,
+     "last_ok_ms": 1798020568301,
+     "last_latency_ms": 44.02,
+     "quality": 1.0
+    },
+    "get_footprint": {
+     "count": 1,
+     "errors": 0,
+     "last_ok_ms": 1798020568304,
+     "last_latency_ms": 45.01,
+     "quality": 1.0
+    },
+    "get_liquidations": {
+     "count": 1,
+     "errors": 0,
+     "last_ok_ms": 1798020568308,
+     "last_latency_ms": 49.87,
+     "quality": 1.0
+    },
+    "get_trades": {
+     "count": 50,
+     "errors": 0,
+     "last_ok_ms": 1798020568325,
+     "last_latency_ms": 40.63,
+     "quality": 1.0
+    },
+    "get_big_trades": {
+     "count": 1,
+     "errors": 0,
+     "last_ok_ms": 1798020568329,
+     "last_latency_ms": 38.87,
+     "quality": 1.0
+    },
+    "get_volume_profile": {
+     "count": 1,
+     "errors": 0,
+     "last_ok_ms": 1798020568345,
+     "last_latency_ms": 84.35,
+     "quality": 1.0
+    },
+    "get_flow_series": {
+     "count": 1,
+     "errors": 0,
+     "last_ok_ms": 1798020568348,
+     "last_latency_ms": 85.74,
+     "quality": 1.0
+    },
+    "get_spot_perp_flow": {
+     "count": 1,
+     "errors": 0,
+     "last_ok_ms": 1798020569320,
+     "last_latency_ms": 10.78,
+     "quality": 1.0
+    },
+    "get_venue_comparison": {
+     "count": 1,
+     "errors": 0,
+     "last_ok_ms": 1798020569333,
+     "last_latency_ms": 24.12,
+     "quality": 1.0
+    },
+    "get_microstructure_events": {
+     "count": 1,
+     "errors": 0,
+     "last_ok_ms": 1798020569362,
+     "last_latency_ms": 53.83,
+     "quality": 1.0
+    },
+    "get_liquidation_levels": {
+     "count": 1,
+     "errors": 0,
+     "last_ok_ms": 1798020569364,
+     "last_latency_ms": 54.83,
+     "quality": 0.0
+    },
+    "get_liquidity_heatmap": {
+     "count": 1,
+     "errors": 0,
+     "last_ok_ms": 1798020569388,
+     "last_latency_ms": 78.68,
+     "quality": 1.0
+    }
+   }
+  },
+  "ETHUSDT": {
+   "enabled": true,
+   "supported": true,
+   "status": "STALE",
+   "provider_state": "CONNECTED",
+   "subscription": "SUBSCRIBED",
+   "last_event_ts_ms": 1798020570000,
+   "last_receive_ts_ms": 1798020570417,
+   "freshness_ms": 66852,
+   "events": 64,
+   "stored": 64,
+   "invalid": 0,
+   "duplicates": 0,
+   "out_of_order": 0,
+   "stale": 1,
+   "errors": 0,
+   "last_error": null,
+   "quality_score": 0.977,
+   "metrics": {
+    "price": 1518.61,
+    "change_5m_pct": 0.02,
+    "delta_5m": 22079.0,
+    "buy_pct_5m": 58.1,
+    "notional_5m_usd": 206032926,
+    "volume_z_1m": -0.74,
+    "sigma_from_vwap": 1.04,
+    "obi": 0.332,
+    "funding_8h_pct": 0.00745,
+    "oi_change_5m_pct": 0.054,
+    "oi_regime_5m": "neutral",
+    "liquidations_5m_usd": 165,
+    "big_prints_5m": 442,
+    "live_venues": "10/10",
+    "stream_age_s": 631,
+    "scan_ready": true,
+    "scan_updated_ms": 1798020568283,
+    "book_mid": 1518.57,
+    "spread_bps": 0.07,
+    "book_updated_ms": 1798020569329,
+    "mid": 1518.57,
+    "vwap": 1516.21,
+    "delta": -86965.0,
+    "buy_pct": 42.1,
+    "realized_vol_5m_ann_pct": 195.8,
+    "poc": 1519.0,
+    "vah": 1520.0,
+    "val": 1515.0,
+    "open_interest": 6640700.0,
+    "basis_bps": -3.01,
+    "snapshot_updated_ms": 1798020569401,
+    "liquidations_updated_ms": 1798020569443,
+    "cascade_now": false,
+    "long_liquidated_usd": 680500.0,
+    "short_liquidated_usd": 65.0,
+    "footprint_delta": 20771.0,
+    "footprint_cvd": -86964.0,
+    "footprint_poc": 1517.6,
+    "footprint_updated_ms": 1798020569449,
+    "session_cvd": -87170.0,
+    "flow_updated_ms": 1798020570349,
+    "vp_delta": -87170.0,
+    "vp_updated_ms": 1798020570358,
+    "spot_perp_leader_5m": "perp",
+    "spot_perp_agreement_5m": "aligned",
+    "spot_perp_spot_delta_usd_5m": -391211.0,
+    "spot_perp_perp_delta_usd_5m": 31245593.0,
+    "venue_leader": {
+     "venue": "htx-futures",
+     "lead_ms": 500,
+     "corr": 0.31
+    },
+    "big_trade_count": 1288.0,
+    "big_trade_buy_usd": 222570000.0,
+    "big_trade_sell_usd": 334440000.0,
+    "micro_event_count": 84.0,
+    "micro_updated_ms": 1798020570386
+   },
+   "feature_readiness": {
+    "order_flow": true,
+    "volume_profile": true,
+    "book_imbalance": true,
+    "derivatives": true,
+    "liquidations": true,
+    "warm_up_complete": true,
+    "stream_age_s": 632
+   },
+   "coverage": [
+    "scan_markets",
+    "get_order_book",
+    "get_market_snapshot",
+    "get_derivatives",
+    "get_liquidations",
+    "get_footprint",
+    "get_flow_series",
+    "get_trades",
+    "get_volume_profile",
+    "get_liquidity_heatmap",
+    "get_spot_perp_flow",
+    "get_venue_comparison",
+    "get_big_trades",
+    "get_microstructure_events",
+    "get_liquidation_levels"
+   ],
+   "coverage_detail": {
+    "scan_markets": {
+     "count": 1,
+     "errors": 0,
+     "last_ok_ms": 1798020568283,
+     "last_latency_ms": 29.67,
+     "quality": 1.0
+    },
+    "get_order_book": {
+     "count": 1,
+     "errors": 0,
+     "last_ok_ms": 1798020569329,
+     "last_latency_ms": 20.05,
+     "quality": 1.0
+    },
+    "get_market_snapshot": {
+     "count": 1,
+     "errors": 0,
+     "last_ok_ms": 1798020569400,
+     "last_latency_ms": 91.26,
+     "quality": 1.0
+    },
+    "get_derivatives": {
+     "count": 1,
+     "errors": 0,
+     "last_ok_ms": 1798020569412,
+     "last_latency_ms": 103.42,
+     "quality": 1.0
+    },
+    "get_liquidations": {
+     "count": 1,
+     "errors": 0,
+     "last_ok_ms": 1798020569443,
+     "last_latency_ms": 122.39,
+     "quality": 1.0
+    },
+    "get_footprint": {
+     "count": 1,
+     "errors": 0,
+     "last_ok_ms": 1798020569449,
+     "last_latency_ms": 118.99,
+     "quality": 1.0
+    },
+    "get_flow_series": {
+     "count": 1,
+     "errors": 0,
+     "last_ok_ms": 1798020570348,
+     "last_latency_ms": 6.52,
+     "quality": 1.0
+    },
+    "get_trades": {
+     "count": 50,
+     "errors": 0,
+     "last_ok_ms": 1798020570354,
+     "last_latency_ms": 11.14,
+     "quality": 1.0
+    },
+    "get_volume_profile": {
+     "count": 1,
+     "errors": 0,
+     "last_ok_ms": 1798020570358,
+     "last_latency_ms": 16.12,
+     "quality": 1.0
+    },
+    "get_liquidity_heatmap": {
+     "count": 1,
+     "errors": 0,
+     "last_ok_ms": 1798020570366,
+     "last_latency_ms": 22.98,
+     "quality": 1.0
+    },
+    "get_spot_perp_flow": {
+     "count": 1,
+     "errors": 0,
+     "last_ok_ms": 1798020570369,
+     "last_latency_ms": 26.81,
+     "quality": 0.499
+    },
+    "get_venue_comparison": {
+     "count": 1,
+     "errors": 0,
+     "last_ok_ms": 1798020570376,
+     "last_latency_ms": 33.75,
+     "quality": 1.0
+    },
+    "get_big_trades": {
+     "count": 1,
+     "errors": 0,
+     "last_ok_ms": 1798020570382,
+     "last_latency_ms": 39.24,
+     "quality": 1.0
+    },
+    "get_microstructure_events": {
+     "count": 1,
+     "errors": 0,
+     "last_ok_ms": 1798020570386,
+     "last_latency_ms": 43.25,
+     "quality": 1.0
+    },
+    "get_liquidation_levels": {
+     "count": 1,
+     "errors": 0,
+     "last_ok_ms": 1798020570417,
+     "last_latency_ms": 67.8,
+     "quality": 0.0
+    }
+   }
+  },
+  "SOLUSDT": {
+   "enabled": true,
+   "supported": true,
+   "status": "STALE",
+   "provider_state": "CONNECTED",
+   "subscription": "SUBSCRIBED",
+   "last_event_ts_ms": 1798020571000,
+   "last_receive_ts_ms": 1798020571396,
+   "freshness_ms": 65873,
+   "events": 4,
+   "stored": 4,
+   "invalid": 0,
+   "duplicates": 0,
+   "out_of_order": 0,
+   "stale": 0,
+   "errors": 0,
+   "last_error": null,
+   "quality_score": 1.0,
+   "metrics": {
+    "price": 59.074,
+    "change_5m_pct": -0.051,
+    "delta_5m": -32013.0,
+    "buy_pct_5m": 42.6,
+    "notional_5m_usd": 12882859,
+    "volume_z_1m": -0.55,
+    "sigma_from_vwap": 0.81,
+    "obi": -0.435,
+    "funding_8h_pct": 0.00451,
+    "oi_change_5m_pct": -0.135,
+    "oi_regime_5m": "long-unwind",
+    "liquidations_5m_usd": 0,
+    "big_prints_5m": 194,
+    "live_venues": "9/9",
+    "stream_age_s": 631,
+    "scan_ready": true,
+    "scan_updated_ms": 1798020568283,
+    "mid": 59.075,
+    "spread_bps": 1.69,
+    "vwap": 58.995,
+    "delta": -32295.0,
+    "buy_pct": 45.7,
+    "realized_vol_5m_ann_pct": 126.6,
+    "poc": 59.0,
+    "vah": 59.12,
+    "val": 58.96,
+    "open_interest": 36215000.0,
+    "basis_bps": -4.12,
+    "snapshot_updated_ms": 1798020570425,
+    "book_mid": 59.075,
+    "book_updated_ms": 1798020571396
+   },
+   "feature_readiness": {
+    "order_flow": true,
+    "volume_profile": true,
+    "book_imbalance": true,
+    "derivatives": true,
+    "liquidations": true,
+    "warm_up_complete": true,
+    "stream_age_s": 633
+   },
+   "coverage": [
+    "scan_markets",
+    "get_market_snapshot",
+    "get_derivatives",
+    "get_order_book"
+   ],
+   "coverage_detail": {
+    "scan_markets": {
+     "count": 1,
+     "errors": 0,
+     "last_ok_ms": 1798020568283,
+     "last_latency_ms": 29.67,
+     "quality": 1.0
+    },
+    "get_market_snapshot": {
+     "count": 1,
+     "errors": 0,
+     "last_ok_ms": 1798020570425,
+     "last_latency_ms": 69.19,
+     "quality": 1.0
+    },
+    "get_derivatives": {
+     "count": 1,
+     "errors": 0,
+     "last_ok_ms": 1798020571392,
+     "last_latency_ms": 6.13,
+     "quality": 1.0
+    },
+    "get_order_book": {
+     "count": 1,
+     "errors": 0,
+     "last_ok_ms": 1798020571396,
+     "last_latency_ms": 10.41,
+     "quality": 1.0
+    }
+   }
+  },
+  "XRPUSDT": {
+   "enabled": true,
+   "supported": true,
+   "status": "STALE",
+   "provider_state": "CONNECTED",
+   "subscription": "SUBSCRIBED",
+   "last_event_ts_ms": 1798020568000,
+   "last_receive_ts_ms": 1798020568283,
+   "freshness_ms": 68986,
+   "events": 1,
+   "stored": 1,
+   "invalid": 0,
+   "duplicates": 0,
+   "out_of_order": 0,
+   "stale": 0,
+   "errors": 0,
+   "last_error": null,
+   "quality_score": 1.0,
+   "metrics": {
+    "price": 0.7713,
+    "change_5m_pct": 0.091,
+    "delta_5m": 1708300,
+    "buy_pct_5m": 69.6,
+    "notional_5m_usd": 3367723,
+    "volume_z_1m": 0.25,
+    "sigma_from_vwap": 1.46,
+    "obi": -0.49,
+    "funding_8h_pct": 0.0103,
+    "oi_change_5m_pct": -0.025,
+    "oi_regime_5m": "neutral",
+    "liquidations_5m_usd": 445,
+    "big_prints_5m": 137,
+    "live_venues": "9/9",
+    "stream_age_s": 621,
+    "scan_ready": true,
+    "scan_updated_ms": 1798020568283
+   },
+   "feature_readiness": {
+    "order_flow": true,
+    "derivatives": true,
+    "warm_up_complete": true
+   },
+   "coverage": [
+    "scan_markets"
+   ],
+   "coverage_detail": {
+    "scan_markets": {
+     "count": 1,
+     "errors": 0,
+     "last_ok_ms": 1798020568283,
+     "last_latency_ms": 29.67,
+     "quality": 1.0
+    }
+   }
+  },
+  "BNBUSDT": {
+   "enabled": true,
+   "supported": true,
+   "status": "STALE",
+   "provider_state": "CONNECTED",
+   "subscription": "SUBSCRIBED",
+   "last_event_ts_ms": 1798020568000,
+   "last_receive_ts_ms": 1798020568283,
+   "freshness_ms": 68986,
+   "events": 1,
+   "stored": 1,
+   "invalid": 0,
+   "duplicates": 0,
+   "out_of_order": 0,
+   "stale": 0,
+   "errors": 0,
+   "last_error": null,
+   "quality_score": 1.0,
+   "metrics": {
+    "price": 451.34,
+    "change_5m_pct": 0.044,
+    "delta_5m": 453.78,
+    "buy_pct_5m": 53.2,
+    "notional_5m_usd": 3203623,
+    "volume_z_1m": 0,
+    "sigma_from_vwap": 1.84,
+    "obi": -0.67,
+    "funding_8h_pct": 0.0096,
+    "oi_change_5m_pct": 0.03,
+    "oi_regime_5m": "neutral",
+    "liquidations_5m_usd": 0,
+    "big_prints_5m": 24,
+    "live_venues": "8/8",
+    "stream_age_s": 621,
+    "scan_ready": true,
+    "scan_updated_ms": 1798020568283
+   },
+   "feature_readiness": {
+    "order_flow": true,
+    "derivatives": true,
+    "warm_up_complete": true
+   },
+   "coverage": [
+    "scan_markets"
+   ],
+   "coverage_detail": {
+    "scan_markets": {
+     "count": 1,
+     "errors": 0,
+     "last_ok_ms": 1798020568283,
+     "last_latency_ms": 29.67,
+     "quality": 1.0
+    }
+   }
+  },
+  "DOGEUSDT": {
+   "enabled": true,
+   "supported": true,
+   "status": "STALE",
+   "provider_state": "CONNECTED",
+   "subscription": "SUBSCRIBED",
+   "last_event_ts_ms": 1798020568000,
+   "last_receive_ts_ms": 1798020568283,
+   "freshness_ms": 68986,
+   "events": 1,
+   "stored": 1,
+   "invalid": 0,
+   "duplicates": 0,
+   "out_of_order": 0,
+   "stale": 0,
+   "errors": 0,
+   "last_error": null,
+   "quality_score": 1.0,
+   "metrics": {
+    "price": 0.04982,
+    "change_5m_pct": -0.18,
+    "delta_5m": 4008300,
+    "buy_pct_5m": 59.1,
+    "notional_5m_usd": 1097242,
+    "volume_z_1m": -0.46,
+    "sigma_from_vwap": 0.91,
+    "obi": -0.28,
+    "funding_8h_pct": -0.0065,
+    "oi_change_5m_pct": -0.059,
+    "oi_regime_5m": "neutral",
+    "liquidations_5m_usd": 0,
+    "big_prints_5m": 51,
+    "live_venues": "9/9",
+    "stream_age_s": 621,
+    "scan_ready": true,
+    "scan_updated_ms": 1798020568283
+   },
+   "feature_readiness": {
+    "order_flow": true,
+    "derivatives": true,
+    "warm_up_complete": true
+   },
+   "coverage": [
+    "scan_markets"
+   ],
+   "coverage_detail": {
+    "scan_markets": {
+     "count": 1,
+     "errors": 0,
+     "last_ok_ms": 1798020568283,
+     "last_latency_ms": 29.67,
+     "quality": 1.0
+    }
+   }
+  },
+  "HYPEUSDT": {
+   "enabled": true,
+   "supported": true,
+   "status": "STALE",
+   "provider_state": "CONNECTED",
+   "subscription": "SUBSCRIBED",
+   "last_event_ts_ms": 1798020568000,
+   "last_receive_ts_ms": 1798020568283,
+   "freshness_ms": 68986,
+   "events": 1,
+   "stored": 1,
+   "invalid": 0,
+   "duplicates": 0,
+   "out_of_order": 0,
+   "stale": 0,
+   "errors": 0,
+   "last_error": null,
+   "quality_score": 1.0,
+   "metrics": {
+    "price": 66.373,
+    "change_5m_pct": -0.06,
+    "delta_5m": -19811,
+    "buy_pct_5m": 35.1,
+    "notional_5m_usd": 4407330,
+    "volume_z_1m": 1.32,
+    "sigma_from_vwap": 0.35,
+    "obi": 0.21,
+    "funding_8h_pct": 0.0089,
+    "oi_change_5m_pct": 0.01,
+    "oi_regime_5m": "neutral",
+    "liquidations_5m_usd": 0,
+    "big_prints_5m": 204,
+    "live_venues": "9/9",
+    "stream_age_s": 621,
+    "scan_ready": true,
+    "scan_updated_ms": 1798020568283
+   },
+   "feature_readiness": {
+    "order_flow": true,
+    "derivatives": true,
+    "warm_up_complete": true
+   },
+   "coverage": [
+    "scan_markets"
+   ],
+   "coverage_detail": {
+    "scan_markets": {
+     "count": 1,
+     "errors": 0,
+     "last_ok_ms": 1798020568283,
+     "last_latency_ms": 29.67,
+     "quality": 1.0
+    }
+   }
+  },
+  "SUIUSDT": {
+   "enabled": true,
+   "supported": true,
+   "status": "STALE",
+   "provider_state": "CONNECTED",
+   "subscription": "SUBSCRIBED",
+   "last_event_ts_ms": 1798020568000,
+   "last_receive_ts_ms": 1798020568283,
+   "freshness_ms": 68986,
+   "events": 1,
+   "stored": 1,
+   "invalid": 0,
+   "duplicates": 0,
+   "out_of_order": 0,
+   "stale": 0,
+   "errors": 0,
+   "last_error": null,
+   "quality_score": 1.0,
+   "metrics": {
+    "price": 0.5688,
+    "change_5m_pct": -0.053,
+    "delta_5m": 332270,
+    "buy_pct_5m": 64.7,
+    "notional_5m_usd": 642015,
+    "volume_z_1m": 0.19,
+    "sigma_from_vwap": 1.05,
+    "obi": -0.53,
+    "funding_8h_pct": -0.0011,
+    "oi_change_5m_pct": 0.012,
+    "oi_regime_5m": "neutral",
+    "liquidations_5m_usd": 4593,
+    "big_prints_5m": 54,
+    "live_venues": "9/9",
+    "stream_age_s": 621,
+    "scan_ready": true,
+    "scan_updated_ms": 1798020568283
+   },
+   "feature_readiness": {
+    "order_flow": true,
+    "derivatives": true,
+    "warm_up_complete": true
+   },
+   "coverage": [
+    "scan_markets"
+   ],
+   "coverage_detail": {
+    "scan_markets": {
+     "count": 1,
+     "errors": 0,
+     "last_ok_ms": 1798020568283,
+     "last_latency_ms": 29.67,
+     "quality": 1.0
+    }
+   }
+  }
+ },
+ "runtime_attached_for_research": true,
+ "pre_research_flush": true,
+ "symbols": {
+  "BTCUSDT": {
+   "features": {
+    "ok": true,
+    "feature_count": 179,
+    "confirmed": 166,
+    "inferred": 5,
+    "proxy": 8,
+    "quality_score": 0.9479,
+    "quality_status": "OK",
+    "quality_warnings": [],
+    "valid_for_signal": true,
+    "data_mode": "HISTORICAL",
+    "mode_label": "HISTORICAL - NOT LIVE",
+    "reference_price": 47261.7,
+    "calc_latency_ms": 536.982,
+    "feature_calc_ms": 9.7097,
+    "availability": {
+     "spot_perp_flow": "AVAILABLE",
+     "trades": "AVAILABLE",
+     "scan": "AVAILABLE",
+     "orderbook": "AVAILABLE",
+     "snapshot": "AVAILABLE",
+     "derivatives": "AVAILABLE",
+     "footprint": "AVAILABLE",
+     "liquidations": "AVAILABLE",
+     "big_trades": "AVAILABLE",
+     "volume_profile": "AVAILABLE",
+     "flow_series": "AVAILABLE",
+     "venue_comparison": "AVAILABLE",
+     "microstructure": "AVAILABLE",
+     "liquidity_heatmap": "AVAILABLE",
+     "price_context": "AVAILABLE"
+    },
+    "missing_groups": [
+     "liquidation_levels"
+    ],
+    "stale_groups": [],
+    "events_used": 64,
+    "price_context": {
+     "available": true,
+     "bars": 149,
+     "source": "binance_klines_context",
+     "error": null,
+     "cached": false
+    },
+    "missing_catalog_features": []
+   },
+   "regime": {
+    "regime": "LIQUIDITY_DRIVEN",
+    "confidence": 0.74,
+    "explanation_codes": [
+     "LIQUIDITY_STRESS",
+     "SWEEP_EVIDENCE",
+     "BOOK_CROSSED"
+    ],
+    "supporting_features": [
+     "liquidity"
+    ],
+    "conflicting_features": [],
+    "data_quality": {
+     "score": 0.9479,
+     "status": "OK",
+     "valid_for_signal": true,
+     "warnings": []
+    }
+   },
+   "strategies": {
+    "ok": true,
+    "threshold_set_version": "of_thresholds_2026-12-23_v1",
+    "candidate_count": 0,
+    "signals": [
+     {
+      "strategy_id": "of_momentum_continuation",
+      "status": "REJECTED_BY_QUALITY",
+      "direction": "NONE",
+      "confidence_score": 0.0,
+      "reason_codes": [
+       "DATA_QUALITY_GATE_FAILED",
+       "INPUT_AGE_EXCEEDS_MAX:flow_series"
+      ],
+      "reward_risk_estimate": null,
+      "expected_net_bps": null,
+      "inferred_features_used": []
+     },
+     {
+      "strategy_id": "of_cvd_price_divergence",
+      "status": "REJECTED_BY_QUALITY",
+      "direction": "NONE",
+      "confidence_score": 0.0,
+      "reason_codes": [
+       "DATA_QUALITY_GATE_FAILED",
+       "INPUT_AGE_EXCEEDS_MAX:flow_series"
+      ],
+      "reward_risk_estimate": null,
+      "expected_net_bps": null,
+      "inferred_features_used": []
+     },
+     {
+      "strategy_id": "of_absorption_reversal",
+      "status": "REJECTED_BY_QUALITY",
+      "direction": "NONE",
+      "confidence_score": 0.0,
+      "reason_codes": [
+       "DATA_QUALITY_GATE_FAILED",
+       "INPUT_AGE_EXCEEDS_MAX:flow_series"
+      ],
+      "reward_risk_estimate": null,
+      "expected_net_bps": null,
+      "inferred_features_used": []
+     },
+     {
+      "strategy_id": "of_liquidity_sweep_reclaim",
+      "status": "REJECTED_BY_QUALITY",
+      "direction": "NONE",
+      "confidence_score": 0.0,
+      "reason_codes": [
+       "DATA_QUALITY_GATE_FAILED",
+       "INPUT_AGE_EXCEEDS_MAX:flow_series"
+      ],
+      "reward_risk_estimate": null,
+      "expected_net_bps": null,
+      "inferred_features_used": []
+     },
+     {
+      "strategy_id": "of_vwap_mean_reversion",
+      "status": "REJECTED_BY_QUALITY",
+      "direction": "NONE",
+      "confidence_score": 0.0,
+      "reason_codes": [
+       "DATA_QUALITY_GATE_FAILED",
+       "INPUT_AGE_EXCEEDS_MAX:flow_series"
+      ],
+      "reward_risk_estimate": null,
+      "expected_net_bps": null,
+      "inferred_features_used": []
+     },
+     {
+      "strategy_id": "of_volume_profile_auction",
+      "status": "REJECTED_BY_QUALITY",
+      "direction": "NONE",
+      "confidence_score": 0.0,
+      "reason_codes": [
+       "DATA_QUALITY_GATE_FAILED",
+       "INPUT_AGE_EXCEEDS_MAX:flow_series,volume_profile"
+      ],
+      "reward_risk_estimate": null,
+      "expected_net_bps": null,
+      "inferred_features_used": []
+     },
+     {
+      "strategy_id": "of_obi_continuation",
+      "status": "REJECTED_BY_QUALITY",
+      "direction": "NONE",
+      "confidence_score": 0.0,
+      "reason_codes": [
+       "DATA_QUALITY_GATE_FAILED",
+       "INPUT_AGE_EXCEEDS_MAX:orderbook"
+      ],
+      "reward_risk_estimate": null,
+      "expected_net_bps": null,
+      "inferred_features_used": []
+     },
+     {
+      "strategy_id": "of_oi_price_interaction",
+      "status": "REJECTED_BY_QUALITY",
+      "direction": "NONE",
+      "confidence_score": 0.0,
+      "reason_codes": [
+       "DATA_QUALITY_GATE_FAILED",
+       "INPUT_AGE_EXCEEDS_MAX:derivatives"
+      ],
+      "reward_risk_estimate": null,
+      "expected_net_bps": null,
+      "inferred_features_used": []
+     },
+     {
+      "strategy_id": "of_funding_basis_dislocation",
+      "status": "REJECTED_BY_QUALITY",
+      "direction": "NONE",
+      "confidence_score": 0.0,
+      "reason_codes": [
+       "DATA_QUALITY_GATE_FAILED",
+       "INPUT_AGE_EXCEEDS_MAX:derivatives"
+      ],
+      "reward_risk_estimate": null,
+      "expected_net_bps": null,
+      "inferred_features_used": []
+     },
+     {
+      "strategy_id": "of_mtf_trend_continuation",
+      "status": "ABSTAIN",
+      "direction": "NONE",
+      "confidence_score": 0.0,
+      "reason_codes": [
+       "REGIME_INELIGIBLE_LIQUIDITY_DRIVEN"
+      ],
+      "reward_risk_estimate": null,
+      "expected_net_bps": null,
+      "inferred_features_used": []
+     },
+     {
+      "strategy_id": "of_volatility_breakout",
+      "status": "REJECTED_BY_QUALITY",
+      "direction": "NONE",
+      "confidence_score": 0.0,
+      "reason_codes": [
+       "DATA_QUALITY_GATE_FAILED",
+       "INPUT_AGE_EXCEEDS_MAX:flow_series",
+       "MISSING_FEATURES:realized_vol_ratio"
+      ],
+      "reward_risk_estimate": null,
+      "expected_net_bps": null,
+      "inferred_features_used": []
+     },
+     {
+      "strategy_id": "of_cross_venue_divergence",
+      "status": "REJECTED_BY_QUALITY",
+      "direction": "NONE",
+      "confidence_score": 0.0,
+      "reason_codes": [
+       "DATA_QUALITY_GATE_FAILED",
+       "INPUT_AGE_EXCEEDS_MAX:venue_comparison"
+      ],
+      "reward_risk_estimate": null,
+      "expected_net_bps": null,
+      "inferred_features_used": []
+     }
+    ],
+    "calculation_latency_ms": 55.863
+   },
+   "signals": {
+    "ok": true,
+    "verdict": "NO_TRADE",
+    "direction": "NONE",
+    "regime": "LIQUIDITY_DRIVEN",
+    "council_version": "orderflow_council_v1",
+    "confidence": 0.0,
+    "council_reasons": [
+     "NO_CANDIDATE_SIGNALS"
+    ],
+    "contradictions": [],
+    "correlated_hypotheses": [],
+    "accepted_signals": [],
+    "rejected_count": 12,
+    "active_strategies": 0,
+    "excluded_from_signal_count": 0,
+    "candidate_signals": [],
+    "calculation_latency_ms": 53.352,
+    "research_only": true,
+    "live_authorized": "UNREACHABLE"
+   },
+   "data_quality": {
+    "score": 0.9479,
+    "status": "OK",
+    "valid_for_signal": true,
+    "gate_passed": true,
+    "warnings": [],
+    "missing_groups": [
+     "liquidation_levels"
+    ],
+    "stale_groups": [],
+    "data_mode": "HISTORICAL",
+    "symbol_feed_health_status": "STALE"
+   },
+   "all_five_calls_ms": 774.12
+  },
+  "ETHUSDT": {
+   "features": {
+    "ok": true,
+    "feature_count": 178,
+    "confirmed": 165,
+    "inferred": 5,
+    "proxy": 8,
+    "quality_score": 0.9479,
+    "quality_status": "DEGRADED",
+    "quality_warnings": [
+     "SPOT_PERP_FLOW_STALE_DATA"
+    ],
+    "valid_for_signal": true,
+    "data_mode": "HISTORICAL",
+    "mode_label": "HISTORICAL - NOT LIVE",
+    "reference_price": 1518.57,
+    "calc_latency_ms": 336.458,
+    "feature_calc_ms": 4.4551,
+    "availability": {
+     "spot_perp_flow": "AVAILABLE",
+     "scan": "AVAILABLE",
+     "trades": "AVAILABLE",
+     "orderbook": "AVAILABLE",
+     "snapshot": "AVAILABLE",
+     "derivatives": "AVAILABLE",
+     "liquidations": "AVAILABLE",
+     "footprint": "AVAILABLE",
+     "flow_series": "AVAILABLE",
+     "volume_profile": "AVAILABLE",
+     "liquidity_heatmap": "AVAILABLE",
+     "venue_comparison": "AVAILABLE",
+     "big_trades": "AVAILABLE",
+     "microstructure": "AVAILABLE",
+     "price_context": "AVAILABLE"
+    },
+    "missing_groups": [
+     "liquidation_levels"
+    ],
+    "stale_groups": [],
+    "events_used": 64,
+    "price_context": {
+     "available": true,
+     "bars": 149,
+     "source": "binance_klines_context",
+     "error": null,
+     "cached": false
+    },
+    "missing_catalog_features": []
+   },
+   "regime": {
+    "regime": "DERIVATIVES_DRIVEN",
+    "confidence": 0.65,
+    "explanation_codes": [
+     "DERIVATIVES_ACTIVE",
+     "LIQUIDATION_IMBALANCE_HIGH"
+    ],
+    "supporting_features": [
+     "derivatives",
+     "positioning_regime"
+    ],
+    "conflicting_features": [],
+    "data_quality": {
+     "score": 0.9479,
+     "status": "DEGRADED",
+     "valid_for_signal": true,
+     "warnings": [
+      "SPOT_PERP_FLOW_STALE_DATA"
+     ]
+    }
+   },
+   "strategies": {
+    "ok": true,
+    "threshold_set_version": "of_thresholds_2026-12-23_v1",
+    "candidate_count": 0,
+    "signals": [
+     {
+      "strategy_id": "of_momentum_continuation",
+      "status": "REJECTED_BY_QUALITY",
+      "direction": "NONE",
+      "confidence_score": 0.0,
+      "reason_codes": [
+       "DATA_QUALITY_GATE_FAILED",
+       "INPUT_AGE_EXCEEDS_MAX:flow_series"
+      ],
+      "reward_risk_estimate": null,
+      "expected_net_bps": null,
+      "inferred_features_used": []
+     },
+     {
+      "strategy_id": "of_cvd_price_divergence",
+      "status": "REJECTED_BY_QUALITY",
+      "direction": "NONE",
+      "confidence_score": 0.0,
+      "reason_codes": [
+       "DATA_QUALITY_GATE_FAILED",
+       "INPUT_AGE_EXCEEDS_MAX:flow_series"
+      ],
+      "reward_risk_estimate": null,
+      "expected_net_bps": null,
+      "inferred_features_used": []
+     },
+     {
+      "strategy_id": "of_absorption_reversal",
+      "status": "REJECTED_BY_QUALITY",
+      "direction": "NONE",
+      "confidence_score": 0.0,
+      "reason_codes": [
+       "DATA_QUALITY_GATE_FAILED",
+       "INPUT_AGE_EXCEEDS_MAX:flow_series"
+      ],
+      "reward_risk_estimate": null,
+      "expected_net_bps": null,
+      "inferred_features_used": []
+     },
+     {
+      "strategy_id": "of_liquidity_sweep_reclaim",
+      "status": "REJECTED_BY_QUALITY",
+      "direction": "NONE",
+      "confidence_score": 0.0,
+      "reason_codes": [
+       "DATA_QUALITY_GATE_FAILED",
+       "INPUT_AGE_EXCEEDS_MAX:flow_series"
+      ],
+      "reward_risk_estimate": null,
+      "expected_net_bps": null,
+      "inferred_features_used": []
+     },
+     {
+      "strategy_id": "of_vwap_mean_reversion",
+      "status": "REJECTED_BY_QUALITY",
+      "direction": "NONE",
+      "confidence_score": 0.0,
+      "reason_codes": [
+       "DATA_QUALITY_GATE_FAILED",
+       "INPUT_AGE_EXCEEDS_MAX:flow_series"
+      ],
+      "reward_risk_estimate": null,
+      "expected_net_bps": null,
+      "inferred_features_used": []
+     },
+     {
+      "strategy_id": "of_volume_profile_auction",
+      "status": "REJECTED_BY_QUALITY",
+      "direction": "NONE",
+      "confidence_score": 0.0,
+      "reason_codes": [
+       "DATA_QUALITY_GATE_FAILED",
+       "INPUT_AGE_EXCEEDS_MAX:flow_series,volume_profile"
+      ],
+      "reward_risk_estimate": null,
+      "expected_net_bps": null,
+      "inferred_features_used": []
+     },
+     {
+      "strategy_id": "of_obi_continuation",
+      "status": "REJECTED_BY_QUALITY",
+      "direction": "NONE",
+      "confidence_score": 0.0,
+      "reason_codes": [
+       "DATA_QUALITY_GATE_FAILED",
+       "INPUT_AGE_EXCEEDS_MAX:orderbook"
+      ],
+      "reward_risk_estimate": null,
+      "expected_net_bps": null,
+      "inferred_features_used": []
+     },
+     {
+      "strategy_id": "of_oi_price_interaction",
+      "status": "REJECTED_BY_QUALITY",
+      "direction": "NONE",
+      "confidence_score": 0.0,
+      "reason_codes": [
+       "DATA_QUALITY_GATE_FAILED",
+       "INPUT_AGE_EXCEEDS_MAX:derivatives"
+      ],
+      "reward_risk_estimate": null,
+      "expected_net_bps": null,
+      "inferred_features_used": []
+     },
+     {
+      "strategy_id": "of_funding_basis_dislocation",
+      "status": "REJECTED_BY_QUALITY",
+      "direction": "NONE",
+      "confidence_score": 0.0,
+      "reason_codes": [
+       "DATA_QUALITY_GATE_FAILED",
+       "INPUT_AGE_EXCEEDS_MAX:derivatives"
+      ],
+      "reward_risk_estimate": null,
+      "expected_net_bps": null,
+      "inferred_features_used": []
+     },
+     {
+      "strategy_id": "of_mtf_trend_continuation",
+      "status": "ABSTAIN",
+      "direction": "NONE",
+      "confidence_score": 0.0,
+      "reason_codes": [
+       "REGIME_INELIGIBLE_DERIVATIVES_DRIVEN"
+      ],
+      "reward_risk_estimate": null,
+      "expected_net_bps": null,
+      "inferred_features_used": []
+     },
+     {
+      "strategy_id": "of_volatility_breakout",
+      "status": "REJECTED_BY_QUALITY",
+      "direction": "NONE",
+      "confidence_score": 0.0,
+      "reason_codes": [
+       "DATA_QUALITY_GATE_FAILED",
+       "INPUT_AGE_EXCEEDS_MAX:flow_series",
+       "MISSING_FEATURES:realized_vol_ratio"
+      ],
+      "reward_risk_estimate": null,
+      "expected_net_bps": null,
+      "inferred_features_used": []
+     },
+     {
+      "strategy_id": "of_cross_venue_divergence",
+      "status": "REJECTED_BY_QUALITY",
+      "direction": "NONE",
+      "confidence_score": 0.0,
+      "reason_codes": [
+       "DATA_QUALITY_GATE_FAILED",
+       "INPUT_AGE_EXCEEDS_MAX:venue_comparison",
+       "MISSING_FEATURES:cross_venue_leader_premium_bps"
+      ],
+      "reward_risk_estimate": null,
+      "expected_net_bps": null,
+      "inferred_features_used": []
+     }
+    ],
+    "calculation_latency_ms": 39.522
+   },
+   "signals": {
+    "ok": true,
+    "verdict": "NO_TRADE",
+    "direction": "NONE",
+    "regime": "DERIVATIVES_DRIVEN",
+    "council_version": "orderflow_council_v1",
+    "confidence": 0.0,
+    "council_reasons": [
+     "NO_CANDIDATE_SIGNALS"
+    ],
+    "contradictions": [],
+    "correlated_hypotheses": [],
+    "accepted_signals": [],
+    "rejected_count": 12,
+    "active_strategies": 0,
+    "excluded_from_signal_count": 0,
+    "candidate_signals": [],
+    "calculation_latency_ms": 34.503,
+    "research_only": true,
+    "live_authorized": "UNREACHABLE"
+   },
+   "data_quality": {
+    "score": 0.9479,
+    "status": "DEGRADED",
+    "valid_for_signal": true,
+    "gate_passed": true,
+    "warnings": [
+     "SPOT_PERP_FLOW_STALE_DATA"
+    ],
+    "missing_groups": [
+     "liquidation_levels"
+    ],
+    "stale_groups": [],
+    "data_mode": "HISTORICAL",
+    "symbol_feed_health_status": "STALE"
+   },
+   "all_five_calls_ms": 487.91
+  },
+  "SOLUSDT": {
+   "features": {
+    "ok": true,
+    "feature_count": 77,
+    "confirmed": 75,
+    "inferred": 0,
+    "proxy": 2,
+    "quality_score": 0.2813,
+    "quality_status": "DEGRADED",
+    "quality_warnings": [],
+    "valid_for_signal": false,
+    "data_mode": "HISTORICAL",
+    "mode_label": "HISTORICAL - NOT LIVE",
+    "reference_price": 59.075,
+    "calc_latency_ms": 231.261,
+    "feature_calc_ms": 3.1765,
+    "availability": {
+     "scan": "AVAILABLE",
+     "snapshot": "AVAILABLE",
+     "derivatives": "AVAILABLE",
+     "orderbook": "AVAILABLE",
+     "price_context": "AVAILABLE"
+    },
+    "missing_groups": [
+     "big_trades",
+     "flow_series",
+     "footprint",
+     "liquidation_levels",
+     "liquidations",
+     "liquidity_heatmap",
+     "microstructure",
+     "spot_perp_flow",
+     "trades",
+     "venue_comparison",
+     "volume_profile"
+    ],
+    "stale_groups": [],
+    "events_used": 4,
+    "price_context": {
+     "available": true,
+     "bars": 149,
+     "source": "binance_klines_context",
+     "error": null,
+     "cached": false
+    },
+    "missing_catalog_features": []
+   },
+   "regime": {
+    "regime": "UNKNOWN",
+    "confidence": 0.0,
+    "explanation_codes": [
+     "QUALITY_TOO_LOW"
+    ],
+    "supporting_features": [],
+    "conflicting_features": [],
+    "data_quality": {
+     "score": 0.2813,
+     "status": "DEGRADED",
+     "valid_for_signal": false,
+     "warnings": []
+    }
+   },
+   "strategies": {
+    "ok": true,
+    "threshold_set_version": "of_thresholds_2026-12-23_v1",
+    "candidate_count": 0,
+    "signals": [
+     {
+      "strategy_id": "of_momentum_continuation",
+      "status": "REJECTED_BY_QUALITY",
+      "direction": "NONE",
+      "confidence_score": 0.0,
+      "reason_codes": [
+       "DATA_QUALITY_GATE_FAILED",
+       "MISSING_FEATURES:orderflow_momentum,session_vwap_dev_bps,volume_imbalance",
+       "MISSING_GROUP:flow_series",
+       "QUALITY_BELOW_MIN:0.281<0.6"
+      ],
+      "reward_risk_estimate": null,
+      "expected_net_bps": null,
+      "inferred_features_used": []
+     },
+     {
+      "strategy_id": "of_cvd_price_divergence",
+      "status": "REJECTED_BY_QUALITY",
+      "direction": "NONE",
+      "confidence_score": 0.0,
+      "reason_codes": [
+       "DATA_QUALITY_GATE_FAILED",
+       "MISSING_FEATURES:delta_divergence",
+       "MISSING_GROUP:flow_series",
+       "QUALITY_BELOW_MIN:0.281<0.6"
+      ],
+      "reward_risk_estimate": null,
+      "expected_net_bps": null,
+      "inferred_features_used": []
+     },
+     {
+      "strategy_id": "of_absorption_reversal",
+      "status": "REJECTED_BY_QUALITY",
+      "direction": "NONE",
+      "confidence_score": 0.0,
+      "reason_codes": [
+       "DATA_QUALITY_GATE_FAILED",
+       "MISSING_FEATURES:absorption_proxy,volume_imbalance",
+       "MISSING_GROUP:flow_series",
+       "QUALITY_BELOW_MIN:0.281<0.6"
+      ],
+      "reward_risk_estimate": null,
+      "expected_net_bps": null,
+      "inferred_features_used": []
+     },
+     {
+      "strategy_id": "of_liquidity_sweep_reclaim",
+      "status": "REJECTED_BY_QUALITY",
+      "direction": "NONE",
+      "confidence_score": 0.0,
+      "reason_codes": [
+       "DATA_QUALITY_GATE_FAILED",
+       "MISSING_FEATURES:liquidity_sweep_evidence",
+       "MISSING_GROUP:flow_series",
+       "QUALITY_BELOW_MIN:0.281<0.6"
+      ],
+      "reward_risk_estimate": null,
+      "expected_net_bps": null,
+      "inferred_features_used": []
+     },
+     {
+      "strategy_id": "of_vwap_mean_reversion",
+      "status": "REJECTED_BY_QUALITY",
+      "direction": "NONE",
+      "confidence_score": 0.0,
+      "reason_codes": [
+       "DATA_QUALITY_GATE_FAILED",
+       "MISSING_FEATURES:session_vwap,session_vwap_dev_bps",
+       "MISSING_GROUP:flow_series",
+       "QUALITY_BELOW_MIN:0.281<0.6"
+      ],
+      "reward_risk_estimate": null,
+      "expected_net_bps": null,
+      "inferred_features_used": []
+     },
+     {
+      "strategy_id": "of_volume_profile_auction",
+      "status": "REJECTED_BY_QUALITY",
+      "direction": "NONE",
+      "confidence_score": 0.0,
+      "reason_codes": [
+       "DATA_QUALITY_GATE_FAILED",
+       "MISSING_FEATURES:distance_from_vah_bps,distance_from_val_bps,va_position,vah,val,volume_imbalance",
+       "MISSING_GROUP:flow_series",
+       "MISSING_GROUP:volume_profile",
+       "QUALITY_BELOW_MIN:0.281<0.6"
+      ],
+      "reward_risk_estimate": null,
+      "expected_net_bps": null,
+      "inferred_features_used": []
+     },
+     {
+      "strategy_id": "of_obi_continuation",
+      "status": "REJECTED_BY_QUALITY",
+      "direction": "NONE",
+      "confidence_score": 0.0,
+      "reason_codes": [
+       "DATA_QUALITY_GATE_FAILED",
+       "INPUT_AGE_EXCEEDS_MAX:orderbook",
+       "QUALITY_BELOW_MIN:0.281<0.6"
+      ],
+      "reward_risk_estimate": null,
+      "expected_net_bps": null,
+      "inferred_features_used": []
+     },
+     {
+      "strategy_id": "of_oi_price_interaction",
+      "status": "REJECTED_BY_QUALITY",
+      "direction": "NONE",
+      "confidence_score": 0.0,
+      "reason_codes": [
+       "DATA_QUALITY_GATE_FAILED",
+       "INPUT_AGE_EXCEEDS_MAX:derivatives",
+       "QUALITY_BELOW_MIN:0.281<0.6"
+      ],
+      "reward_risk_estimate": null,
+      "expected_net_bps": null,
+      "inferred_features_used": []
+     },
+     {
+      "strategy_id": "of_funding_basis_dislocation",
+      "status": "REJECTED_BY_QUALITY",
+      "direction": "NONE",
+      "confidence_score": 0.0,
+      "reason_codes": [
+       "DATA_QUALITY_GATE_FAILED",
+       "INPUT_AGE_EXCEEDS_MAX:derivatives",
+       "QUALITY_BELOW_MIN:0.281<0.6"
+      ],
+      "reward_risk_estimate": null,
+      "expected_net_bps": null,
+      "inferred_features_used": []
+     },
+     {
+      "strategy_id": "of_mtf_trend_continuation",
+      "status": "REJECTED_BY_QUALITY",
+      "direction": "NONE",
+      "confidence_score": 0.0,
+      "reason_codes": [
+       "DATA_QUALITY_GATE_FAILED",
+       "QUALITY_BELOW_MIN:0.281<0.6"
+      ],
+      "reward_risk_estimate": null,
+      "expected_net_bps": null,
+      "inferred_features_used": []
+     },
+     {
+      "strategy_id": "of_volatility_breakout",
+      "status": "REJECTED_BY_QUALITY",
+      "direction": "NONE",
+      "confidence_score": 0.0,
+      "reason_codes": [
+       "DATA_QUALITY_GATE_FAILED",
+       "MISSING_FEATURES:flow_breakout_direction,realized_vol_ratio,volume_z_latest",
+       "MISSING_GROUP:flow_series",
+       "QUALITY_BELOW_MIN:0.281<0.6"
+      ],
+      "reward_risk_estimate": null,
+      "expected_net_bps": null,
+      "inferred_features_used": []
+     },
+     {
+      "strategy_id": "of_cross_venue_divergence",
+      "status": "REJECTED_BY_QUALITY",
+      "direction": "NONE",
+      "confidence_score": 0.0,
+      "reason_codes": [
+       "DATA_QUALITY_GATE_FAILED",
+       "MISSING_FEATURES:cross_venue_divergence_bps,cross_venue_leader_premium_bps,cross_venue_leader_venue",
+       "MISSING_GROUP:venue_comparison",
+       "QUALITY_BELOW_MIN:0.281<0.6"
+      ],
+      "reward_risk_estimate": null,
+      "expected_net_bps": null,
+      "inferred_features_used": []
+     }
+    ],
+    "calculation_latency_ms": 18.785
+   },
+   "signals": {
+    "ok": true,
+    "verdict": "INSUFFICIENT_DATA",
+    "direction": "NONE",
+    "regime": "UNKNOWN",
+    "council_version": "orderflow_council_v1",
+    "confidence": 0.0,
+    "council_reasons": [
+     "DATA_QUALITY_GATE_FAILED"
+    ],
+    "contradictions": [],
+    "correlated_hypotheses": [],
+    "accepted_signals": [],
+    "rejected_count": 12,
+    "active_strategies": 0,
+    "excluded_from_signal_count": 0,
+    "candidate_signals": [],
+    "calculation_latency_ms": 18.396,
+    "research_only": true,
+    "live_authorized": "UNREACHABLE"
+   },
+   "data_quality": {
+    "score": 0.2813,
+    "status": "DEGRADED",
+    "valid_for_signal": false,
+    "gate_passed": false,
+    "warnings": [],
+    "missing_groups": [
+     "big_trades",
+     "flow_series",
+     "footprint",
+     "liquidation_levels",
+     "liquidations",
+     "liquidity_heatmap",
+     "microstructure",
+     "spot_perp_flow",
+     "trades",
+     "venue_comparison",
+     "volume_profile"
+    ],
+    "stale_groups": [],
+    "data_mode": "HISTORICAL",
+    "symbol_feed_health_status": "STALE"
+   },
+   "all_five_calls_ms": 311.85
+  },
+  "XRPUSDT": {
+   "features": {
+    "ok": true,
+    "feature_count": 33,
+    "confirmed": 32,
+    "inferred": 0,
+    "proxy": 1,
+    "quality_score": 0.0,
+    "quality_status": "DEGRADED",
+    "quality_warnings": [],
+    "valid_for_signal": false,
+    "data_mode": "HISTORICAL",
+    "mode_label": "HISTORICAL - NOT LIVE",
+    "reference_price": 0.7713,
+    "calc_latency_ms": 217.997,
+    "feature_calc_ms": 3.248,
+    "availability": {
+     "scan": "AVAILABLE",
+     "price_context": "AVAILABLE"
+    },
+    "missing_groups": [
+     "big_trades",
+     "derivatives",
+     "flow_series",
+     "footprint",
+     "liquidation_levels",
+     "liquidations",
+     "liquidity_heatmap",
+     "microstructure",
+     "orderbook",
+     "snapshot",
+     "spot_perp_flow",
+     "trades",
+     "venue_comparison",
+     "volume_profile"
+    ],
+    "stale_groups": [],
+    "events_used": 1,
+    "price_context": {
+     "available": true,
+     "bars": 149,
+     "source": "binance_klines_context",
+     "error": null,
+     "cached": false
+    },
+    "missing_catalog_features": []
+   },
+   "regime": {
+    "regime": "UNKNOWN",
+    "confidence": 0.0,
+    "explanation_codes": [
+     "QUALITY_TOO_LOW"
+    ],
+    "supporting_features": [],
+    "conflicting_features": [],
+    "data_quality": {
+     "score": 0.0,
+     "status": "DEGRADED",
+     "valid_for_signal": false,
+     "warnings": []
+    }
+   },
+   "strategies": {
+    "ok": true,
+    "threshold_set_version": "of_thresholds_2026-12-23_v1",
+    "candidate_count": 0,
+    "signals": [
+     {
+      "strategy_id": "of_momentum_continuation",
+      "status": "REJECTED_BY_QUALITY",
+      "direction": "NONE",
+      "confidence_score": 0.0,
+      "reason_codes": [
+       "DATA_QUALITY_GATE_FAILED",
+       "MISSING_FEATURES:orderflow_momentum,session_vwap_dev_bps,volume_imbalance",
+       "MISSING_GROUP:flow_series",
+       "QUALITY_BELOW_MIN:0.000<0.6"
+      ],
+      "reward_risk_estimate": null,
+      "expected_net_bps": null,
+      "inferred_features_used": []
+     },
+     {
+      "strategy_id": "of_cvd_price_divergence",
+      "status": "REJECTED_BY_QUALITY",
+      "direction": "NONE",
+      "confidence_score": 0.0,
+      "reason_codes": [
+       "DATA_QUALITY_GATE_FAILED",
+       "MISSING_FEATURES:delta_divergence",
+       "MISSING_GROUP:flow_series",
+       "QUALITY_BELOW_MIN:0.000<0.6"
+      ],
+      "reward_risk_estimate": null,
+      "expected_net_bps": null,
+      "inferred_features_used": []
+     },
+     {
+      "strategy_id": "of_absorption_reversal",
+      "status": "REJECTED_BY_QUALITY",
+      "direction": "NONE",
+      "confidence_score": 0.0,
+      "reason_codes": [
+       "DATA_QUALITY_GATE_FAILED",
+       "MISSING_FEATURES:absorption_proxy,volume_imbalance",
+       "MISSING_GROUP:flow_series",
+       "QUALITY_BELOW_MIN:0.000<0.6"
+      ],
+      "reward_risk_estimate": null,
+      "expected_net_bps": null,
+      "inferred_features_used": []
+     },
+     {
+      "strategy_id": "of_liquidity_sweep_reclaim",
+      "status": "REJECTED_BY_QUALITY",
+      "direction": "NONE",
+      "confidence_score": 0.0,
+      "reason_codes": [
+       "DATA_QUALITY_GATE_FAILED",
+       "MISSING_FEATURES:liquidity_sweep_evidence",
+       "MISSING_GROUP:flow_series",
+       "QUALITY_BELOW_MIN:0.000<0.6"
+      ],
+      "reward_risk_estimate": null,
+      "expected_net_bps": null,
+      "inferred_features_used": []
+     },
+     {
+      "strategy_id": "of_vwap_mean_reversion",
+      "status": "REJECTED_BY_QUALITY",
+      "direction": "NONE",
+      "confidence_score": 0.0,
+      "reason_codes": [
+       "DATA_QUALITY_GATE_FAILED",
+       "MISSING_FEATURES:session_vwap,session_vwap_dev_bps",
+       "MISSING_GROUP:flow_series",
+       "QUALITY_BELOW_MIN:0.000<0.6"
+      ],
+      "reward_risk_estimate": null,
+      "expected_net_bps": null,
+      "inferred_features_used": []
+     },
+     {
+      "strategy_id": "of_volume_profile_auction",
+      "status": "REJECTED_BY_QUALITY",
+      "direction": "NONE",
+      "confidence_score": 0.0,
+      "reason_codes": [
+       "DATA_QUALITY_GATE_FAILED",
+       "MISSING_FEATURES:distance_from_vah_bps,distance_from_val_bps,va_position,vah,val,volume_imbalance",
+       "MISSING_GROUP:flow_series",
+       "MISSING_GROUP:volume_profile",
+       "QUALITY_BELOW_MIN:0.000<0.6"
+      ],
+      "reward_risk_estimate": null,
+      "expected_net_bps": null,
+      "inferred_features_used": []
+     },
+     {
+      "strategy_id": "of_obi_continuation",
+      "status": "REJECTED_BY_QUALITY",
+      "direction": "NONE",
+      "confidence_score": 0.0,
+      "reason_codes": [
+       "DATA_QUALITY_GATE_FAILED",
+       "MISSING_FEATURES:book_pressure,obi_top,weighted_obi",
+       "MISSING_GROUP:orderbook",
+       "QUALITY_BELOW_MIN:0.000<0.6"
+      ],
+      "reward_risk_estimate": null,
+      "expected_net_bps": null,
+      "inferred_features_used": []
+     },
+     {
+      "strategy_id": "of_oi_price_interaction",
+      "status": "REJECTED_BY_QUALITY",
+      "direction": "NONE",
+      "confidence_score": 0.0,
+      "reason_codes": [
+       "DATA_QUALITY_GATE_FAILED",
+       "MISSING_FEATURES:derivatives_positioning_regime,funding_8h_pct,oi_change_pct",
+       "MISSING_GROUP:derivatives",
+       "QUALITY_BELOW_MIN:0.000<0.6"
+      ],
+      "reward_risk_estimate": null,
+      "expected_net_bps": null,
+      "inferred_features_used": []
+     },
+     {
+      "strategy_id": "of_funding_basis_dislocation",
+      "status": "REJECTED_BY_QUALITY",
+      "direction": "NONE",
+      "confidence_score": 0.0,
+      "reason_codes": [
+       "DATA_QUALITY_GATE_FAILED",
+       "MISSING_FEATURES:basis_bps,funding_8h_pct",
+       "MISSING_GROUP:derivatives",
+       "QUALITY_BELOW_MIN:0.000<0.6"
+      ],
+      "reward_risk_estimate": null,
+      "expected_net_bps": null,
+      "inferred_features_used": []
+     },
+     {
+      "strategy_id": "of_mtf_trend_continuation",
+      "status": "REJECTED_BY_QUALITY",
+      "direction": "NONE",
+      "confidence_score": 0.0,
+      "reason_codes": [
+       "DATA_QUALITY_GATE_FAILED",
+       "QUALITY_BELOW_MIN:0.000<0.6"
+      ],
+      "reward_risk_estimate": null,
+      "expected_net_bps": null,
+      "inferred_features_used": []
+     },
+     {
+      "strategy_id": "of_volatility_breakout",
+      "status": "REJECTED_BY_QUALITY",
+      "direction": "NONE",
+      "confidence_score": 0.0,
+      "reason_codes": [
+       "DATA_QUALITY_GATE_FAILED",
+       "MISSING_FEATURES:flow_breakout_direction,realized_vol_ratio,volume_z_latest",
+       "MISSING_GROUP:flow_series",
+       "QUALITY_BELOW_MIN:0.000<0.6"
+      ],
+      "reward_risk_estimate": null,
+      "expected_net_bps": null,
+      "inferred_features_used": []
+     },
+     {
+      "strategy_id": "of_cross_venue_divergence",
+      "status": "REJECTED_BY_QUALITY",
+      "direction": "NONE",
+      "confidence_score": 0.0,
+      "reason_codes": [
+       "DATA_QUALITY_GATE_FAILED",
+       "MISSING_FEATURES:cross_venue_divergence_bps,cross_venue_leader_premium_bps,cross_venue_leader_venue",
+       "MISSING_GROUP:venue_comparison",
+       "QUALITY_BELOW_MIN:0.000<0.6"
+      ],
+      "reward_risk_estimate": null,
+      "expected_net_bps": null,
+      "inferred_features_used": []
+     }
+    ],
+    "calculation_latency_ms": 13.493
+   },
+   "signals": {
+    "ok": true,
+    "verdict": "INSUFFICIENT_DATA",
+    "direction": "NONE",
+    "regime": "UNKNOWN",
+    "council_version": "orderflow_council_v1",
+    "confidence": 0.0,
+    "council_reasons": [
+     "DATA_QUALITY_GATE_FAILED"
+    ],
+    "contradictions": [],
+    "correlated_hypotheses": [],
+    "accepted_signals": [],
+    "rejected_count": 12,
+    "active_strategies": 0,
+    "excluded_from_signal_count": 0,
+    "candidate_signals": [],
+    "calculation_latency_ms": 12.993,
+    "research_only": true,
+    "live_authorized": "UNREACHABLE"
+   },
+   "data_quality": {
+    "score": 0.0,
+    "status": "DEGRADED",
+    "valid_for_signal": false,
+    "gate_passed": false,
+    "warnings": [],
+    "missing_groups": [
+     "big_trades",
+     "derivatives",
+     "flow_series",
+     "footprint",
+     "liquidation_levels",
+     "liquidations",
+     "liquidity_heatmap",
+     "microstructure",
+     "orderbook",
+     "snapshot",
+     "spot_perp_flow",
+     "trades",
+     "venue_comparison",
+     "volume_profile"
+    ],
+    "stale_groups": [],
+    "data_mode": "HISTORICAL",
+    "symbol_feed_health_status": "STALE"
+   },
+   "all_five_calls_ms": 276.23
+  },
+  "BNBUSDT": {
+   "features": {
+    "ok": true,
+    "feature_count": 33,
+    "confirmed": 32,
+    "inferred": 0,
+    "proxy": 1,
+    "quality_score": 0.0,
+    "quality_status": "DEGRADED",
+    "quality_warnings": [],
+    "valid_for_signal": false,
+    "data_mode": "HISTORICAL",
+    "mode_label": "HISTORICAL - NOT LIVE",
+    "reference_price": 451.34,
+    "calc_latency_ms": 221.982,
+    "feature_calc_ms": 3.6092,
+    "availability": {
+     "scan": "AVAILABLE",
+     "price_context": "AVAILABLE"
+    },
+    "missing_groups": [
+     "big_trades",
+     "derivatives",
+     "flow_series",
+     "footprint",
+     "liquidation_levels",
+     "liquidations",
+     "liquidity_heatmap",
+     "microstructure",
+     "orderbook",
+     "snapshot",
+     "spot_perp_flow",
+     "trades",
+     "venue_comparison",
+     "volume_profile"
+    ],
+    "stale_groups": [],
+    "events_used": 1,
+    "price_context": {
+     "available": true,
+     "bars": 149,
+     "source": "binance_klines_context",
+     "error": null,
+     "cached": false
+    },
+    "missing_catalog_features": []
+   },
+   "regime": {
+    "regime": "UNKNOWN",
+    "confidence": 0.0,
+    "explanation_codes": [
+     "QUALITY_TOO_LOW"
+    ],
+    "supporting_features": [],
+    "conflicting_features": [],
+    "data_quality": {
+     "score": 0.0,
+     "status": "DEGRADED",
+     "valid_for_signal": false,
+     "warnings": []
+    }
+   },
+   "strategies": {
+    "ok": true,
+    "threshold_set_version": "of_thresholds_2026-12-23_v1",
+    "candidate_count": 0,
+    "signals": [
+     {
+      "strategy_id": "of_momentum_continuation",
+      "status": "REJECTED_BY_QUALITY",
+      "direction": "NONE",
+      "confidence_score": 0.0,
+      "reason_codes": [
+       "DATA_QUALITY_GATE_FAILED",
+       "MISSING_FEATURES:orderflow_momentum,session_vwap_dev_bps,volume_imbalance",
+       "MISSING_GROUP:flow_series",
+       "QUALITY_BELOW_MIN:0.000<0.6"
+      ],
+      "reward_risk_estimate": null,
+      "expected_net_bps": null,
+      "inferred_features_used": []
+     },
+     {
+      "strategy_id": "of_cvd_price_divergence",
+      "status": "REJECTED_BY_QUALITY",
+      "direction": "NONE",
+      "confidence_score": 0.0,
+      "reason_codes": [
+       "DATA_QUALITY_GATE_FAILED",
+       "MISSING_FEATURES:delta_divergence",
+       "MISSING_GROUP:flow_series",
+       "QUALITY_BELOW_MIN:0.000<0.6"
+      ],
+      "reward_risk_estimate": null,
+      "expected_net_bps": null,
+      "inferred_features_used": []
+     },
+     {
+      "strategy_id": "of_absorption_reversal",
+      "status": "REJECTED_BY_QUALITY",
+      "direction": "NONE",
+      "confidence_score": 0.0,
+      "reason_codes": [
+       "DATA_QUALITY_GATE_FAILED",
+       "MISSING_FEATURES:absorption_proxy,volume_imbalance",
+       "MISSING_GROUP:flow_series",
+       "QUALITY_BELOW_MIN:0.000<0.6"
+      ],
+      "reward_risk_estimate": null,
+      "expected_net_bps": null,
+      "inferred_features_used": []
+     },
+     {
+      "strategy_id": "of_liquidity_sweep_reclaim",
+      "status": "REJECTED_BY_QUALITY",
+      "direction": "NONE",
+      "confidence_score": 0.0,
+      "reason_codes": [
+       "DATA_QUALITY_GATE_FAILED",
+       "MISSING_FEATURES:liquidity_sweep_evidence",
+       "MISSING_GROUP:flow_series",
+       "QUALITY_BELOW_MIN:0.000<0.6"
+      ],
+      "reward_risk_estimate": null,
+      "expected_net_bps": null,
+      "inferred_features_used": []
+     },
+     {
+      "strategy_id": "of_vwap_mean_reversion",
+      "status": "REJECTED_BY_QUALITY",
+      "direction": "NONE",
+      "confidence_score": 0.0,
+      "reason_codes": [
+       "DATA_QUALITY_GATE_FAILED",
+       "MISSING_FEATURES:session_vwap,session_vwap_dev_bps",
+       "MISSING_GROUP:flow_series",
+       "QUALITY_BELOW_MIN:0.000<0.6"
+      ],
+      "reward_risk_estimate": null,
+      "expected_net_bps": null,
+      "inferred_features_used": []
+     },
+     {
+      "strategy_id": "of_volume_profile_auction",
+      "status": "REJECTED_BY_QUALITY",
+      "direction": "NONE",
+      "confidence_score": 0.0,
+      "reason_codes": [
+       "DATA_QUALITY_GATE_FAILED",
+       "MISSING_FEATURES:distance_from_vah_bps,distance_from_val_bps,va_position,vah,val,volume_imbalance",
+       "MISSING_GROUP:flow_series",
+       "MISSING_GROUP:volume_profile",
+       "QUALITY_BELOW_MIN:0.000<0.6"
+      ],
+      "reward_risk_estimate": null,
+      "expected_net_bps": null,
+      "inferred_features_used": []
+     },
+     {
+      "strategy_id": "of_obi_continuation",
+      "status": "REJECTED_BY_QUALITY",
+      "direction": "NONE",
+      "confidence_score": 0.0,
+      "reason_codes": [
+       "DATA_QUALITY_GATE_FAILED",
+       "MISSING_FEATURES:book_pressure,obi_top,weighted_obi",
+       "MISSING_GROUP:orderbook",
+       "QUALITY_BELOW_MIN:0.000<0.6"
+      ],
+      "reward_risk_estimate": null,
+      "expected_net_bps": null,
+      "inferred_features_used": []
+     },
+     {
+      "strategy_id": "of_oi_price_interaction",
+      "status": "REJECTED_BY_QUALITY",
+      "direction": "NONE",
+      "confidence_score": 0.0,
+      "reason_codes": [
+       "DATA_QUALITY_GATE_FAILED",
+       "MISSING_FEATURES:derivatives_positioning_regime,funding_8h_pct,oi_change_pct",
+       "MISSING_GROUP:derivatives",
+       "QUALITY_BELOW_MIN:0.000<0.6"
+      ],
+      "reward_risk_estimate": null,
+      "expected_net_bps": null,
+      "inferred_features_used": []
+     },
+     {
+      "strategy_id": "of_funding_basis_dislocation",
+      "status": "REJECTED_BY_QUALITY",
+      "direction": "NONE",
+      "confidence_score": 0.0,
+      "reason_codes": [
+       "DATA_QUALITY_GATE_FAILED",
+       "MISSING_FEATURES:basis_bps,funding_8h_pct",
+       "MISSING_GROUP:derivatives",
+       "QUALITY_BELOW_MIN:0.000<0.6"
+      ],
+      "reward_risk_estimate": null,
+      "expected_net_bps": null,
+      "inferred_features_used": []
+     },
+     {
+      "strategy_id": "of_mtf_trend_continuation",
+      "status": "REJECTED_BY_QUALITY",
+      "direction": "NONE",
+      "confidence_score": 0.0,
+      "reason_codes": [
+       "DATA_QUALITY_GATE_FAILED",
+       "QUALITY_BELOW_MIN:0.000<0.6"
+      ],
+      "reward_risk_estimate": null,
+      "expected_net_bps": null,
+      "inferred_features_used": []
+     },
+     {
+      "strategy_id": "of_volatility_breakout",
+      "status": "REJECTED_BY_QUALITY",
+      "direction": "NONE",
+      "confidence_score": 0.0,
+      "reason_codes": [
+       "DATA_QUALITY_GATE_FAILED",
+       "MISSING_FEATURES:flow_breakout_direction,realized_vol_ratio,volume_z_latest",
+       "MISSING_GROUP:flow_series",
+       "QUALITY_BELOW_MIN:0.000<0.6"
+      ],
+      "reward_risk_estimate": null,
+      "expected_net_bps": null,
+      "inferred_features_used": []
+     },
+     {
+      "strategy_id": "of_cross_venue_divergence",
+      "status": "REJECTED_BY_QUALITY",
+      "direction": "NONE",
+      "confidence_score": 0.0,
+      "reason_codes": [
+       "DATA_QUALITY_GATE_FAILED",
+       "MISSING_FEATURES:cross_venue_divergence_bps,cross_venue_leader_premium_bps,cross_venue_leader_venue",
+       "MISSING_GROUP:venue_comparison",
+       "QUALITY_BELOW_MIN:0.000<0.6"
+      ],
+      "reward_risk_estimate": null,
+      "expected_net_bps": null,
+      "inferred_features_used": []
+     }
+    ],
+    "calculation_latency_ms": 12.983
+   },
+   "signals": {
+    "ok": true,
+    "verdict": "INSUFFICIENT_DATA",
+    "direction": "NONE",
+    "regime": "UNKNOWN",
+    "council_version": "orderflow_council_v1",
+    "confidence": 0.0,
+    "council_reasons": [
+     "DATA_QUALITY_GATE_FAILED"
+    ],
+    "contradictions": [],
+    "correlated_hypotheses": [],
+    "accepted_signals": [],
+    "rejected_count": 12,
+    "active_strategies": 0,
+    "excluded_from_signal_count": 0,
+    "candidate_signals": [],
+    "calculation_latency_ms": 13.955,
+    "research_only": true,
+    "live_authorized": "UNREACHABLE"
+   },
+   "data_quality": {
+    "score": 0.0,
+    "status": "DEGRADED",
+    "valid_for_signal": false,
+    "gate_passed": false,
+    "warnings": [],
+    "missing_groups": [
+     "big_trades",
+     "derivatives",
+     "flow_series",
+     "footprint",
+     "liquidation_levels",
+     "liquidations",
+     "liquidity_heatmap",
+     "microstructure",
+     "orderbook",
+     "snapshot",
+     "spot_perp_flow",
+     "trades",
+     "venue_comparison",
+     "volume_profile"
+    ],
+    "stale_groups": [],
+    "data_mode": "HISTORICAL",
+    "symbol_feed_health_status": "STALE"
+   },
+   "all_five_calls_ms": 279.37
+  },
+  "DOGEUSDT": {
+   "features": {
+    "ok": true,
+    "feature_count": 33,
+    "confirmed": 32,
+    "inferred": 0,
+    "proxy": 1,
+    "quality_score": 0.0,
+    "quality_status": "DEGRADED",
+    "quality_warnings": [],
+    "valid_for_signal": false,
+    "data_mode": "HISTORICAL",
+    "mode_label": "HISTORICAL - NOT LIVE",
+    "reference_price": 0.04982,
+    "calc_latency_ms": 232.022,
+    "feature_calc_ms": 3.1813,
+    "availability": {
+     "scan": "AVAILABLE",
+     "price_context": "AVAILABLE"
+    },
+    "missing_groups": [
+     "big_trades",
+     "derivatives",
+     "flow_series",
+     "footprint",
+     "liquidation_levels",
+     "liquidations",
+     "liquidity_heatmap",
+     "microstructure",
+     "orderbook",
+     "snapshot",
+     "spot_perp_flow",
+     "trades",
+     "venue_comparison",
+     "volume_profile"
+    ],
+    "stale_groups": [],
+    "events_used": 1,
+    "price_context": {
+     "available": true,
+     "bars": 149,
+     "source": "binance_klines_context",
+     "error": null,
+     "cached": false
+    },
+    "missing_catalog_features": []
+   },
+   "regime": {
+    "regime": "UNKNOWN",
+    "confidence": 0.0,
+    "explanation_codes": [
+     "QUALITY_TOO_LOW"
+    ],
+    "supporting_features": [],
+    "conflicting_features": [],
+    "data_quality": {
+     "score": 0.0,
+     "status": "DEGRADED",
+     "valid_for_signal": false,
+     "warnings": []
+    }
+   },
+   "strategies": {
+    "ok": true,
+    "threshold_set_version": "of_thresholds_2026-12-23_v1",
+    "candidate_count": 0,
+    "signals": [
+     {
+      "strategy_id": "of_momentum_continuation",
+      "status": "REJECTED_BY_QUALITY",
+      "direction": "NONE",
+      "confidence_score": 0.0,
+      "reason_codes": [
+       "DATA_QUALITY_GATE_FAILED",
+       "MISSING_FEATURES:orderflow_momentum,session_vwap_dev_bps,volume_imbalance",
+       "MISSING_GROUP:flow_series",
+       "QUALITY_BELOW_MIN:0.000<0.6"
+      ],
+      "reward_risk_estimate": null,
+      "expected_net_bps": null,
+      "inferred_features_used": []
+     },
+     {
+      "strategy_id": "of_cvd_price_divergence",
+      "status": "REJECTED_BY_QUALITY",
+      "direction": "NONE",
+      "confidence_score": 0.0,
+      "reason_codes": [
+       "DATA_QUALITY_GATE_FAILED",
+       "MISSING_FEATURES:delta_divergence",
+       "MISSING_GROUP:flow_series",
+       "QUALITY_BELOW_MIN:0.000<0.6"
+      ],
+      "reward_risk_estimate": null,
+      "expected_net_bps": null,
+      "inferred_features_used": []
+     },
+     {
+      "strategy_id": "of_absorption_reversal",
+      "status": "REJECTED_BY_QUALITY",
+      "direction": "NONE",
+      "confidence_score": 0.0,
+      "reason_codes": [
+       "DATA_QUALITY_GATE_FAILED",
+       "MISSING_FEATURES:absorption_proxy,volume_imbalance",
+       "MISSING_GROUP:flow_series",
+       "QUALITY_BELOW_MIN:0.000<0.6"
+      ],
+      "reward_risk_estimate": null,
+      "expected_net_bps": null,
+      "inferred_features_used": []
+     },
+     {
+      "strategy_id": "of_liquidity_sweep_reclaim",
+      "status": "REJECTED_BY_QUALITY",
+      "direction": "NONE",
+      "confidence_score": 0.0,
+      "reason_codes": [
+       "DATA_QUALITY_GATE_FAILED",
+       "MISSING_FEATURES:liquidity_sweep_evidence",
+       "MISSING_GROUP:flow_series",
+       "QUALITY_BELOW_MIN:0.000<0.6"
+      ],
+      "reward_risk_estimate": null,
+      "expected_net_bps": null,
+      "inferred_features_used": []
+     },
+     {
+      "strategy_id": "of_vwap_mean_reversion",
+      "status": "REJECTED_BY_QUALITY",
+      "direction": "NONE",
+      "confidence_score": 0.0,
+      "reason_codes": [
+       "DATA_QUALITY_GATE_FAILED",
+       "MISSING_FEATURES:session_vwap,session_vwap_dev_bps",
+       "MISSING_GROUP:flow_series",
+       "QUALITY_BELOW_MIN:0.000<0.6"
+      ],
+      "reward_risk_estimate": null,
+      "expected_net_bps": null,
+      "inferred_features_used": []
+     },
+     {
+      "strategy_id": "of_volume_profile_auction",
+      "status": "REJECTED_BY_QUALITY",
+      "direction": "NONE",
+      "confidence_score": 0.0,
+      "reason_codes": [
+       "DATA_QUALITY_GATE_FAILED",
+       "MISSING_FEATURES:distance_from_vah_bps,distance_from_val_bps,va_position,vah,val,volume_imbalance",
+       "MISSING_GROUP:flow_series",
+       "MISSING_GROUP:volume_profile",
+       "QUALITY_BELOW_MIN:0.000<0.6"
+      ],
+      "reward_risk_estimate": null,
+      "expected_net_bps": null,
+      "inferred_features_used": []
+     },
+     {
+      "strategy_id": "of_obi_continuation",
+      "status": "REJECTED_BY_QUALITY",
+      "direction": "NONE",
+      "confidence_score": 0.0,
+      "reason_codes": [
+       "DATA_QUALITY_GATE_FAILED",
+       "MISSING_FEATURES:book_pressure,obi_top,weighted_obi",
+       "MISSING_GROUP:orderbook",
+       "QUALITY_BELOW_MIN:0.000<0.6"
+      ],
+      "reward_risk_estimate": null,
+      "expected_net_bps": null,
+      "inferred_features_used": []
+     },
+     {
+      "strategy_id": "of_oi_price_interaction",
+      "status": "REJECTED_BY_QUALITY",
+      "direction": "NONE",
+      "confidence_score": 0.0,
+      "reason_codes": [
+       "DATA_QUALITY_GATE_FAILED",
+       "MISSING_FEATURES:derivatives_positioning_regime,funding_8h_pct,oi_change_pct",
+       "MISSING_GROUP:derivatives",
+       "QUALITY_BELOW_MIN:0.000<0.6"
+      ],
+      "reward_risk_estimate": null,
+      "expected_net_bps": null,
+      "inferred_features_used": []
+     },
+     {
+      "strategy_id": "of_funding_basis_dislocation",
+      "status": "REJECTED_BY_QUALITY",
+      "direction": "NONE",
+      "confidence_score": 0.0,
+      "reason_codes": [
+       "DATA_QUALITY_GATE_FAILED",
+       "MISSING_FEATURES:basis_bps,funding_8h_pct",
+       "MISSING_GROUP:derivatives",
+       "QUALITY_BELOW_MIN:0.000<0.6"
+      ],
+      "reward_risk_estimate": null,
+      "expected_net_bps": null,
+      "inferred_features_used": []
+     },
+     {
+      "strategy_id": "of_mtf_trend_continuation",
+      "status": "REJECTED_BY_QUALITY",
+      "direction": "NONE",
+      "confidence_score": 0.0,
+      "reason_codes": [
+       "DATA_QUALITY_GATE_FAILED",
+       "QUALITY_BELOW_MIN:0.000<0.6"
+      ],
+      "reward_risk_estimate": null,
+      "expected_net_bps": null,
+      "inferred_features_used": []
+     },
+     {
+      "strategy_id": "of_volatility_breakout",
+      "status": "REJECTED_BY_QUALITY",
+      "direction": "NONE",
+      "confidence_score": 0.0,
+      "reason_codes": [
+       "DATA_QUALITY_GATE_FAILED",
+       "MISSING_FEATURES:flow_breakout_direction,realized_vol_ratio,volume_z_latest",
+       "MISSING_GROUP:flow_series",
+       "QUALITY_BELOW_MIN:0.000<0.6"
+      ],
+      "reward_risk_estimate": null,
+      "expected_net_bps": null,
+      "inferred_features_used": []
+     },
+     {
+      "strategy_id": "of_cross_venue_divergence",
+      "status": "REJECTED_BY_QUALITY",
+      "direction": "NONE",
+      "confidence_score": 0.0,
+      "reason_codes": [
+       "DATA_QUALITY_GATE_FAILED",
+       "MISSING_FEATURES:cross_venue_divergence_bps,cross_venue_leader_premium_bps,cross_venue_leader_venue",
+       "MISSING_GROUP:venue_comparison",
+       "QUALITY_BELOW_MIN:0.000<0.6"
+      ],
+      "reward_risk_estimate": null,
+      "expected_net_bps": null,
+      "inferred_features_used": []
+     }
+    ],
+    "calculation_latency_ms": 14.433
+   },
+   "signals": {
+    "ok": true,
+    "verdict": "INSUFFICIENT_DATA",
+    "direction": "NONE",
+    "regime": "UNKNOWN",
+    "council_version": "orderflow_council_v1",
+    "confidence": 0.0,
+    "council_reasons": [
+     "DATA_QUALITY_GATE_FAILED"
+    ],
+    "contradictions": [],
+    "correlated_hypotheses": [],
+    "accepted_signals": [],
+    "rejected_count": 12,
+    "active_strategies": 0,
+    "excluded_from_signal_count": 0,
+    "candidate_signals": [],
+    "calculation_latency_ms": 14.031,
+    "research_only": true,
+    "live_authorized": "UNREACHABLE"
+   },
+   "data_quality": {
+    "score": 0.0,
+    "status": "DEGRADED",
+    "valid_for_signal": false,
+    "gate_passed": false,
+    "warnings": [],
+    "missing_groups": [
+     "big_trades",
+     "derivatives",
+     "flow_series",
+     "footprint",
+     "liquidation_levels",
+     "liquidations",
+     "liquidity_heatmap",
+     "microstructure",
+     "orderbook",
+     "snapshot",
+     "spot_perp_flow",
+     "trades",
+     "venue_comparison",
+     "volume_profile"
+    ],
+    "stale_groups": [],
+    "data_mode": "HISTORICAL",
+    "symbol_feed_health_status": "STALE"
+   },
+   "all_five_calls_ms": 290.21
+  },
+  "HYPEUSDT": {
+   "features": {
+    "ok": true,
+    "feature_count": 33,
+    "confirmed": 32,
+    "inferred": 0,
+    "proxy": 1,
+    "quality_score": 0.0,
+    "quality_status": "DEGRADED",
+    "quality_warnings": [],
+    "valid_for_signal": false,
+    "data_mode": "HISTORICAL",
+    "mode_label": "HISTORICAL - NOT LIVE",
+    "reference_price": 66.373,
+    "calc_latency_ms": 215.575,
+    "feature_calc_ms": 3.2225,
+    "availability": {
+     "scan": "AVAILABLE",
+     "price_context": "AVAILABLE"
+    },
+    "missing_groups": [
+     "big_trades",
+     "derivatives",
+     "flow_series",
+     "footprint",
+     "liquidation_levels",
+     "liquidations",
+     "liquidity_heatmap",
+     "microstructure",
+     "orderbook",
+     "snapshot",
+     "spot_perp_flow",
+     "trades",
+     "venue_comparison",
+     "volume_profile"
+    ],
+    "stale_groups": [],
+    "events_used": 1,
+    "price_context": {
+     "available": true,
+     "bars": 149,
+     "source": "binance_klines_context",
+     "error": null,
+     "cached": false
+    },
+    "missing_catalog_features": []
+   },
+   "regime": {
+    "regime": "UNKNOWN",
+    "confidence": 0.0,
+    "explanation_codes": [
+     "QUALITY_TOO_LOW"
+    ],
+    "supporting_features": [],
+    "conflicting_features": [],
+    "data_quality": {
+     "score": 0.0,
+     "status": "DEGRADED",
+     "valid_for_signal": false,
+     "warnings": []
+    }
+   },
+   "strategies": {
+    "ok": true,
+    "threshold_set_version": "of_thresholds_2026-12-23_v1",
+    "candidate_count": 0,
+    "signals": [
+     {
+      "strategy_id": "of_momentum_continuation",
+      "status": "REJECTED_BY_QUALITY",
+      "direction": "NONE",
+      "confidence_score": 0.0,
+      "reason_codes": [
+       "DATA_QUALITY_GATE_FAILED",
+       "MISSING_FEATURES:orderflow_momentum,session_vwap_dev_bps,volume_imbalance",
+       "MISSING_GROUP:flow_series",
+       "QUALITY_BELOW_MIN:0.000<0.6"
+      ],
+      "reward_risk_estimate": null,
+      "expected_net_bps": null,
+      "inferred_features_used": []
+     },
+     {
+      "strategy_id": "of_cvd_price_divergence",
+      "status": "REJECTED_BY_QUALITY",
+      "direction": "NONE",
+      "confidence_score": 0.0,
+      "reason_codes": [
+       "DATA_QUALITY_GATE_FAILED",
+       "MISSING_FEATURES:delta_divergence",
+       "MISSING_GROUP:flow_series",
+       "QUALITY_BELOW_MIN:0.000<0.6"
+      ],
+      "reward_risk_estimate": null,
+      "expected_net_bps": null,
+      "inferred_features_used": []
+     },
+     {
+      "strategy_id": "of_absorption_reversal",
+      "status": "REJECTED_BY_QUALITY",
+      "direction": "NONE",
+      "confidence_score": 0.0,
+      "reason_codes": [
+       "DATA_QUALITY_GATE_FAILED",
+       "MISSING_FEATURES:absorption_proxy,volume_imbalance",
+       "MISSING_GROUP:flow_series",
+       "QUALITY_BELOW_MIN:0.000<0.6"
+      ],
+      "reward_risk_estimate": null,
+      "expected_net_bps": null,
+      "inferred_features_used": []
+     },
+     {
+      "strategy_id": "of_liquidity_sweep_reclaim",
+      "status": "REJECTED_BY_QUALITY",
+      "direction": "NONE",
+      "confidence_score": 0.0,
+      "reason_codes": [
+       "DATA_QUALITY_GATE_FAILED",
+       "MISSING_FEATURES:liquidity_sweep_evidence",
+       "MISSING_GROUP:flow_series",
+       "QUALITY_BELOW_MIN:0.000<0.6"
+      ],
+      "reward_risk_estimate": null,
+      "expected_net_bps": null,
+      "inferred_features_used": []
+     },
+     {
+      "strategy_id": "of_vwap_mean_reversion",
+      "status": "REJECTED_BY_QUALITY",
+      "direction": "NONE",
+      "confidence_score": 0.0,
+      "reason_codes": [
+       "DATA_QUALITY_GATE_FAILED",
+       "MISSING_FEATURES:session_vwap,session_vwap_dev_bps",
+       "MISSING_GROUP:flow_series",
+       "QUALITY_BELOW_MIN:0.000<0.6"
+      ],
+      "reward_risk_estimate": null,
+      "expected_net_bps": null,
+      "inferred_features_used": []
+     },
+     {
+      "strategy_id": "of_volume_profile_auction",
+      "status": "REJECTED_BY_QUALITY",
+      "direction": "NONE",
+      "confidence_score": 0.0,
+      "reason_codes": [
+       "DATA_QUALITY_GATE_FAILED",
+       "MISSING_FEATURES:distance_from_vah_bps,distance_from_val_bps,va_position,vah,val,volume_imbalance",
+       "MISSING_GROUP:flow_series",
+       "MISSING_GROUP:volume_profile",
+       "QUALITY_BELOW_MIN:0.000<0.6"
+      ],
+      "reward_risk_estimate": null,
+      "expected_net_bps": null,
+      "inferred_features_used": []
+     },
+     {
+      "strategy_id": "of_obi_continuation",
+      "status": "REJECTED_BY_QUALITY",
+      "direction": "NONE",
+      "confidence_score": 0.0,
+      "reason_codes": [
+       "DATA_QUALITY_GATE_FAILED",
+       "MISSING_FEATURES:book_pressure,obi_top,weighted_obi",
+       "MISSING_GROUP:orderbook",
+       "QUALITY_BELOW_MIN:0.000<0.6"
+      ],
+      "reward_risk_estimate": null,
+      "expected_net_bps": null,
+      "inferred_features_used": []
+     },
+     {
+      "strategy_id": "of_oi_price_interaction",
+      "status": "REJECTED_BY_QUALITY",
+      "direction": "NONE",
+      "confidence_score": 0.0,
+      "reason_codes": [
+       "DATA_QUALITY_GATE_FAILED",
+       "MISSING_FEATURES:derivatives_positioning_regime,funding_8h_pct,oi_change_pct",
+       "MISSING_GROUP:derivatives",
+       "QUALITY_BELOW_MIN:0.000<0.6"
+      ],
+      "reward_risk_estimate": null,
+      "expected_net_bps": null,
+      "inferred_features_used": []
+     },
+     {
+      "strategy_id": "of_funding_basis_dislocation",
+      "status": "REJECTED_BY_QUALITY",
+      "direction": "NONE",
+      "confidence_score": 0.0,
+      "reason_codes": [
+       "DATA_QUALITY_GATE_FAILED",
+       "MISSING_FEATURES:basis_bps,funding_8h_pct",
+       "MISSING_GROUP:derivatives",
+       "QUALITY_BELOW_MIN:0.000<0.6"
+      ],
+      "reward_risk_estimate": null,
+      "expected_net_bps": null,
+      "inferred_features_used": []
+     },
+     {
+      "strategy_id": "of_mtf_trend_continuation",
+      "status": "REJECTED_BY_QUALITY",
+      "direction": "NONE",
+      "confidence_score": 0.0,
+      "reason_codes": [
+       "DATA_QUALITY_GATE_FAILED",
+       "QUALITY_BELOW_MIN:0.000<0.6"
+      ],
+      "reward_risk_estimate": null,
+      "expected_net_bps": null,
+      "inferred_features_used": []
+     },
+     {
+      "strategy_id": "of_volatility_breakout",
+      "status": "REJECTED_BY_QUALITY",
+      "direction": "NONE",
+      "confidence_score": 0.0,
+      "reason_codes": [
+       "DATA_QUALITY_GATE_FAILED",
+       "MISSING_FEATURES:flow_breakout_direction,realized_vol_ratio,volume_z_latest",
+       "MISSING_GROUP:flow_series",
+       "QUALITY_BELOW_MIN:0.000<0.6"
+      ],
+      "reward_risk_estimate": null,
+      "expected_net_bps": null,
+      "inferred_features_used": []
+     },
+     {
+      "strategy_id": "of_cross_venue_divergence",
+      "status": "REJECTED_BY_QUALITY",
+      "direction": "NONE",
+      "confidence_score": 0.0,
+      "reason_codes": [
+       "DATA_QUALITY_GATE_FAILED",
+       "MISSING_FEATURES:cross_venue_divergence_bps,cross_venue_leader_premium_bps,cross_venue_leader_venue",
+       "MISSING_GROUP:venue_comparison",
+       "QUALITY_BELOW_MIN:0.000<0.6"
+      ],
+      "reward_risk_estimate": null,
+      "expected_net_bps": null,
+      "inferred_features_used": []
+     }
+    ],
+    "calculation_latency_ms": 12.416
+   },
+   "signals": {
+    "ok": true,
+    "verdict": "INSUFFICIENT_DATA",
+    "direction": "NONE",
+    "regime": "UNKNOWN",
+    "council_version": "orderflow_council_v1",
+    "confidence": 0.0,
+    "council_reasons": [
+     "DATA_QUALITY_GATE_FAILED"
+    ],
+    "contradictions": [],
+    "correlated_hypotheses": [],
+    "accepted_signals": [],
+    "rejected_count": 12,
+    "active_strategies": 0,
+    "excluded_from_signal_count": 0,
+    "candidate_signals": [],
+    "calculation_latency_ms": 13.491,
+    "research_only": true,
+    "live_authorized": "UNREACHABLE"
+   },
+   "data_quality": {
+    "score": 0.0,
+    "status": "DEGRADED",
+    "valid_for_signal": false,
+    "gate_passed": false,
+    "warnings": [],
+    "missing_groups": [
+     "big_trades",
+     "derivatives",
+     "flow_series",
+     "footprint",
+     "liquidation_levels",
+     "liquidations",
+     "liquidity_heatmap",
+     "microstructure",
+     "orderbook",
+     "snapshot",
+     "spot_perp_flow",
+     "trades",
+     "venue_comparison",
+     "volume_profile"
+    ],
+    "stale_groups": [],
+    "data_mode": "HISTORICAL",
+    "symbol_feed_health_status": "STALE"
+   },
+   "all_five_calls_ms": 270.15
+  },
+  "SUIUSDT": {
+   "features": {
+    "ok": true,
+    "feature_count": 33,
+    "confirmed": 32,
+    "inferred": 0,
+    "proxy": 1,
+    "quality_score": 0.0,
+    "quality_status": "DEGRADED",
+    "quality_warnings": [],
+    "valid_for_signal": false,
+    "data_mode": "HISTORICAL",
+    "mode_label": "HISTORICAL - NOT LIVE",
+    "reference_price": 0.5688,
+    "calc_latency_ms": 239.192,
+    "feature_calc_ms": 4.853,
+    "availability": {
+     "scan": "AVAILABLE",
+     "price_context": "AVAILABLE"
+    },
+    "missing_groups": [
+     "big_trades",
+     "derivatives",
+     "flow_series",
+     "footprint",
+     "liquidation_levels",
+     "liquidations",
+     "liquidity_heatmap",
+     "microstructure",
+     "orderbook",
+     "snapshot",
+     "spot_perp_flow",
+     "trades",
+     "venue_comparison",
+     "volume_profile"
+    ],
+    "stale_groups": [],
+    "events_used": 1,
+    "price_context": {
+     "available": true,
+     "bars": 149,
+     "source": "binance_klines_context",
+     "error": null,
+     "cached": false
+    },
+    "missing_catalog_features": []
+   },
+   "regime": {
+    "regime": "UNKNOWN",
+    "confidence": 0.0,
+    "explanation_codes": [
+     "QUALITY_TOO_LOW"
+    ],
+    "supporting_features": [],
+    "conflicting_features": [],
+    "data_quality": {
+     "score": 0.0,
+     "status": "DEGRADED",
+     "valid_for_signal": false,
+     "warnings": []
+    }
+   },
+   "strategies": {
+    "ok": true,
+    "threshold_set_version": "of_thresholds_2026-12-23_v1",
+    "candidate_count": 0,
+    "signals": [
+     {
+      "strategy_id": "of_momentum_continuation",
+      "status": "REJECTED_BY_QUALITY",
+      "direction": "NONE",
+      "confidence_score": 0.0,
+      "reason_codes": [
+       "DATA_QUALITY_GATE_FAILED",
+       "MISSING_FEATURES:orderflow_momentum,session_vwap_dev_bps,volume_imbalance",
+       "MISSING_GROUP:flow_series",
+       "QUALITY_BELOW_MIN:0.000<0.6"
+      ],
+      "reward_risk_estimate": null,
+      "expected_net_bps": null,
+      "inferred_features_used": []
+     },
+     {
+      "strategy_id": "of_cvd_price_divergence",
+      "status": "REJECTED_BY_QUALITY",
+      "direction": "NONE",
+      "confidence_score": 0.0,
+      "reason_codes": [
+       "DATA_QUALITY_GATE_FAILED",
+       "MISSING_FEATURES:delta_divergence",
+       "MISSING_GROUP:flow_series",
+       "QUALITY_BELOW_MIN:0.000<0.6"
+      ],
+      "reward_risk_estimate": null,
+      "expected_net_bps": null,
+      "inferred_features_used": []
+     },
+     {
+      "strategy_id": "of_absorption_reversal",
+      "status": "REJECTED_BY_QUALITY",
+      "direction": "NONE",
+      "confidence_score": 0.0,
+      "reason_codes": [
+       "DATA_QUALITY_GATE_FAILED",
+       "MISSING_FEATURES:absorption_proxy,volume_imbalance",
+       "MISSING_GROUP:flow_series",
+       "QUALITY_BELOW_MIN:0.000<0.6"
+      ],
+      "reward_risk_estimate": null,
+      "expected_net_bps": null,
+      "inferred_features_used": []
+     },
+     {
+      "strategy_id": "of_liquidity_sweep_reclaim",
+      "status": "REJECTED_BY_QUALITY",
+      "direction": "NONE",
+      "confidence_score": 0.0,
+      "reason_codes": [
+       "DATA_QUALITY_GATE_FAILED",
+       "MISSING_FEATURES:liquidity_sweep_evidence",
+       "MISSING_GROUP:flow_series",
+       "QUALITY_BELOW_MIN:0.000<0.6"
+      ],
+      "reward_risk_estimate": null,
+      "expected_net_bps": null,
+      "inferred_features_used": []
+     },
+     {
+      "strategy_id": "of_vwap_mean_reversion",
+      "status": "REJECTED_BY_QUALITY",
+      "direction": "NONE",
+      "confidence_score": 0.0,
+      "reason_codes": [
+       "DATA_QUALITY_GATE_FAILED",
+       "MISSING_FEATURES:session_vwap,session_vwap_dev_bps",
+       "MISSING_GROUP:flow_series",
+       "QUALITY_BELOW_MIN:0.000<0.6"
+      ],
+      "reward_risk_estimate": null,
+      "expected_net_bps": null,
+      "inferred_features_used": []
+     },
+     {
+      "strategy_id": "of_volume_profile_auction",
+      "status": "REJECTED_BY_QUALITY",
+      "direction": "NONE",
+      "confidence_score": 0.0,
+      "reason_codes": [
+       "DATA_QUALITY_GATE_FAILED",
+       "MISSING_FEATURES:distance_from_vah_bps,distance_from_val_bps,va_position,vah,val,volume_imbalance",
+       "MISSING_GROUP:flow_series",
+       "MISSING_GROUP:volume_profile",
+       "QUALITY_BELOW_MIN:0.000<0.6"
+      ],
+      "reward_risk_estimate": null,
+      "expected_net_bps": null,
+      "inferred_features_used": []
+     },
+     {
+      "strategy_id": "of_obi_continuation",
+      "status": "REJECTED_BY_QUALITY",
+      "direction": "NONE",
+      "confidence_score": 0.0,
+      "reason_codes": [
+       "DATA_QUALITY_GATE_FAILED",
+       "MISSING_FEATURES:book_pressure,obi_top,weighted_obi",
+       "MISSING_GROUP:orderbook",
+       "QUALITY_BELOW_MIN:0.000<0.6"
+      ],
+      "reward_risk_estimate": null,
+      "expected_net_bps": null,
+      "inferred_features_used": []
+     },
+     {
+      "strategy_id": "of_oi_price_interaction",
+      "status": "REJECTED_BY_QUALITY",
+      "direction": "NONE",
+      "confidence_score": 0.0,
+      "reason_codes": [
+       "DATA_QUALITY_GATE_FAILED",
+       "MISSING_FEATURES:derivatives_positioning_regime,funding_8h_pct,oi_change_pct",
+       "MISSING_GROUP:derivatives",
+       "QUALITY_BELOW_MIN:0.000<0.6"
+      ],
+      "reward_risk_estimate": null,
+      "expected_net_bps": null,
+      "inferred_features_used": []
+     },
+     {
+      "strategy_id": "of_funding_basis_dislocation",
+      "status": "REJECTED_BY_QUALITY",
+      "direction": "NONE",
+      "confidence_score": 0.0,
+      "reason_codes": [
+       "DATA_QUALITY_GATE_FAILED",
+       "MISSING_FEATURES:basis_bps,funding_8h_pct",
+       "MISSING_GROUP:derivatives",
+       "QUALITY_BELOW_MIN:0.000<0.6"
+      ],
+      "reward_risk_estimate": null,
+      "expected_net_bps": null,
+      "inferred_features_used": []
+     },
+     {
+      "strategy_id": "of_mtf_trend_continuation",
+      "status": "REJECTED_BY_QUALITY",
+      "direction": "NONE",
+      "confidence_score": 0.0,
+      "reason_codes": [
+       "DATA_QUALITY_GATE_FAILED",
+       "QUALITY_BELOW_MIN:0.000<0.6"
+      ],
+      "reward_risk_estimate": null,
+      "expected_net_bps": null,
+      "inferred_features_used": []
+     },
+     {
+      "strategy_id": "of_volatility_breakout",
+      "status": "REJECTED_BY_QUALITY",
+      "direction": "NONE",
+      "confidence_score": 0.0,
+      "reason_codes": [
+       "DATA_QUALITY_GATE_FAILED",
+       "MISSING_FEATURES:flow_breakout_direction,realized_vol_ratio,volume_z_latest",
+       "MISSING_GROUP:flow_series",
+       "QUALITY_BELOW_MIN:0.000<0.6"
+      ],
+      "reward_risk_estimate": null,
+      "expected_net_bps": null,
+      "inferred_features_used": []
+     },
+     {
+      "strategy_id": "of_cross_venue_divergence",
+      "status": "REJECTED_BY_QUALITY",
+      "direction": "NONE",
+      "confidence_score": 0.0,
+      "reason_codes": [
+       "DATA_QUALITY_GATE_FAILED",
+       "MISSING_FEATURES:cross_venue_divergence_bps,cross_venue_leader_premium_bps,cross_venue_leader_venue",
+       "MISSING_GROUP:venue_comparison",
+       "QUALITY_BELOW_MIN:0.000<0.6"
+      ],
+      "reward_risk_estimate": null,
+      "expected_net_bps": null,
+      "inferred_features_used": []
+     }
+    ],
+    "calculation_latency_ms": 13.565
+   },
+   "signals": {
+    "ok": true,
+    "verdict": "INSUFFICIENT_DATA",
+    "direction": "NONE",
+    "regime": "UNKNOWN",
+    "council_version": "orderflow_council_v1",
+    "confidence": 0.0,
+    "council_reasons": [
+     "DATA_QUALITY_GATE_FAILED"
+    ],
+    "contradictions": [],
+    "correlated_hypotheses": [],
+    "accepted_signals": [],
+    "rejected_count": 12,
+    "active_strategies": 0,
+    "excluded_from_signal_count": 0,
+    "candidate_signals": [],
+    "calculation_latency_ms": 12.048,
+    "research_only": true,
+    "live_authorized": "UNREACHABLE"
+   },
+   "data_quality": {
+    "score": 0.0,
+    "status": "DEGRADED",
+    "valid_for_signal": false,
+    "gate_passed": false,
+    "warnings": [],
+    "missing_groups": [
+     "big_trades",
+     "derivatives",
+     "flow_series",
+     "footprint",
+     "liquidation_levels",
+     "liquidations",
+     "liquidity_heatmap",
+     "microstructure",
+     "orderbook",
+     "snapshot",
+     "spot_perp_flow",
+     "trades",
+     "venue_comparison",
+     "volume_profile"
+    ],
+    "stale_groups": [],
+    "data_mode": "HISTORICAL",
+    "symbol_feed_health_status": "STALE"
+   },
+   "all_five_calls_ms": 302.24
+  }
+ },
+ "btc_feature_details": {
+  "feature_count": 179,
+  "features": {
+   "spot_perp_delta_imbalance_1m": 1,
+   "spot_perp_leader_1m": "perp",
+   "spot_perp_agreement_1m": "aligned",
+   "spot_perp_volume_usd_1m": 144661192.0,
+   "spot_perp_delta_imbalance_5m": 0.991742,
+   "spot_perp_leader_5m": "perp",
+   "spot_perp_agreement_5m": "aligned",
+   "spot_perp_volume_usd_5m": 1819904325.0,
+   "spot_perp_delta_imbalance_15m": 0.99074,
+   "spot_perp_leader_15m": "perp",
+   "spot_perp_agreement_15m": "aligned",
+   "spot_perp_volume_usd_15m": 4893664352.0,
+   "spot_perp_delta_imbalance_60m": 0.99074,
+   "spot_perp_leader_60m": "perp",
+   "spot_perp_agreement_60m": "aligned",
+   "spot_perp_volume_usd_60m": 4893664352.0,
+   "spot_perp_total_spot_cvd_usd": 3508259.0,
+   "spot_perp_total_perp_cvd_usd": 754210849.0,
+   "spot_perp_reading": "Deltas are aggressive buy \u2212 sell in USD notional, summed across venues. leader: the market whose net delta is \u22651.5\u00d7 the other's. Spot-led moves are usually real demand; perp-led moves are leverage that can unwind. diverging means spot and p",
+   "trade_count": 50,
+   "trade_buy_volume": 3.398401,
+   "trade_sell_volume": 3.782674,
+   "trade_delta": -0.384273,
+   "trade_imbalance": -0.053512,
+   "trade_size_mean": 0.143621,
+   "trade_size_median": 0.0205,
+   "trade_size_p95": 0.352,
+   "trade_size_max": 2.78,
+   "trade_tape_intensity": 50.0,
+   "scan_last": 47261.6,
+   "scan_change_5m_pct": 0.014,
+   "scan_delta_5m": 16591.0,
+   "scan_buy_pct_5m": 70.4,
+   "scan_notional_5m_usd": 1922984995.0,
+   "scan_volume_z_1m": 0.56,
+   "scan_sigma_from_vwap": 1.4,
+   "scan_obi": -0.29,
+   "scan_funding_8h_pct": 0.0109,
+   "scan_oi_change_5m_pct": 0.02,
+   "scan_liquidations_5m_usd": 38232.0,
+   "scan_big_prints_5m": 791.0,
+   "stream_age_s": 633.0,
+   "scan_ready": true,
+   "scan_oi_regime_5m": "neutral",
+   "scan_live_venues": "10/10",
+   "orderbook_mid": 47261.7,
+   "spread_bps": 0.02,
+   "spread_abs": 0.094523,
+   "book_crossed": true,
+   "obi_top": -0.292,
+   "obi_multi": 0.0945,
+   "weighted_obi": 0.09871,
+   "depth_imbalance": 0.114,
+   "book_pressure": -0.096645,
+   "depth_concentration": 0.826819,
+   "liquidity_wall_distance_bps": 0.1,
+   "liquidity_concentration": 0.506142,
+   "snapshot_last": 47261.6,
+   "snapshot_mid": 47261.7,
+   "snapshot_spread_bps": 0.02,
+   "snapshot_vwap": 47152.2,
+   "snapshot_session_delta": 14765.0,
+   "snapshot_buy_pct": 56.3,
+   "snapshot_vwap_dev_bps": 23.2227,
+   "snapshot_volume_z_1m": -0.84,
+   "snapshot_realized_vol_5m_ann_pct": 99.0,
+   "snapshot_delta_5m": 16591.0,
+   "snapshot_buy_pct_5m": 70.4,
+   "snapshot_poc": 47210.0,
+   "snapshot_vah": 47295.0,
+   "snapshot_val": 47095.0,
+   "snapshot_obi": -0.292,
+   "snapshot_open_interest": 406320.0,
+   "snapshot_oi_change_5m_pct": 0.02,
+   "snapshot_funding_8h_pct": 0.01087,
+   "snapshot_basis_bps": -2.41,
+   "snapshot_liq_imbalance_5m": 0.950633,
+   "live_venues": 10,
+   "venues_total": 10,
+   "warming_up": false,
+   "open_interest": 406320.0,
+   "funding_8h_pct": 0.01087,
+   "basis_bps": -2.41,
+   "derivatives_mark": 47268.9,
+   "derivatives_index": 47280.3,
+   "open_interest_usd_usd": 19210000000.0,
+   "oi_change_pct": 0.02,
+   "oi_regime_provider": "neutral",
+   "derivatives_price_change_pct": 0.111,
+   "derivatives_positioning_regime": "LONG_BUILDUP",
+   "spot_perp_divergence": 0.991742,
+   "spot_perp_leader": "perp",
+   "spot_perp_agreement": "aligned",
+   "liquidation_volume_usd": 689500.0,
+   "long_short_liquidation_imbalance": -0.787092,
+   "liquidation_cascade_now": false,
+   "footprint_price_level_imbalance": 1.0,
+   "stacked_imbalance_count": 2,
+   "footprint_delta": 15041.0,
+   "footprint_cvd": 14765.0,
+   "footprint_poc": 47210.0,
+   "long_liquidated_usd": 616100.0,
+   "short_liquidated_usd": 73400.0,
+   "liquidation_count": 63,
+   "liquidation_feed_coverage_pct": 98.6,
+   "liquidation_window_minutes": 30.0,
+   "big_trade_imbalance": 0.145969,
+   "big_trade_notional_usd": 4590000000.0,
+   "big_trade_count": 1615,
+   "big_trade_window_minutes": 60.0,
+   "big_trade_min_ratio": 10.0,
+   "large_trade_concentration": 0.00352,
+   "poc": 47210.0,
+   "developing_poc": 47210.0,
+   "vah": 47295.0,
+   "val": 47095.0,
+   "value_area_pct": 70.0,
+   "volume_distribution_hhi": 0.078725,
+   "low_volume_node_count": 14,
+   "high_volume_node_count": 5,
+   "distance_from_poc_bps": 10.9391,
+   "distance_from_vah_bps": -7.0459,
+   "distance_from_val_bps": 35.2717,
+   "va_position": "INSIDE_VA",
+   "volume_acceptance_evidence": "ACCEPTANCE_INSIDE_VA",
+   "buy_volume": 66141.05,
+   "sell_volume": 51369.7,
+   "volume_delta": 14771.35,
+   "volume_imbalance": 0.125702,
+   "aggressive_buy_sell_pressure": 0.125702,
+   "bid_ask_volume_ratio": 1.28755,
+   "cvd": 14765.0,
+   "cvd_slope": 1821.927273,
+   "cvd_slope_norm": 0.186069,
+   "cvd_acceleration": 0.405536,
+   "orderflow_momentum": 0.816806,
+   "delta_divergence": 0,
+   "trade_intensity": 127.447222,
+   "realized_vol_bars": 0.686086,
+   "session_vwap": 47153.770169,
+   "session_vwap_dev_bps": 22.6768,
+   "range_bps": 24.5235,
+   "volume_z_latest": -0.84,
+   "absorption_proxy": 0.056714,
+   "exhaustion_proxy": 0.839275,
+   "liquidity_sweep_evidence": -0.5011,
+   "flow_breakout_direction": 0,
+   "prior_range_bps": 85.0178,
+   "horizon_alignment": "CONFLICTING",
+   "cross_venue_divergence_bps": 19.57,
+   "cross_venue_max_premium_bps": 12.04,
+   "cross_venue_min_premium_bps": -7.53,
+   "cross_venue_leader_venue": "kucoin-futures",
+   "venue_count": 10,
+   "cross_venue_leader_premium_bps": 12.105,
+   "micro_event_count": 65,
+   "absorption_event_count": 0,
+   "iceberg_event_count": 20,
+   "micro_inferred": true,
+   "persistent_wall_count": 8,
+   "persistent_wall_distance_bps": 3.5334,
+   "persistent_wall_side": "ask",
+   "price_context_price": 47270.3,
+   "price_context_atr_14": 93.74987911891854,
+   "price_context_atr_pct": 0.19832723532306448,
+   "price_context_vol_ratio": null,
+   "price_context_realized_vol_20": 0.0011703929352364468,
+   "price_context_vwap_dev_bps": 8.67266411781913,
+   "price_context_ret_5": 0.002030758142640643,
+   "price_context_ret_10": -0.0008116900274155459,
+   "price_context_ret_20": 0.0001967795857049648,
+   "price_context_ret_60": 0.003349429556911643,
+   "price_context_poc": 47155.625,
+   "price_context_vah": 47285.0,
+   "price_context_val": 47009.0,
+   "mtf_alignment": "ALIGNED_BEAR",
+   "mtf_bull_count": 0,
+   "mtf_bear_count": 2,
+   "mtf_conflict": false
+  },
+  "metadata": {
+   "catalog_version": "orderflow_features_v1",
+   "entries": {
+    "spot_perp_delta_imbalance_1m": {
+     "name": "spot_perp_delta_imbalance_1m",
+     "version": "orderflow_features_v1",
+     "formula": "(perp_delta_usd - spot_delta_usd)/(|spot_delta_usd|+|perp_delta_usd|)",
+     "inputs": "get_spot_perp_flow.windows.1m",
+     "output_type": "float",
+     "units": "ratio [-1,1]",
+     "timeframe": "1m",
+     "warmup": "1 snapshot",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "spot_perp_flow"
+    },
+    "spot_perp_leader_1m": {
+     "name": "spot_perp_leader_1m",
+     "version": "orderflow_features_v1",
+     "formula": "provider leader field (spot or perp)",
+     "inputs": "get_spot_perp_flow.windows.1m.leader",
+     "output_type": "str",
+     "units": "category",
+     "timeframe": "1m",
+     "warmup": "1 snapshot",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "spot_perp_flow"
+    },
+    "spot_perp_agreement_1m": {
+     "name": "spot_perp_agreement_1m",
+     "version": "orderflow_features_v1",
+     "formula": "provider agreement field",
+     "inputs": "get_spot_perp_flow.windows.1m.agreement",
+     "output_type": "str",
+     "units": "category",
+     "timeframe": "1m",
+     "warmup": "1 snapshot",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "spot_perp_flow"
+    },
+    "spot_perp_volume_usd_1m": {
+     "name": "spot_perp_volume_usd_1m",
+     "version": "orderflow_features_v1",
+     "formula": "spot_volume_usd + perp_volume_usd",
+     "inputs": "get_spot_perp_flow.windows.1m",
+     "output_type": "float",
+     "units": "USD",
+     "timeframe": "1m",
+     "warmup": "1 snapshot",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "spot_perp_flow"
+    },
+    "spot_perp_delta_imbalance_5m": {
+     "name": "spot_perp_delta_imbalance_5m",
+     "version": "orderflow_features_v1",
+     "formula": "(perp_delta_usd - spot_delta_usd)/(|spot_delta_usd|+|perp_delta_usd|)",
+     "inputs": "get_spot_perp_flow.windows.5m",
+     "output_type": "float",
+     "units": "ratio [-1,1]",
+     "timeframe": "5m",
+     "warmup": "1 snapshot",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "spot_perp_flow"
+    },
+    "spot_perp_leader_5m": {
+     "name": "spot_perp_leader_5m",
+     "version": "orderflow_features_v1",
+     "formula": "provider leader field (spot or perp)",
+     "inputs": "get_spot_perp_flow.windows.5m.leader",
+     "output_type": "str",
+     "units": "category",
+     "timeframe": "5m",
+     "warmup": "1 snapshot",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "spot_perp_flow"
+    },
+    "spot_perp_agreement_5m": {
+     "name": "spot_perp_agreement_5m",
+     "version": "orderflow_features_v1",
+     "formula": "provider agreement field",
+     "inputs": "get_spot_perp_flow.windows.5m.agreement",
+     "output_type": "str",
+     "units": "category",
+     "timeframe": "5m",
+     "warmup": "1 snapshot",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "spot_perp_flow"
+    },
+    "spot_perp_volume_usd_5m": {
+     "name": "spot_perp_volume_usd_5m",
+     "version": "orderflow_features_v1",
+     "formula": "spot_volume_usd + perp_volume_usd",
+     "inputs": "get_spot_perp_flow.windows.5m",
+     "output_type": "float",
+     "units": "USD",
+     "timeframe": "5m",
+     "warmup": "1 snapshot",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "spot_perp_flow"
+    },
+    "spot_perp_delta_imbalance_15m": {
+     "name": "spot_perp_delta_imbalance_15m",
+     "version": "orderflow_features_v1",
+     "formula": "(perp_delta_usd - spot_delta_usd)/(|spot_delta_usd|+|perp_delta_usd|)",
+     "inputs": "get_spot_perp_flow.windows.15m",
+     "output_type": "float",
+     "units": "ratio [-1,1]",
+     "timeframe": "15m",
+     "warmup": "1 snapshot",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "spot_perp_flow"
+    },
+    "spot_perp_leader_15m": {
+     "name": "spot_perp_leader_15m",
+     "version": "orderflow_features_v1",
+     "formula": "provider leader field (spot or perp)",
+     "inputs": "get_spot_perp_flow.windows.15m.leader",
+     "output_type": "str",
+     "units": "category",
+     "timeframe": "15m",
+     "warmup": "1 snapshot",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "spot_perp_flow"
+    },
+    "spot_perp_agreement_15m": {
+     "name": "spot_perp_agreement_15m",
+     "version": "orderflow_features_v1",
+     "formula": "provider agreement field",
+     "inputs": "get_spot_perp_flow.windows.15m.agreement",
+     "output_type": "str",
+     "units": "category",
+     "timeframe": "15m",
+     "warmup": "1 snapshot",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "spot_perp_flow"
+    },
+    "spot_perp_volume_usd_15m": {
+     "name": "spot_perp_volume_usd_15m",
+     "version": "orderflow_features_v1",
+     "formula": "spot_volume_usd + perp_volume_usd",
+     "inputs": "get_spot_perp_flow.windows.15m",
+     "output_type": "float",
+     "units": "USD",
+     "timeframe": "15m",
+     "warmup": "1 snapshot",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "spot_perp_flow"
+    },
+    "spot_perp_delta_imbalance_60m": {
+     "name": "spot_perp_delta_imbalance_60m",
+     "version": "orderflow_features_v1",
+     "formula": "(perp_delta_usd - spot_delta_usd)/(|spot_delta_usd|+|perp_delta_usd|)",
+     "inputs": "get_spot_perp_flow.windows.60m",
+     "output_type": "float",
+     "units": "ratio [-1,1]",
+     "timeframe": "60m",
+     "warmup": "1 snapshot",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "spot_perp_flow"
+    },
+    "spot_perp_leader_60m": {
+     "name": "spot_perp_leader_60m",
+     "version": "orderflow_features_v1",
+     "formula": "provider leader field (spot or perp)",
+     "inputs": "get_spot_perp_flow.windows.60m.leader",
+     "output_type": "str",
+     "units": "category",
+     "timeframe": "60m",
+     "warmup": "1 snapshot",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "spot_perp_flow"
+    },
+    "spot_perp_agreement_60m": {
+     "name": "spot_perp_agreement_60m",
+     "version": "orderflow_features_v1",
+     "formula": "provider agreement field",
+     "inputs": "get_spot_perp_flow.windows.60m.agreement",
+     "output_type": "str",
+     "units": "category",
+     "timeframe": "60m",
+     "warmup": "1 snapshot",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "spot_perp_flow"
+    },
+    "spot_perp_volume_usd_60m": {
+     "name": "spot_perp_volume_usd_60m",
+     "version": "orderflow_features_v1",
+     "formula": "spot_volume_usd + perp_volume_usd",
+     "inputs": "get_spot_perp_flow.windows.60m",
+     "output_type": "float",
+     "units": "USD",
+     "timeframe": "60m",
+     "warmup": "1 snapshot",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "spot_perp_flow"
+    },
+    "spot_perp_total_spot_cvd_usd": {
+     "name": "spot_perp_total_spot_cvd_usd",
+     "version": "orderflow_features_v1",
+     "formula": "provider totals.spot_cvd_usd parsed to USD",
+     "inputs": "get_spot_perp_flow.totals.spot_cvd_usd",
+     "output_type": "float",
+     "units": "USD",
+     "timeframe": "session",
+     "warmup": "1 snapshot",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "spot_perp_flow"
+    },
+    "spot_perp_total_perp_cvd_usd": {
+     "name": "spot_perp_total_perp_cvd_usd",
+     "version": "orderflow_features_v1",
+     "formula": "provider totals.perp_cvd_usd parsed to USD",
+     "inputs": "get_spot_perp_flow.totals.perp_cvd_usd",
+     "output_type": "float",
+     "units": "USD",
+     "timeframe": "session",
+     "warmup": "1 snapshot",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "spot_perp_flow"
+    },
+    "spot_perp_reading": {
+     "name": "spot_perp_reading",
+     "version": "orderflow_features_v1",
+     "formula": "provider narrative reading of spot/perp flow (text evidence)",
+     "inputs": "get_spot_perp_flow.reading",
+     "output_type": "str",
+     "units": "text",
+     "timeframe": "snapshot",
+     "warmup": "1 snapshot",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "spot_perp_flow"
+    },
+    "trade_count": {
+     "name": "trade_count",
+     "version": "orderflow_features_v1",
+     "formula": "number of trades in the stored MCP tape sample",
+     "inputs": "TRADE events",
+     "output_type": "int",
+     "units": "count",
+     "timeframe": "tape sample",
+     "warmup": "1 trade",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "trades"
+    },
+    "trade_buy_volume": {
+     "name": "trade_buy_volume",
+     "version": "orderflow_features_v1",
+     "formula": "sum of qty for aggressor BUY trades",
+     "inputs": "TRADE qty/aggressor",
+     "output_type": "float",
+     "units": "volume units",
+     "timeframe": "tape sample",
+     "warmup": "1 trade",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "trades"
+    },
+    "trade_sell_volume": {
+     "name": "trade_sell_volume",
+     "version": "orderflow_features_v1",
+     "formula": "sum of qty for aggressor SELL trades",
+     "inputs": "TRADE qty/aggressor",
+     "output_type": "float",
+     "units": "volume units",
+     "timeframe": "tape sample",
+     "warmup": "1 trade",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "trades"
+    },
+    "trade_delta": {
+     "name": "trade_delta",
+     "version": "orderflow_features_v1",
+     "formula": "trade_buy_volume - trade_sell_volume",
+     "inputs": "TRADE qty/aggressor",
+     "output_type": "float",
+     "units": "volume units",
+     "timeframe": "tape sample",
+     "warmup": "1 trade",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "trades"
+    },
+    "trade_imbalance": {
+     "name": "trade_imbalance",
+     "version": "orderflow_features_v1",
+     "formula": "(buy_vol - sell_vol)/(buy_vol + sell_vol)",
+     "inputs": "TRADE qty/aggressor",
+     "output_type": "float",
+     "units": "ratio [-1,1]",
+     "timeframe": "tape sample",
+     "warmup": "1 trade",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "trades"
+    },
+    "trade_size_mean": {
+     "name": "trade_size_mean",
+     "version": "orderflow_features_v1",
+     "formula": "mean(qty) of stored MCP trades",
+     "inputs": "TRADE events",
+     "output_type": "float",
+     "units": "base asset",
+     "timeframe": "trade tape",
+     "warmup": "1 trade",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "trades"
+    },
+    "trade_size_median": {
+     "name": "trade_size_median",
+     "version": "orderflow_features_v1",
+     "formula": "median(qty) of stored MCP trades",
+     "inputs": "TRADE events",
+     "output_type": "float",
+     "units": "base asset",
+     "timeframe": "trade tape",
+     "warmup": "1 trade",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "trades"
+    },
+    "trade_size_p95": {
+     "name": "trade_size_p95",
+     "version": "orderflow_features_v1",
+     "formula": "95th percentile(qty) of stored MCP trades",
+     "inputs": "TRADE events",
+     "output_type": "float",
+     "units": "base asset",
+     "timeframe": "trade tape",
+     "warmup": "2 trades",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "trades"
+    },
+    "trade_size_max": {
+     "name": "trade_size_max",
+     "version": "orderflow_features_v1",
+     "formula": "maximum trade qty in tape sample",
+     "inputs": "TRADE qty",
+     "output_type": "float",
+     "units": "volume units",
+     "timeframe": "tape sample",
+     "warmup": "1 trade",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "trades"
+    },
+    "trade_tape_intensity": {
+     "name": "trade_tape_intensity",
+     "version": "orderflow_features_v1",
+     "formula": "trades per second across the stored MCP tape sample",
+     "inputs": "TRADE exchange_ts_ms",
+     "output_type": "float",
+     "units": "trades/s",
+     "timeframe": "tape sample",
+     "warmup": "2 trades",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "trades"
+    },
+    "scan_last": {
+     "name": "scan_last",
+     "version": "orderflow_features_v1",
+     "formula": "latest price from scan_markets row",
+     "inputs": "scan_markets.last",
+     "output_type": "float",
+     "units": "quote price",
+     "timeframe": "scan",
+     "warmup": "1 row",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "scan"
+    },
+    "scan_change_5m_pct": {
+     "name": "scan_change_5m_pct",
+     "version": "orderflow_features_v1",
+     "formula": "5m price change percent from scan_markets",
+     "inputs": "scan_markets.change_5m_pct",
+     "output_type": "float",
+     "units": "percent",
+     "timeframe": "scan",
+     "warmup": "1 row",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "scan"
+    },
+    "scan_delta_5m": {
+     "name": "scan_delta_5m",
+     "version": "orderflow_features_v1",
+     "formula": "5m volume delta from scan_markets",
+     "inputs": "scan_markets.delta_5m",
+     "output_type": "float",
+     "units": "volume units",
+     "timeframe": "scan",
+     "warmup": "1 row",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "scan"
+    },
+    "scan_buy_pct_5m": {
+     "name": "scan_buy_pct_5m",
+     "version": "orderflow_features_v1",
+     "formula": "5m buy percentage from scan_markets",
+     "inputs": "scan_markets.buy_pct_5m",
+     "output_type": "float",
+     "units": "percent",
+     "timeframe": "scan",
+     "warmup": "1 row",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "scan"
+    },
+    "scan_notional_5m_usd": {
+     "name": "scan_notional_5m_usd",
+     "version": "orderflow_features_v1",
+     "formula": "5m traded notional from scan_markets",
+     "inputs": "scan_markets.notional_5m_usd",
+     "output_type": "float",
+     "units": "USD",
+     "timeframe": "scan",
+     "warmup": "1 row",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "scan"
+    },
+    "scan_volume_z_1m": {
+     "name": "scan_volume_z_1m",
+     "version": "orderflow_features_v1",
+     "formula": "1m volume z-score from scan_markets",
+     "inputs": "scan_markets.volume_z_1m",
+     "output_type": "float",
+     "units": "z-score",
+     "timeframe": "scan",
+     "warmup": "1 row",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "scan"
+    },
+    "scan_sigma_from_vwap": {
+     "name": "scan_sigma_from_vwap",
+     "version": "orderflow_features_v1",
+     "formula": "price deviation from VWAP in sigmas from scan_markets",
+     "inputs": "scan_markets.sigma_from_vwap",
+     "output_type": "float",
+     "units": "sigma",
+     "timeframe": "scan",
+     "warmup": "1 row",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "scan"
+    },
+    "scan_obi": {
+     "name": "scan_obi",
+     "version": "orderflow_features_v1",
+     "formula": "order-book imbalance from scan_markets",
+     "inputs": "scan_markets.obi",
+     "output_type": "float",
+     "units": "ratio [-1,1]",
+     "timeframe": "scan",
+     "warmup": "1 row",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "scan"
+    },
+    "scan_funding_8h_pct": {
+     "name": "scan_funding_8h_pct",
+     "version": "orderflow_features_v1",
+     "formula": "8h funding percent from scan_markets",
+     "inputs": "scan_markets.funding_8h_pct",
+     "output_type": "float",
+     "units": "percent",
+     "timeframe": "scan",
+     "warmup": "1 row",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "scan"
+    },
+    "scan_oi_change_5m_pct": {
+     "name": "scan_oi_change_5m_pct",
+     "version": "orderflow_features_v1",
+     "formula": "5m open-interest change percent from scan_markets",
+     "inputs": "scan_markets.oi_change_5m_pct",
+     "output_type": "float",
+     "units": "percent",
+     "timeframe": "scan",
+     "warmup": "1 row",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "scan"
+    },
+    "scan_liquidations_5m_usd": {
+     "name": "scan_liquidations_5m_usd",
+     "version": "orderflow_features_v1",
+     "formula": "5m liquidations in USD from scan_markets",
+     "inputs": "scan_markets.liquidations_5m_usd",
+     "output_type": "float",
+     "units": "USD",
+     "timeframe": "scan",
+     "warmup": "1 row",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "scan"
+    },
+    "scan_big_prints_5m": {
+     "name": "scan_big_prints_5m",
+     "version": "orderflow_features_v1",
+     "formula": "5m big-print count from scan_markets",
+     "inputs": "scan_markets.big_prints_5m",
+     "output_type": "float",
+     "units": "count",
+     "timeframe": "scan",
+     "warmup": "1 row",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "scan"
+    },
+    "stream_age_s": {
+     "name": "stream_age_s",
+     "version": "orderflow_features_v1",
+     "formula": "provider data stream age in seconds",
+     "inputs": "snapshot/scan stream_age_s",
+     "output_type": "float",
+     "units": "seconds",
+     "timeframe": "snapshot",
+     "warmup": "1 snapshot",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "snapshot"
+    },
+    "scan_ready": {
+     "name": "scan_ready",
+     "version": "orderflow_features_v1",
+     "formula": "provider readiness flag from scan_markets",
+     "inputs": "scan_markets.ready",
+     "output_type": "bool",
+     "units": "flag",
+     "timeframe": "scan",
+     "warmup": "1 row",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "scan"
+    },
+    "scan_oi_regime_5m": {
+     "name": "scan_oi_regime_5m",
+     "version": "orderflow_features_v1",
+     "formula": "provider OI regime label from scan_markets",
+     "inputs": "scan_markets.oi_regime_5m",
+     "output_type": "str",
+     "units": "category",
+     "timeframe": "scan",
+     "warmup": "1 row",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "scan"
+    },
+    "scan_live_venues": {
+     "name": "scan_live_venues",
+     "version": "orderflow_features_v1",
+     "formula": "provider live-venue field from scan_markets",
+     "inputs": "scan_markets.live_venues",
+     "output_type": "str",
+     "units": "text",
+     "timeframe": "scan",
+     "warmup": "1 row",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "scan"
+    },
+    "orderbook_mid": {
+     "name": "orderbook_mid",
+     "version": "orderflow_features_v1",
+     "formula": "provider order_book.mid (or best bid/ask mid when uncrossed)",
+     "inputs": "get_order_book.mid",
+     "output_type": "float",
+     "units": "quote price",
+     "timeframe": "snapshot",
+     "warmup": "1 snapshot",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "orderbook"
+    },
+    "spread_bps": {
+     "name": "spread_bps",
+     "version": "orderflow_features_v1",
+     "formula": "provider median spread in basis points",
+     "inputs": "orderbook.spread_bps / snapshot.price.spread_bps",
+     "output_type": "float",
+     "units": "bps",
+     "timeframe": "snapshot",
+     "warmup": "1 snapshot",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "orderbook"
+    },
+    "spread_abs": {
+     "name": "spread_abs",
+     "version": "orderflow_features_v1",
+     "formula": "mid * spread_bps / 10000",
+     "inputs": "mid, spread_bps",
+     "output_type": "float",
+     "units": "quote price",
+     "timeframe": "snapshot",
+     "warmup": "1 snapshot",
+     "missing_behavior": "None",
+     "classification": "PROXY",
+     "group": "orderbook"
+    },
+    "book_crossed": {
+     "name": "book_crossed",
+     "version": "orderflow_features_v1",
+     "formula": "True if cross_venue_crossed or best_bid >= best_ask (aggregated L2 across venues)",
+     "inputs": "get_order_book bids/asks",
+     "output_type": "bool",
+     "units": "flag",
+     "timeframe": "snapshot",
+     "warmup": "1 snapshot",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "orderbook"
+    },
+    "obi_top": {
+     "name": "obi_top",
+     "version": "orderflow_features_v1",
+     "formula": "provider top-of-book / aggregated imbalance (or (bid1-ask1)/(bid1+ask1))",
+     "inputs": "orderbook.obi, bids/asks",
+     "output_type": "float",
+     "units": "ratio [-1,1]",
+     "timeframe": "snapshot",
+     "warmup": "1 snapshot",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "orderbook"
+    },
+    "obi_multi": {
+     "name": "obi_multi",
+     "version": "orderflow_features_v1",
+     "formula": "mean imbalance of depth bands <= 1% of mid",
+     "inputs": "orderbook.depth_bands",
+     "output_type": "float",
+     "units": "ratio [-1,1]",
+     "timeframe": "snapshot",
+     "warmup": "1 snapshot",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "orderbook"
+    },
+    "weighted_obi": {
+     "name": "weighted_obi",
+     "version": "orderflow_features_v1",
+     "formula": "sum(w*imbalance)/sum(w), w = 1/(1+band_pct*10)",
+     "inputs": "orderbook.depth_bands",
+     "output_type": "float",
+     "units": "ratio [-1,1]",
+     "timeframe": "snapshot",
+     "warmup": "1 snapshot",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "orderbook"
+    },
+    "depth_imbalance": {
+     "name": "depth_imbalance",
+     "version": "orderflow_features_v1",
+     "formula": "depth band 0.1% imbalance = (bid_size-ask_size)/(bid_size+ask_size)",
+     "inputs": "orderbook.depth_bands[0.1]",
+     "output_type": "float",
+     "units": "ratio [-1,1]",
+     "timeframe": "snapshot",
+     "warmup": "1 snapshot",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "orderbook"
+    },
+    "book_pressure": {
+     "name": "book_pressure",
+     "version": "orderflow_features_v1",
+     "formula": "0.5*obi_top + 0.5*weighted_obi",
+     "inputs": "orderbook",
+     "output_type": "float",
+     "units": "ratio [-1,1]",
+     "timeframe": "snapshot",
+     "warmup": "1 snapshot",
+     "missing_behavior": "None",
+     "classification": "PROXY",
+     "group": "orderbook"
+    },
+    "depth_concentration": {
+     "name": "depth_concentration",
+     "version": "orderflow_features_v1",
+     "formula": "top-of-book size / total top-N depth size",
+     "inputs": "orderbook.bids/asks",
+     "output_type": "float",
+     "units": "ratio [0,1]",
+     "timeframe": "snapshot",
+     "warmup": "1 snapshot",
+     "missing_behavior": "None",
+     "classification": "PROXY",
+     "group": "orderbook"
+    },
+    "liquidity_wall_distance_bps": {
+     "name": "liquidity_wall_distance_bps",
+     "version": "orderflow_features_v1",
+     "formula": "min |distance_bps| among provider large resting walls",
+     "inputs": "orderbook.walls",
+     "output_type": "float",
+     "units": "bps",
+     "timeframe": "snapshot",
+     "warmup": "1 snapshot",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "orderbook"
+    },
+    "liquidity_concentration": {
+     "name": "liquidity_concentration",
+     "version": "orderflow_features_v1",
+     "formula": "max wall size / sum wall sizes",
+     "inputs": "orderbook.walls",
+     "output_type": "float",
+     "units": "ratio [0,1]",
+     "timeframe": "snapshot",
+     "warmup": "1 snapshot",
+     "missing_behavior": "None",
+     "classification": "PROXY",
+     "group": "orderbook"
+    },
+    "snapshot_last": {
+     "name": "snapshot_last",
+     "version": "orderflow_features_v1",
+     "formula": "get_market_snapshot field mapped to snapshot_last",
+     "inputs": "get_market_snapshot (price/session/flow/volume_profile/order_book/derivatives)",
+     "output_type": "float",
+     "units": "provider units",
+     "timeframe": "snapshot",
+     "warmup": "1 snapshot",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "snapshot"
+    },
+    "snapshot_mid": {
+     "name": "snapshot_mid",
+     "version": "orderflow_features_v1",
+     "formula": "get_market_snapshot field mapped to snapshot_mid",
+     "inputs": "get_market_snapshot (price/session/flow/volume_profile/order_book/derivatives)",
+     "output_type": "float",
+     "units": "provider units",
+     "timeframe": "snapshot",
+     "warmup": "1 snapshot",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "snapshot"
+    },
+    "snapshot_spread_bps": {
+     "name": "snapshot_spread_bps",
+     "version": "orderflow_features_v1",
+     "formula": "get_market_snapshot field mapped to snapshot_spread_bps",
+     "inputs": "get_market_snapshot (price/session/flow/volume_profile/order_book/derivatives)",
+     "output_type": "float",
+     "units": "provider units",
+     "timeframe": "snapshot",
+     "warmup": "1 snapshot",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "snapshot"
+    },
+    "snapshot_vwap": {
+     "name": "snapshot_vwap",
+     "version": "orderflow_features_v1",
+     "formula": "get_market_snapshot field mapped to snapshot_vwap",
+     "inputs": "get_market_snapshot (price/session/flow/volume_profile/order_book/derivatives)",
+     "output_type": "float",
+     "units": "provider units",
+     "timeframe": "snapshot",
+     "warmup": "1 snapshot",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "snapshot"
+    },
+    "snapshot_session_delta": {
+     "name": "snapshot_session_delta",
+     "version": "orderflow_features_v1",
+     "formula": "get_market_snapshot field mapped to snapshot_session_delta",
+     "inputs": "get_market_snapshot (price/session/flow/volume_profile/order_book/derivatives)",
+     "output_type": "float",
+     "units": "provider units",
+     "timeframe": "snapshot",
+     "warmup": "1 snapshot",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "snapshot"
+    },
+    "snapshot_buy_pct": {
+     "name": "snapshot_buy_pct",
+     "version": "orderflow_features_v1",
+     "formula": "get_market_snapshot field mapped to snapshot_buy_pct",
+     "inputs": "get_market_snapshot (price/session/flow/volume_profile/order_book/derivatives)",
+     "output_type": "float",
+     "units": "provider units",
+     "timeframe": "snapshot",
+     "warmup": "1 snapshot",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "snapshot"
+    },
+    "snapshot_vwap_dev_bps": {
+     "name": "snapshot_vwap_dev_bps",
+     "version": "orderflow_features_v1",
+     "formula": "get_market_snapshot field mapped to snapshot_vwap_dev_bps",
+     "inputs": "get_market_snapshot (price/session/flow/volume_profile/order_book/derivatives)",
+     "output_type": "float",
+     "units": "provider units",
+     "timeframe": "snapshot",
+     "warmup": "1 snapshot",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "snapshot"
+    },
+    "snapshot_volume_z_1m": {
+     "name": "snapshot_volume_z_1m",
+     "version": "orderflow_features_v1",
+     "formula": "get_market_snapshot field mapped to snapshot_volume_z_1m",
+     "inputs": "get_market_snapshot (price/session/flow/volume_profile/order_book/derivatives)",
+     "output_type": "float",
+     "units": "provider units",
+     "timeframe": "snapshot",
+     "warmup": "1 snapshot",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "snapshot"
+    },
+    "snapshot_realized_vol_5m_ann_pct": {
+     "name": "snapshot_realized_vol_5m_ann_pct",
+     "version": "orderflow_features_v1",
+     "formula": "get_market_snapshot field mapped to snapshot_realized_vol_5m_ann_pct",
+     "inputs": "get_market_snapshot (price/session/flow/volume_profile/order_book/derivatives)",
+     "output_type": "float",
+     "units": "provider units",
+     "timeframe": "snapshot",
+     "warmup": "1 snapshot",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "snapshot"
+    },
+    "snapshot_delta_5m": {
+     "name": "snapshot_delta_5m",
+     "version": "orderflow_features_v1",
+     "formula": "get_market_snapshot field mapped to snapshot_delta_5m",
+     "inputs": "get_market_snapshot (price/session/flow/volume_profile/order_book/derivatives)",
+     "output_type": "float",
+     "units": "provider units",
+     "timeframe": "snapshot",
+     "warmup": "1 snapshot",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "snapshot"
+    },
+    "snapshot_buy_pct_5m": {
+     "name": "snapshot_buy_pct_5m",
+     "version": "orderflow_features_v1",
+     "formula": "get_market_snapshot field mapped to snapshot_buy_pct_5m",
+     "inputs": "get_market_snapshot (price/session/flow/volume_profile/order_book/derivatives)",
+     "output_type": "float",
+     "units": "provider units",
+     "timeframe": "snapshot",
+     "warmup": "1 snapshot",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "snapshot"
+    },
+    "snapshot_poc": {
+     "name": "snapshot_poc",
+     "version": "orderflow_features_v1",
+     "formula": "get_market_snapshot field mapped to snapshot_poc",
+     "inputs": "get_market_snapshot (price/session/flow/volume_profile/order_book/derivatives)",
+     "output_type": "float",
+     "units": "provider units",
+     "timeframe": "snapshot",
+     "warmup": "1 snapshot",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "snapshot"
+    },
+    "snapshot_vah": {
+     "name": "snapshot_vah",
+     "version": "orderflow_features_v1",
+     "formula": "get_market_snapshot field mapped to snapshot_vah",
+     "inputs": "get_market_snapshot (price/session/flow/volume_profile/order_book/derivatives)",
+     "output_type": "float",
+     "units": "provider units",
+     "timeframe": "snapshot",
+     "warmup": "1 snapshot",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "snapshot"
+    },
+    "snapshot_val": {
+     "name": "snapshot_val",
+     "version": "orderflow_features_v1",
+     "formula": "get_market_snapshot field mapped to snapshot_val",
+     "inputs": "get_market_snapshot (price/session/flow/volume_profile/order_book/derivatives)",
+     "output_type": "float",
+     "units": "provider units",
+     "timeframe": "snapshot",
+     "warmup": "1 snapshot",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "snapshot"
+    },
+    "snapshot_obi": {
+     "name": "snapshot_obi",
+     "version": "orderflow_features_v1",
+     "formula": "get_market_snapshot field mapped to snapshot_obi",
+     "inputs": "get_market_snapshot (price/session/flow/volume_profile/order_book/derivatives)",
+     "output_type": "float",
+     "units": "provider units",
+     "timeframe": "snapshot",
+     "warmup": "1 snapshot",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "snapshot"
+    },
+    "snapshot_open_interest": {
+     "name": "snapshot_open_interest",
+     "version": "orderflow_features_v1",
+     "formula": "get_market_snapshot field mapped to snapshot_open_interest",
+     "inputs": "get_market_snapshot (price/session/flow/volume_profile/order_book/derivatives)",
+     "output_type": "float",
+     "units": "provider units",
+     "timeframe": "snapshot",
+     "warmup": "1 snapshot",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "snapshot"
+    },
+    "snapshot_oi_change_5m_pct": {
+     "name": "snapshot_oi_change_5m_pct",
+     "version": "orderflow_features_v1",
+     "formula": "get_market_snapshot field mapped to snapshot_oi_change_5m_pct",
+     "inputs": "get_market_snapshot (price/session/flow/volume_profile/order_book/derivatives)",
+     "output_type": "float",
+     "units": "provider units",
+     "timeframe": "snapshot",
+     "warmup": "1 snapshot",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "snapshot"
+    },
+    "snapshot_funding_8h_pct": {
+     "name": "snapshot_funding_8h_pct",
+     "version": "orderflow_features_v1",
+     "formula": "get_market_snapshot field mapped to snapshot_funding_8h_pct",
+     "inputs": "get_market_snapshot (price/session/flow/volume_profile/order_book/derivatives)",
+     "output_type": "float",
+     "units": "provider units",
+     "timeframe": "snapshot",
+     "warmup": "1 snapshot",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "snapshot"
+    },
+    "snapshot_basis_bps": {
+     "name": "snapshot_basis_bps",
+     "version": "orderflow_features_v1",
+     "formula": "get_market_snapshot field mapped to snapshot_basis_bps",
+     "inputs": "get_market_snapshot (price/session/flow/volume_profile/order_book/derivatives)",
+     "output_type": "float",
+     "units": "provider units",
+     "timeframe": "snapshot",
+     "warmup": "1 snapshot",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "snapshot"
+    },
+    "snapshot_liq_imbalance_5m": {
+     "name": "snapshot_liq_imbalance_5m",
+     "version": "orderflow_features_v1",
+     "formula": "(short_liq_usd - long_liq_usd)/(short_liq_usd + long_liq_usd) over the provider 5m liquidation window",
+     "inputs": "get_market_snapshot.liquidations_5m",
+     "output_type": "float",
+     "units": "ratio [-1,1]",
+     "timeframe": "5m window",
+     "warmup": "1 snapshot",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "snapshot"
+    },
+    "live_venues": {
+     "name": "live_venues",
+     "version": "orderflow_features_v1",
+     "formula": "count of connections with status live in snapshot",
+     "inputs": "get_market_snapshot.connections",
+     "output_type": "int",
+     "units": "count",
+     "timeframe": "snapshot",
+     "warmup": "1 snapshot",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "snapshot"
+    },
+    "venues_total": {
+     "name": "venues_total",
+     "version": "orderflow_features_v1",
+     "formula": "count of connections in snapshot",
+     "inputs": "get_market_snapshot.connections",
+     "output_type": "int",
+     "units": "count",
+     "timeframe": "snapshot",
+     "warmup": "1 snapshot",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "snapshot"
+    },
+    "warming_up": {
+     "name": "warming_up",
+     "version": "orderflow_features_v1",
+     "formula": "provider warming_up flag from snapshot",
+     "inputs": "get_market_snapshot.warming_up",
+     "output_type": "bool",
+     "units": "flag",
+     "timeframe": "snapshot",
+     "warmup": "1 snapshot",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "snapshot"
+    },
+    "open_interest": {
+     "name": "open_interest",
+     "version": "orderflow_features_v1",
+     "formula": "provider aggregate open interest",
+     "inputs": "derivatives.aggregate.open_interest",
+     "output_type": "float",
+     "units": "contracts/base",
+     "timeframe": "snapshot",
+     "warmup": "1 snapshot",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "derivatives"
+    },
+    "funding_8h_pct": {
+     "name": "funding_8h_pct",
+     "version": "orderflow_features_v1",
+     "formula": "provider aggregate funding rate per 8h",
+     "inputs": "derivatives.aggregate.funding_8h_pct",
+     "output_type": "float",
+     "units": "percent",
+     "timeframe": "8h",
+     "warmup": "1 snapshot",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "derivatives"
+    },
+    "basis_bps": {
+     "name": "basis_bps",
+     "version": "orderflow_features_v1",
+     "formula": "provider aggregate perpetual basis in bps",
+     "inputs": "derivatives.aggregate.basis_bps",
+     "output_type": "float",
+     "units": "bps",
+     "timeframe": "snapshot",
+     "warmup": "1 snapshot",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "derivatives"
+    },
+    "derivatives_mark": {
+     "name": "derivatives_mark",
+     "version": "orderflow_features_v1",
+     "formula": "provider derivatives aggregate mark price",
+     "inputs": "get_derivatives.aggregate.mark",
+     "output_type": "float",
+     "units": "quote price",
+     "timeframe": "snapshot",
+     "warmup": "1 snapshot",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "derivatives"
+    },
+    "derivatives_index": {
+     "name": "derivatives_index",
+     "version": "orderflow_features_v1",
+     "formula": "provider derivatives aggregate index price",
+     "inputs": "get_derivatives.aggregate.index",
+     "output_type": "float",
+     "units": "quote price",
+     "timeframe": "snapshot",
+     "warmup": "1 snapshot",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "derivatives"
+    },
+    "open_interest_usd_usd": {
+     "name": "open_interest_usd_usd",
+     "version": "orderflow_features_v1",
+     "formula": "provider open_interest_usd parsed from money string",
+     "inputs": "get_derivatives.aggregate.open_interest_usd",
+     "output_type": "float",
+     "units": "USD",
+     "timeframe": "snapshot",
+     "warmup": "1 snapshot",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "derivatives"
+    },
+    "oi_change_pct": {
+     "name": "oi_change_pct",
+     "version": "orderflow_features_v1",
+     "formula": "provider 5m (or nearest) open-interest percent change",
+     "inputs": "derivatives.oi_changes",
+     "output_type": "float",
+     "units": "percent",
+     "timeframe": "5m",
+     "warmup": "1 snapshot",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "derivatives"
+    },
+    "oi_regime_provider": {
+     "name": "oi_regime_provider",
+     "version": "orderflow_features_v1",
+     "formula": "provider oi_changes[].regime label for the selected window",
+     "inputs": "get_derivatives.oi_changes[].regime",
+     "output_type": "str",
+     "units": "category (provider label)",
+     "timeframe": "5m OI window",
+     "warmup": "1 snapshot",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "derivatives"
+    },
+    "derivatives_price_change_pct": {
+     "name": "derivatives_price_change_pct",
+     "version": "orderflow_features_v1",
+     "formula": "provider price_change_pct for the selected OI window (5m preferred)",
+     "inputs": "get_derivatives.oi_changes[].price_change_pct",
+     "output_type": "float",
+     "units": "percent",
+     "timeframe": "5m OI window",
+     "warmup": "1 snapshot",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "derivatives"
+    },
+    "derivatives_positioning_regime": {
+     "name": "derivatives_positioning_regime",
+     "version": "orderflow_features_v1",
+     "formula": "price/OI quadrants: LONG_BUILDUP, SHORT_COVERING, SHORT_BUILDUP, LONG_UNWINDING, NEUTRAL",
+     "inputs": "oi_change_pct, price_change_pct",
+     "output_type": "str",
+     "units": "category",
+     "timeframe": "5m",
+     "warmup": "1 snapshot",
+     "missing_behavior": "None",
+     "classification": "PROXY",
+     "group": "derivatives"
+    },
+    "spot_perp_divergence": {
+     "name": "spot_perp_divergence",
+     "version": "orderflow_features_v1",
+     "formula": "(perp_delta_usd - spot_delta_usd)/(|spot_delta_usd|+|perp_delta_usd|) on 5m window",
+     "inputs": "get_spot_perp_flow.windows.5m",
+     "output_type": "float",
+     "units": "ratio [-1,1]",
+     "timeframe": "5m window",
+     "warmup": "1 snapshot",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "spot_perp_flow"
+    },
+    "spot_perp_leader": {
+     "name": "spot_perp_leader",
+     "version": "orderflow_features_v1",
+     "formula": "provider leader field (spot or perp) for 5m window",
+     "inputs": "get_spot_perp_flow.windows.5m.leader",
+     "output_type": "str",
+     "units": "category",
+     "timeframe": "5m window",
+     "warmup": "1 snapshot",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "spot_perp_flow"
+    },
+    "spot_perp_agreement": {
+     "name": "spot_perp_agreement",
+     "version": "orderflow_features_v1",
+     "formula": "provider agreement field for 5m window (aligned/divergent)",
+     "inputs": "get_spot_perp_flow.windows.5m.agreement",
+     "output_type": "str",
+     "units": "category",
+     "timeframe": "5m window",
+     "warmup": "1 snapshot",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "spot_perp_flow"
+    },
+    "liquidation_volume_usd": {
+     "name": "liquidation_volume_usd",
+     "version": "orderflow_features_v1",
+     "formula": "long + short liquidation notional in window",
+     "inputs": "liquidations.summary",
+     "output_type": "float",
+     "units": "USD",
+     "timeframe": "window_minutes",
+     "warmup": "1 snapshot",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "liquidations"
+    },
+    "long_short_liquidation_imbalance": {
+     "name": "long_short_liquidation_imbalance",
+     "version": "orderflow_features_v1",
+     "formula": "(short_liq - long_liq)/(short_liq + long_liq)",
+     "inputs": "liquidations.summary",
+     "output_type": "float",
+     "units": "ratio [-1,1]",
+     "timeframe": "window_minutes",
+     "warmup": "1 snapshot",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "liquidations"
+    },
+    "liquidation_cascade_now": {
+     "name": "liquidation_cascade_now",
+     "version": "orderflow_features_v1",
+     "formula": "provider cascade flag",
+     "inputs": "liquidations.summary.cascade_now",
+     "output_type": "bool",
+     "units": "flag",
+     "timeframe": "window_minutes",
+     "warmup": "1 snapshot",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "liquidations"
+    },
+    "footprint_price_level_imbalance": {
+     "name": "footprint_price_level_imbalance",
+     "version": "orderflow_features_v1",
+     "formula": "max(|ask_vol - bid_vol| / (ask_vol + bid_vol)) across latest footprint rows, signed by side",
+     "inputs": "footprint.candles[-1].rows",
+     "output_type": "float",
+     "units": "ratio [-1,1]",
+     "timeframe": "5m candle",
+     "warmup": "1 candle",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "footprint"
+    },
+    "stacked_imbalance_count": {
+     "name": "stacked_imbalance_count",
+     "version": "orderflow_features_v1",
+     "formula": "number of stacked imbalances in latest footprint candle (provider flag)",
+     "inputs": "footprint.candles[-1].stacked_imbalances",
+     "output_type": "int",
+     "units": "count",
+     "timeframe": "5m candle",
+     "warmup": "1 candle",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "footprint"
+    },
+    "footprint_delta": {
+     "name": "footprint_delta",
+     "version": "orderflow_features_v1",
+     "formula": "latest footprint candle delta (ask_vol - bid_vol)",
+     "inputs": "footprint.candles[-1].delta",
+     "output_type": "float",
+     "units": "base asset",
+     "timeframe": "5m candle",
+     "warmup": "1 candle",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "footprint"
+    },
+    "footprint_cvd": {
+     "name": "footprint_cvd",
+     "version": "orderflow_features_v1",
+     "formula": "latest footprint candle cumulative volume delta",
+     "inputs": "get_footprint.candles[-1].cvd",
+     "output_type": "float",
+     "units": "volume units",
+     "timeframe": "footprint timeframe",
+     "warmup": "1 snapshot",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "footprint"
+    },
+    "footprint_poc": {
+     "name": "footprint_poc",
+     "version": "orderflow_features_v1",
+     "formula": "latest footprint candle point of control",
+     "inputs": "get_footprint.candles[-1].poc",
+     "output_type": "float",
+     "units": "quote price",
+     "timeframe": "footprint timeframe",
+     "warmup": "1 snapshot",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "footprint"
+    },
+    "long_liquidated_usd": {
+     "name": "long_liquidated_usd",
+     "version": "orderflow_features_v1",
+     "formula": "provider summary.long_liquidated_usd parsed to USD",
+     "inputs": "get_liquidations.summary",
+     "output_type": "float",
+     "units": "USD",
+     "timeframe": "window",
+     "warmup": "1 snapshot",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "liquidations"
+    },
+    "short_liquidated_usd": {
+     "name": "short_liquidated_usd",
+     "version": "orderflow_features_v1",
+     "formula": "provider summary.short_liquidated_usd parsed to USD",
+     "inputs": "get_liquidations.summary",
+     "output_type": "float",
+     "units": "USD",
+     "timeframe": "window",
+     "warmup": "1 snapshot",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "liquidations"
+    },
+    "liquidation_count": {
+     "name": "liquidation_count",
+     "version": "orderflow_features_v1",
+     "formula": "count of liquidation events in window",
+     "inputs": "get_liquidations.summary.count",
+     "output_type": "int",
+     "units": "count",
+     "timeframe": "window",
+     "warmup": "1 snapshot",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "liquidations"
+    },
+    "liquidation_feed_coverage_pct": {
+     "name": "liquidation_feed_coverage_pct",
+     "version": "orderflow_features_v1",
+     "formula": "share of venues with a liquidation feed",
+     "inputs": "get_liquidations.feed_coverage_pct",
+     "output_type": "float",
+     "units": "percent",
+     "timeframe": "window",
+     "warmup": "1 snapshot",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "liquidations"
+    },
+    "liquidation_window_minutes": {
+     "name": "liquidation_window_minutes",
+     "version": "orderflow_features_v1",
+     "formula": "provider liquidation window length",
+     "inputs": "get_liquidations.window_minutes",
+     "output_type": "float",
+     "units": "minutes",
+     "timeframe": "window",
+     "warmup": "1 snapshot",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "liquidations"
+    },
+    "big_trade_imbalance": {
+     "name": "big_trade_imbalance",
+     "version": "orderflow_features_v1",
+     "formula": "(buy_usd - sell_usd) / (buy_usd + sell_usd) from big_trades summary",
+     "inputs": "BIG_TRADES.summary",
+     "output_type": "float",
+     "units": "ratio [-1,1]",
+     "timeframe": "window_minutes",
+     "warmup": "1 print",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "big_trades"
+    },
+    "big_trade_notional_usd": {
+     "name": "big_trade_notional_usd",
+     "version": "orderflow_features_v1",
+     "formula": "buy_usd + sell_usd of big prints",
+     "inputs": "get_big_trades.summary",
+     "output_type": "float",
+     "units": "USD",
+     "timeframe": "window",
+     "warmup": "1 snapshot",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "big_trades"
+    },
+    "big_trade_count": {
+     "name": "big_trade_count",
+     "version": "orderflow_features_v1",
+     "formula": "count of big prints in provider window",
+     "inputs": "get_big_trades.summary.count",
+     "output_type": "int",
+     "units": "count",
+     "timeframe": "window",
+     "warmup": "1 snapshot",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "big_trades"
+    },
+    "big_trade_window_minutes": {
+     "name": "big_trade_window_minutes",
+     "version": "orderflow_features_v1",
+     "formula": "provider big-trade window length",
+     "inputs": "get_big_trades.window_minutes",
+     "output_type": "float",
+     "units": "minutes",
+     "timeframe": "window",
+     "warmup": "1 snapshot",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "big_trades"
+    },
+    "big_trade_min_ratio": {
+     "name": "big_trade_min_ratio",
+     "version": "orderflow_features_v1",
+     "formula": "provider print-size threshold as ratio of average print",
+     "inputs": "get_big_trades.min_ratio",
+     "output_type": "float",
+     "units": "ratio",
+     "timeframe": "window",
+     "warmup": "1 snapshot",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "big_trades"
+    },
+    "large_trade_concentration": {
+     "name": "large_trade_concentration",
+     "version": "orderflow_features_v1",
+     "formula": "big_trade_count / (avg trades per minute * big_trade window)",
+     "inputs": "BIG_TRADES.summary, flow_series.trades",
+     "output_type": "float",
+     "units": "ratio",
+     "timeframe": "rolling window",
+     "warmup": "1 bar",
+     "missing_behavior": "None",
+     "classification": "PROXY",
+     "group": "big_trades"
+    },
+    "poc": {
+     "name": "poc",
+     "version": "orderflow_features_v1",
+     "formula": "provider point of control price",
+     "inputs": "volume_profile.poc",
+     "output_type": "float",
+     "units": "quote price",
+     "timeframe": "streamed session",
+     "warmup": "1 snapshot",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "volume_profile"
+    },
+    "developing_poc": {
+     "name": "developing_poc",
+     "version": "orderflow_features_v1",
+     "formula": "latest session POC (developing value node)",
+     "inputs": "volume_profile.poc",
+     "output_type": "float",
+     "units": "quote price",
+     "timeframe": "streamed session",
+     "warmup": "1 snapshot",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "volume_profile"
+    },
+    "vah": {
+     "name": "vah",
+     "version": "orderflow_features_v1",
+     "formula": "provider value area high",
+     "inputs": "volume_profile.vah",
+     "output_type": "float",
+     "units": "quote price",
+     "timeframe": "streamed session",
+     "warmup": "1 snapshot",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "volume_profile"
+    },
+    "val": {
+     "name": "val",
+     "version": "orderflow_features_v1",
+     "formula": "provider value area low",
+     "inputs": "volume_profile.val",
+     "output_type": "float",
+     "units": "quote price",
+     "timeframe": "streamed session",
+     "warmup": "1 snapshot",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "volume_profile"
+    },
+    "value_area_pct": {
+     "name": "value_area_pct",
+     "version": "orderflow_features_v1",
+     "formula": "provider configured value area percentage",
+     "inputs": "volume_profile.value_area_pct",
+     "output_type": "float",
+     "units": "percent",
+     "timeframe": "streamed session",
+     "warmup": "1 snapshot",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "volume_profile"
+    },
+    "volume_distribution_hhi": {
+     "name": "volume_distribution_hhi",
+     "version": "orderflow_features_v1",
+     "formula": "sum(p_i^2) over profile row volume shares",
+     "inputs": "volume_profile.rows",
+     "output_type": "float",
+     "units": "ratio [1/n,1]",
+     "timeframe": "streamed session",
+     "warmup": "1 snapshot",
+     "missing_behavior": "None",
+     "classification": "PROXY",
+     "group": "volume_profile"
+    },
+    "low_volume_node_count": {
+     "name": "low_volume_node_count",
+     "version": "orderflow_features_v1",
+     "formula": "count of rows with pct_of_max < 20 (low participation)",
+     "inputs": "volume_profile.rows",
+     "output_type": "int",
+     "units": "count",
+     "timeframe": "streamed session",
+     "warmup": "1 snapshot",
+     "missing_behavior": "None",
+     "classification": "PROXY",
+     "group": "volume_profile"
+    },
+    "high_volume_node_count": {
+     "name": "high_volume_node_count",
+     "version": "orderflow_features_v1",
+     "formula": "count of provider high_volume_nodes",
+     "inputs": "volume_profile.high_volume_nodes",
+     "output_type": "int",
+     "units": "count",
+     "timeframe": "streamed session",
+     "warmup": "1 snapshot",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "volume_profile"
+    },
+    "distance_from_poc_bps": {
+     "name": "distance_from_poc_bps",
+     "version": "orderflow_features_v1",
+     "formula": "(price - poc)/price*10000",
+     "inputs": "price, poc",
+     "output_type": "float",
+     "units": "bps",
+     "timeframe": "snapshot",
+     "warmup": "1 snapshot",
+     "missing_behavior": "None",
+     "classification": "PROXY",
+     "group": "volume_profile"
+    },
+    "distance_from_vah_bps": {
+     "name": "distance_from_vah_bps",
+     "version": "orderflow_features_v1",
+     "formula": "(price - vah)/price*10000",
+     "inputs": "price, vah",
+     "output_type": "float",
+     "units": "bps",
+     "timeframe": "snapshot",
+     "warmup": "1 snapshot",
+     "missing_behavior": "None",
+     "classification": "PROXY",
+     "group": "volume_profile"
+    },
+    "distance_from_val_bps": {
+     "name": "distance_from_val_bps",
+     "version": "orderflow_features_v1",
+     "formula": "(price - val)/price*10000",
+     "inputs": "price, val",
+     "output_type": "float",
+     "units": "bps",
+     "timeframe": "snapshot",
+     "warmup": "1 snapshot",
+     "missing_behavior": "None",
+     "classification": "PROXY",
+     "group": "volume_profile"
+    },
+    "va_position": {
+     "name": "va_position",
+     "version": "orderflow_features_v1",
+     "formula": "ABOVE_VAH / BELOW_VAL / INSIDE_VA from price vs [val,vah]",
+     "inputs": "price, val, vah",
+     "output_type": "str",
+     "units": "category",
+     "timeframe": "snapshot",
+     "warmup": "1 snapshot",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "volume_profile"
+    },
+    "volume_acceptance_evidence": {
+     "name": "volume_acceptance_evidence",
+     "version": "orderflow_features_v1",
+     "formula": "ACCEPTANCE_INSIDE_VA if VAL<=price<=VAH, else REJECTION_CANDIDATE_ABOVE_VAH/BELOW_VAL",
+     "inputs": "price, val, vah",
+     "output_type": "str",
+     "units": "category",
+     "timeframe": "profile snapshot",
+     "warmup": "1 snapshot",
+     "missing_behavior": "None",
+     "classification": "PROXY",
+     "group": "volume_profile"
+    },
+    "buy_volume": {
+     "name": "buy_volume",
+     "version": "orderflow_features_v1",
+     "formula": "sum(buy_vol) over flow_series bars",
+     "inputs": "flow_series.buy_vol",
+     "output_type": "float",
+     "units": "base asset",
+     "timeframe": "1m bars (source interval)",
+     "warmup": "1 bar",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "flow_series"
+    },
+    "sell_volume": {
+     "name": "sell_volume",
+     "version": "orderflow_features_v1",
+     "formula": "sum(sell_vol) over flow_series bars",
+     "inputs": "flow_series.sell_vol",
+     "output_type": "float",
+     "units": "base asset",
+     "timeframe": "1m bars (source interval)",
+     "warmup": "1 bar",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "flow_series"
+    },
+    "volume_delta": {
+     "name": "volume_delta",
+     "version": "orderflow_features_v1",
+     "formula": "buy_volume - sell_volume",
+     "inputs": "flow_series bars",
+     "output_type": "float",
+     "units": "base asset",
+     "timeframe": "1m bars",
+     "warmup": "1 bar",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "flow_series"
+    },
+    "volume_imbalance": {
+     "name": "volume_imbalance",
+     "version": "orderflow_features_v1",
+     "formula": "(buy_volume - sell_volume) / (buy_volume + sell_volume)",
+     "inputs": "flow_series bars",
+     "output_type": "float",
+     "units": "ratio [-1,1]",
+     "timeframe": "1m bars",
+     "warmup": "1 bar",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "flow_series"
+    },
+    "aggressive_buy_sell_pressure": {
+     "name": "aggressive_buy_sell_pressure",
+     "version": "orderflow_features_v1",
+     "formula": "(buy_volume - sell_volume) / total_volume",
+     "inputs": "flow_series bars",
+     "output_type": "float",
+     "units": "ratio [-1,1]",
+     "timeframe": "1m bars",
+     "warmup": "1 bar",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "flow_series"
+    },
+    "bid_ask_volume_ratio": {
+     "name": "bid_ask_volume_ratio",
+     "version": "orderflow_features_v1",
+     "formula": "buy_volume / sell_volume",
+     "inputs": "flow_series bars",
+     "output_type": "float",
+     "units": "ratio",
+     "timeframe": "1m bars",
+     "warmup": "1 bar",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "flow_series"
+    },
+    "cvd": {
+     "name": "cvd",
+     "version": "orderflow_features_v1",
+     "formula": "latest cumulative volume delta from flow_series",
+     "inputs": "flow_series.cvd",
+     "output_type": "float",
+     "units": "base asset",
+     "timeframe": "1m bars",
+     "warmup": "1 bar",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "flow_series"
+    },
+    "cvd_slope": {
+     "name": "cvd_slope",
+     "version": "orderflow_features_v1",
+     "formula": "OLS slope of cvd vs bar index",
+     "inputs": "flow_series.cvd",
+     "output_type": "float",
+     "units": "base asset / bar",
+     "timeframe": "1m bars",
+     "warmup": "3 bars",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "flow_series"
+    },
+    "cvd_slope_norm": {
+     "name": "cvd_slope_norm",
+     "version": "orderflow_features_v1",
+     "formula": "cvd_slope / mean(volume per bar)",
+     "inputs": "flow_series.cvd, volume",
+     "output_type": "float",
+     "units": "ratio / bar",
+     "timeframe": "1m bars",
+     "warmup": "3 bars",
+     "missing_behavior": "None",
+     "classification": "PROXY",
+     "group": "flow_series"
+    },
+    "cvd_acceleration": {
+     "name": "cvd_acceleration",
+     "version": "orderflow_features_v1",
+     "formula": "slope(last half cvd) - slope(first half cvd), divided by mean volume",
+     "inputs": "flow_series.cvd",
+     "output_type": "float",
+     "units": "ratio / bar",
+     "timeframe": "1m bars",
+     "warmup": "4 bars",
+     "missing_behavior": "None",
+     "classification": "PROXY",
+     "group": "flow_series"
+    },
+    "orderflow_momentum": {
+     "name": "orderflow_momentum",
+     "version": "orderflow_features_v1",
+     "formula": "0.5 * volume_imbalance + 0.5 * (cvd_last - cvd_first)/mean_volume",
+     "inputs": "flow_series bars",
+     "output_type": "float",
+     "units": "ratio",
+     "timeframe": "1m bars",
+     "warmup": "2 bars",
+     "missing_behavior": "None",
+     "classification": "PROXY",
+     "group": "flow_series"
+    },
+    "delta_divergence": {
+     "name": "delta_divergence",
+     "version": "orderflow_features_v1",
+     "formula": "+1 if price falls and CVD rises, -1 if price rises and CVD falls, else 0",
+     "inputs": "flow_series close+cvd",
+     "output_type": "int",
+     "units": "sign (-1,0,1)",
+     "timeframe": "1m bars",
+     "warmup": "3 bars",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "flow_series"
+    },
+    "trade_intensity": {
+     "name": "trade_intensity",
+     "version": "orderflow_features_v1",
+     "formula": "trades per second = sum(trades) / sum(interval_s)",
+     "inputs": "flow_series.trades",
+     "output_type": "float",
+     "units": "trades/sec",
+     "timeframe": "1m bars",
+     "warmup": "1 bar",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "flow_series"
+    },
+    "realized_vol_bars": {
+     "name": "realized_vol_bars",
+     "version": "orderflow_features_v1",
+     "formula": "std(log returns) * sqrt(annual bars) over flow bars",
+     "inputs": "flow_series closes",
+     "output_type": "float",
+     "units": "annualized ratio",
+     "timeframe": "1m bars",
+     "warmup": "10 bars",
+     "missing_behavior": "None",
+     "classification": "PROXY",
+     "group": "flow_series"
+    },
+    "session_vwap": {
+     "name": "session_vwap",
+     "version": "orderflow_features_v1",
+     "formula": "sum(typical_price*volume)/sum(volume) over flow bars",
+     "inputs": "flow_series OHLCV",
+     "output_type": "float",
+     "units": "quote price",
+     "timeframe": "1m bars",
+     "warmup": "1 bar",
+     "missing_behavior": "None",
+     "classification": "PROXY",
+     "group": "flow_series"
+    },
+    "session_vwap_dev_bps": {
+     "name": "session_vwap_dev_bps",
+     "version": "orderflow_features_v1",
+     "formula": "(price - session_vwap)/session_vwap*10000",
+     "inputs": "price, flow bars",
+     "output_type": "float",
+     "units": "bps",
+     "timeframe": "1m bars",
+     "warmup": "1 bar",
+     "missing_behavior": "None",
+     "classification": "PROXY",
+     "group": "flow_series"
+    },
+    "range_bps": {
+     "name": "range_bps",
+     "version": "orderflow_features_v1",
+     "formula": "(high - low)/close*10000 of latest closed bar",
+     "inputs": "flow_series OHLC",
+     "output_type": "float",
+     "units": "bps",
+     "timeframe": "1m bars",
+     "warmup": "1 bar",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "flow_series"
+    },
+    "volume_z_latest": {
+     "name": "volume_z_latest",
+     "version": "orderflow_features_v1",
+     "formula": "provider volume_z of latest bar",
+     "inputs": "flow_series.volume_z",
+     "output_type": "float",
+     "units": "z-score",
+     "timeframe": "1m bars",
+     "warmup": "1 bar",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "flow_series"
+    },
+    "absorption_proxy": {
+     "name": "absorption_proxy",
+     "version": "orderflow_features_v1",
+     "formula": "|delta_norm| * (1 - price efficiency) from last flow bar; inferred, not a confirmed hidden order",
+     "inputs": "flow_series bar",
+     "output_type": "float",
+     "units": "score [0,1]",
+     "timeframe": "1m bar",
+     "warmup": "2 bars",
+     "missing_behavior": "None",
+     "classification": "INFERRED",
+     "group": "flow_series"
+    },
+    "exhaustion_proxy": {
+     "name": "exhaustion_proxy",
+     "version": "orderflow_features_v1",
+     "formula": "|cvd_change_norm| * max(0, 1 - |price_return_bps|/realized_move_bps); inferred",
+     "inputs": "flow_series bars",
+     "output_type": "float",
+     "units": "score [0,1]",
+     "timeframe": "1m bars",
+     "warmup": "4 bars",
+     "missing_behavior": "None",
+     "classification": "INFERRED",
+     "group": "flow_series"
+    },
+    "liquidity_sweep_evidence": {
+     "name": "liquidity_sweep_evidence",
+     "version": "orderflow_features_v1",
+     "formula": "failed breakout wick score: last bar pierces prior N-bar extreme and closes back inside",
+     "inputs": "flow_series OHLC",
+     "output_type": "float",
+     "units": "signed score [-1,1]",
+     "timeframe": "1m bars",
+     "warmup": "6 bars",
+     "missing_behavior": "None",
+     "classification": "INFERRED",
+     "group": "flow_series"
+    },
+    "flow_breakout_direction": {
+     "name": "flow_breakout_direction",
+     "version": "orderflow_features_v1",
+     "formula": "+1 if latest flow-bar close > max(high of prior min(20,N-1) bars), -1 if < min(low), else 0",
+     "inputs": "flow_series OHLC bars",
+     "output_type": "int",
+     "units": "category (+1/0/-1)",
+     "timeframe": "1m bars",
+     "warmup": "6 bars",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "flow_series"
+    },
+    "prior_range_bps": {
+     "name": "prior_range_bps",
+     "version": "orderflow_features_v1",
+     "formula": "(prior_high - prior_low)/latest_close*10000 over prior min(20,N-1) bars",
+     "inputs": "flow_series OHLC bars",
+     "output_type": "float",
+     "units": "bps",
+     "timeframe": "1m bars",
+     "warmup": "6 bars",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "flow_series"
+    },
+    "horizon_alignment": {
+     "name": "horizon_alignment",
+     "version": "orderflow_features_v1",
+     "formula": "ALIGNED_BULL/ALIGNED_BEAR/NEUTRAL/CONFLICTING of 1/3/5/10-bar returns within flow bars",
+     "inputs": "flow_series closes",
+     "output_type": "str",
+     "units": "category",
+     "timeframe": "1m bars",
+     "warmup": "11 bars",
+     "missing_behavior": "None",
+     "classification": "PROXY",
+     "group": "flow_series"
+    },
+    "cross_venue_divergence_bps": {
+     "name": "cross_venue_divergence_bps",
+     "version": "orderflow_features_v1",
+     "formula": "max(premium_bps) - min(premium_bps) across venues",
+     "inputs": "venue_comparison.venues",
+     "output_type": "float",
+     "units": "bps",
+     "timeframe": "window_s",
+     "warmup": "1 snapshot",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "venue_comparison"
+    },
+    "cross_venue_max_premium_bps": {
+     "name": "cross_venue_max_premium_bps",
+     "version": "orderflow_features_v1",
+     "formula": "max premium_bps across venues",
+     "inputs": "get_venue_comparison.venues[].premium_bps",
+     "output_type": "float",
+     "units": "bps",
+     "timeframe": "60s window",
+     "warmup": "1 snapshot",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "venue_comparison"
+    },
+    "cross_venue_min_premium_bps": {
+     "name": "cross_venue_min_premium_bps",
+     "version": "orderflow_features_v1",
+     "formula": "min premium_bps across venues",
+     "inputs": "get_venue_comparison.venues[].premium_bps",
+     "output_type": "float",
+     "units": "bps",
+     "timeframe": "60s window",
+     "warmup": "1 snapshot",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "venue_comparison"
+    },
+    "cross_venue_leader_venue": {
+     "name": "cross_venue_leader_venue",
+     "version": "orderflow_features_v1",
+     "formula": "leader venue name (provider leader or max premium venue)",
+     "inputs": "get_venue_comparison.leader",
+     "output_type": "str",
+     "units": "category (venue)",
+     "timeframe": "60s window",
+     "warmup": "1 snapshot",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "venue_comparison"
+    },
+    "venue_count": {
+     "name": "venue_count",
+     "version": "orderflow_features_v1",
+     "formula": "number of venues in get_venue_comparison",
+     "inputs": "get_venue_comparison.venues",
+     "output_type": "int",
+     "units": "count",
+     "timeframe": "60s window",
+     "warmup": "1 snapshot",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "venue_comparison"
+    },
+    "cross_venue_leader_premium_bps": {
+     "name": "cross_venue_leader_premium_bps",
+     "version": "orderflow_features_v1",
+     "formula": "leader venue premium_bps - median premium_bps across venues",
+     "inputs": "get_venue_comparison.venues[].premium_bps",
+     "output_type": "float",
+     "units": "bps",
+     "timeframe": "60s window",
+     "warmup": "2 venues",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "venue_comparison"
+    },
+    "micro_event_count": {
+     "name": "micro_event_count",
+     "version": "orderflow_features_v1",
+     "formula": "provider count of microstructure events in window",
+     "inputs": "get_microstructure_events.count",
+     "output_type": "int",
+     "units": "count",
+     "timeframe": "window",
+     "warmup": "1 snapshot",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "microstructure"
+    },
+    "absorption_event_count": {
+     "name": "absorption_event_count",
+     "version": "orderflow_features_v1",
+     "formula": "count of provider absorption events in window",
+     "inputs": "microstructure.events kind=absorption",
+     "output_type": "int",
+     "units": "events",
+     "timeframe": "window_minutes",
+     "warmup": "1 event",
+     "missing_behavior": "None",
+     "classification": "INFERRED",
+     "group": "microstructure"
+    },
+    "iceberg_event_count": {
+     "name": "iceberg_event_count",
+     "version": "orderflow_features_v1",
+     "formula": "count of provider iceberg events in window; inferred detection",
+     "inputs": "microstructure.events kind=iceberg",
+     "output_type": "int",
+     "units": "events",
+     "timeframe": "window_minutes",
+     "warmup": "1 event",
+     "missing_behavior": "None",
+     "classification": "INFERRED",
+     "group": "microstructure"
+    },
+    "micro_inferred": {
+     "name": "micro_inferred",
+     "version": "orderflow_features_v1",
+     "formula": "True constant marker: microstructure events are provider-inferred, not confirmed",
+     "inputs": "get_microstructure_events",
+     "output_type": "bool",
+     "units": "flag",
+     "timeframe": "window",
+     "warmup": "1 snapshot",
+     "missing_behavior": "None",
+     "classification": "INFERRED",
+     "group": "microstructure"
+    },
+    "persistent_wall_count": {
+     "name": "persistent_wall_count",
+     "version": "orderflow_features_v1",
+     "formula": "count of provider persistent liquidity walls",
+     "inputs": "liquidity_heatmap.persistent_walls",
+     "output_type": "int",
+     "units": "count",
+     "timeframe": "minutes",
+     "warmup": "1 snapshot",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "liquidity_heatmap"
+    },
+    "persistent_wall_distance_bps": {
+     "name": "persistent_wall_distance_bps",
+     "version": "orderflow_features_v1",
+     "formula": "nearest persistent wall distance from mid in bps",
+     "inputs": "liquidity_heatmap.persistent_walls, mid",
+     "output_type": "float",
+     "units": "bps",
+     "timeframe": "minutes",
+     "warmup": "1 snapshot",
+     "missing_behavior": "None",
+     "classification": "PROXY",
+     "group": "liquidity_heatmap"
+    },
+    "persistent_wall_side": {
+     "name": "persistent_wall_side",
+     "version": "orderflow_features_v1",
+     "formula": "side of nearest persistent wall (bid/ask)",
+     "inputs": "liquidity_heatmap.persistent_walls",
+     "output_type": "str",
+     "units": "category",
+     "timeframe": "minutes",
+     "warmup": "1 snapshot",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "liquidity_heatmap"
+    },
+    "price_context_price": {
+     "name": "price_context_price",
+     "version": "orderflow_features_v1",
+     "formula": "latest closed Binance candle close",
+     "inputs": "binance klines",
+     "output_type": "float",
+     "units": "quote price",
+     "timeframe": "candles",
+     "warmup": "1 candle",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "price_context"
+    },
+    "price_context_atr_14": {
+     "name": "price_context_atr_14",
+     "version": "orderflow_features_v1",
+     "formula": "ATR(14) in quote price from Binance candles",
+     "inputs": "binance klines",
+     "output_type": "float",
+     "units": "quote price",
+     "timeframe": "5m bars",
+     "warmup": "15 bars",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "price_context"
+    },
+    "price_context_atr_pct": {
+     "name": "price_context_atr_pct",
+     "version": "orderflow_features_v1",
+     "formula": "ATR(14)/close*100 from Binance candles",
+     "inputs": "binance klines",
+     "output_type": "float",
+     "units": "percent",
+     "timeframe": "candles",
+     "warmup": "15 candles",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "price_context"
+    },
+    "price_context_vol_ratio": {
+     "name": "price_context_vol_ratio",
+     "version": "orderflow_features_v1",
+     "formula": "short/long realized volatility from Binance candles",
+     "inputs": "binance klines",
+     "output_type": "float",
+     "units": "ratio",
+     "timeframe": "candles",
+     "warmup": "30 candles",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "price_context"
+    },
+    "price_context_realized_vol_20": {
+     "name": "price_context_realized_vol_20",
+     "version": "orderflow_features_v1",
+     "formula": "rolling realized volatility over 20 bars from Binance candles",
+     "inputs": "binance klines",
+     "output_type": "float",
+     "units": "volatility",
+     "timeframe": "5m bars",
+     "warmup": "21 bars",
+     "missing_behavior": "None",
+     "classification": "PROXY",
+     "group": "price_context"
+    },
+    "price_context_vwap_dev_bps": {
+     "name": "price_context_vwap_dev_bps",
+     "version": "orderflow_features_v1",
+     "formula": "(close - session VWAP)/VWAP*10000 from Binance candles",
+     "inputs": "binance klines",
+     "output_type": "float",
+     "units": "bps",
+     "timeframe": "5m bars",
+     "warmup": "1 bar",
+     "missing_behavior": "None",
+     "classification": "PROXY",
+     "group": "price_context"
+    },
+    "price_context_ret_5": {
+     "name": "price_context_ret_5",
+     "version": "orderflow_features_v1",
+     "formula": "return over last 5 closed Bars from Binance klines",
+     "inputs": "binance klines",
+     "output_type": "float",
+     "units": "fraction",
+     "timeframe": "5m bars",
+     "warmup": "6 bars",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "price_context"
+    },
+    "price_context_ret_10": {
+     "name": "price_context_ret_10",
+     "version": "orderflow_features_v1",
+     "formula": "return over last 10 closed Bars from Binance klines",
+     "inputs": "binance klines",
+     "output_type": "float",
+     "units": "fraction",
+     "timeframe": "5m bars",
+     "warmup": "11 bars",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "price_context"
+    },
+    "price_context_ret_20": {
+     "name": "price_context_ret_20",
+     "version": "orderflow_features_v1",
+     "formula": "return over last 20 closed Bars from Binance klines",
+     "inputs": "binance klines",
+     "output_type": "float",
+     "units": "fraction",
+     "timeframe": "5m bars",
+     "warmup": "21 bars",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "price_context"
+    },
+    "price_context_ret_60": {
+     "name": "price_context_ret_60",
+     "version": "orderflow_features_v1",
+     "formula": "return over last 60 closed Bars from Binance klines",
+     "inputs": "binance klines",
+     "output_type": "float",
+     "units": "fraction",
+     "timeframe": "5m bars",
+     "warmup": "61 bars",
+     "missing_behavior": "None",
+     "classification": "CONFIRMED",
+     "group": "price_context"
+    },
+    "price_context_poc": {
+     "name": "price_context_poc",
+     "version": "orderflow_features_v1",
+     "formula": "point of control of Binance candle volume profile; model estimate",
+     "inputs": "binance klines",
+     "output_type": "float",
+     "units": "quote price",
+     "timeframe": "5m bars",
+     "warmup": "20 bars",
+     "missing_behavior": "None",
+     "classification": "PROXY",
+     "group": "price_context"
+    },
+    "price_context_vah": {
+     "name": "price_context_vah",
+     "version": "orderflow_features_v1",
+     "formula": "value area high of Binance candle volume profile; model estimate",
+     "inputs": "binance klines",
+     "output_type": "float",
+     "units": "quote price",
+     "timeframe": "5m bars",
+     "warmup": "20 bars",
+     "missing_behavior": "None",
+     "classification": "PROXY",
+     "group": "price_context"
+    },
+    "price_context_val": {
+     "name": "price_context_val",
+     "version": "orderflow_features_v1",
+     "formula": "value area low of Binance candle volume profile; model estimate",
+     "inputs": "binance klines",
+     "output_type": "float",
+     "units": "quote price",
+     "timeframe": "5m bars",
+     "warmup": "20 bars",
+     "missing_behavior": "None",
+     "classification": "PROXY",
+     "group": "price_context"
+    },
+    "mtf_alignment": {
+     "name": "mtf_alignment",
+     "version": "orderflow_features_v1",
+     "formula": "ALIGNED_BULL/ALIGNED_BEAR/CONFLICTING/NEUTRAL from closed higher-timeframe resampling",
+     "inputs": "binance klines",
+     "output_type": "str",
+     "units": "category",
+     "timeframe": "5m/15m/1h/4h",
+     "warmup": "25 bars per TF",
+     "missing_behavior": "None",
+     "classification": "PROXY",
+     "group": "price_context"
+    },
+    "mtf_bull_count": {
+     "name": "mtf_bull_count",
+     "version": "orderflow_features_v1",
+     "formula": "count of higher timeframes with BULL direction from closed candle resampling",
+     "inputs": "binance klines",
+     "output_type": "int",
+     "units": "count",
+     "timeframe": "5m/15m/1h/4h",
+     "warmup": "25 bars per TF",
+     "missing_behavior": "None",
+     "classification": "PROXY",
+     "group": "price_context"
+    },
+    "mtf_bear_count": {
+     "name": "mtf_bear_count",
+     "version": "orderflow_features_v1",
+     "formula": "count of higher timeframes with BEAR direction from closed candle resampling",
+     "inputs": "binance klines",
+     "output_type": "int",
+     "units": "count",
+     "timeframe": "5m/15m/1h/4h",
+     "warmup": "25 bars per TF",
+     "missing_behavior": "None",
+     "classification": "PROXY",
+     "group": "price_context"
+    },
+    "mtf_conflict": {
+     "name": "mtf_conflict",
+     "version": "orderflow_features_v1",
+     "formula": "true when higher-timeframe trend directions disagree",
+     "inputs": "binance klines",
+     "output_type": "bool",
+     "units": "flag",
+     "timeframe": "5m/15m/1h/4h",
+     "warmup": "25 bars per TF",
+     "missing_behavior": "None",
+     "classification": "PROXY",
+     "group": "price_context"
+    }
+   },
+   "missing_catalog_features": []
+  }
+ },
+ "api_checks": {
+  "/api/research/features?symbol=BTCUSDT": {
+   "status_code": 200,
+   "ok_field": true,
+   "data_mode": "HISTORICAL",
+   "mode_label": "HISTORICAL - NOT LIVE",
+   "live_authorized": "UNREACHABLE",
+   "key_count": 36,
+   "keys": [
+    "as_of_ts_ms",
+    "availability",
+    "calc_latency_ms",
+    "classification_note",
+    "confirmed_feature_count",
+    "confirmed_features",
+    "data_mode",
+    "error",
+    "feature_calc_ms",
+    "feature_catalog_version",
+    "feature_count",
+    "feature_group",
+    "feature_metadata",
+    "feature_version",
+    "features",
+    "group_meta",
+    "inferred_feature_count",
+    "inferred_features",
+    "live_authorized",
+    "missing_catalog_features",
+    "missing_groups",
+    "mode_label",
+    "ok",
+    "order_execution",
+    "provenance",
+    "provider",
+    "proxy_feature_count",
+    "proxy_features"
+   ],
+   "latitude_latency_ms": null,
+   "body_bytes": 90442,
+   "feature_count": 179,
+   "catalog_metadata_count": 179
+  },
+  "/api/research/regime?symbol=BTCUSDT": {
+   "status_code": 200,
+   "ok_field": true,
+   "data_mode": "HISTORICAL",
+   "mode_label": "HISTORICAL - NOT LIVE",
+   "live_authorized": "UNREACHABLE",
+   "key_count": 25,
+   "keys": [
+    "as_of_ts_ms",
+    "calc_latency_ms",
+    "confidence",
+    "conflicting_features",
+    "data_mode",
+    "data_quality",
+    "dimensions",
+    "error",
+    "explanation_codes",
+    "feature_calc_ms",
+    "feature_count",
+    "feature_version",
+    "live_authorized",
+    "mode_label",
+    "ok",
+    "order_execution",
+    "probability_note",
+    "provider",
+    "read_meta",
+    "reference_price",
+    "regime",
+    "regime_detail",
+    "research_only",
+    "supporting_features",
+    "symbol"
+   ],
+   "latitude_latency_ms": null,
+   "body_bytes": 4266
+  },
+  "/api/research/strategies?symbol=BTCUSDT": {
+   "status_code": 200,
+   "ok_field": true,
+   "data_mode": "HISTORICAL",
+   "mode_label": "HISTORICAL - NOT LIVE",
+   "live_authorized": "UNREACHABLE",
+   "key_count": 26,
+   "keys": [
+    "as_of_ts_ms",
+    "calc_latency_ms",
+    "calculation_latency_ms",
+    "candidate_count",
+    "catalog",
+    "data_mode",
+    "error",
+    "feature_calc_ms",
+    "feature_version",
+    "live_authorized",
+    "mode_label",
+    "note",
+    "ok",
+    "order_execution",
+    "provider",
+    "quality",
+    "reference_price",
+    "regime",
+    "regime_confidence",
+    "research_only",
+    "strategies",
+    "strategy_engine_version",
+    "strategy_thresholds",
+    "symbol",
+    "threshold_set_version",
+    "thresholds"
+   ],
+   "latitude_latency_ms": null,
+   "body_bytes": 42766
+  },
+  "/api/research/signals?symbol=BTCUSDT": {
+   "status_code": 200,
+   "ok_field": true,
+   "data_mode": "HISTORICAL",
+   "mode_label": "HISTORICAL - NOT LIVE",
+   "live_authorized": "UNREACHABLE",
+   "key_count": 30,
+   "keys": [
+    "as_of_ts_ms",
+    "calc_latency_ms",
+    "calculation_latency_ms",
+    "candidate_signals",
+    "council",
+    "council_version",
+    "data_mode",
+    "direction",
+    "error",
+    "expired",
+    "expired_strategy_ids",
+    "feature_calc_ms",
+    "feature_version",
+    "live_authorized",
+    "mode_label",
+    "note",
+    "ok",
+    "order_execution",
+    "provider",
+    "quality",
+    "reference_price",
+    "regime",
+    "regime_confidence",
+    "rejected_signals",
+    "research_only",
+    "signals",
+    "strategy_engine_version",
+    "symbol"
+   ],
+   "latitude_latency_ms": null,
+   "body_bytes": 52355,
+   "verdict": "NO_TRADE",
+   "council_present": true,
+   "research_only": true
+  },
+  "/api/research/data-quality?symbol=BTCUSDT": {
+   "status_code": 200,
+   "ok_field": true,
+   "data_mode": "HISTORICAL",
+   "mode_label": "HISTORICAL - NOT LIVE",
+   "live_authorized": "UNREACHABLE",
+   "key_count": 30,
+   "keys": [
+    "as_of_ts_ms",
+    "calc_latency_ms",
+    "data_mode",
+    "error",
+    "events_used",
+    "feature_calc_ms",
+    "feature_catalog_version",
+    "feature_version",
+    "group_availability",
+    "group_meta",
+    "live_authorized",
+    "missing_groups",
+    "mode_label",
+    "note",
+    "ok",
+    "order_execution",
+    "provider",
+    "provider_status",
+    "quality",
+    "quality_gate",
+    "read_meta",
+    "reference_price",
+    "required_tools",
+    "research_only",
+    "stale_groups",
+    "storage",
+    "symbol",
+    "symbol_feed_health"
+   ],
+   "latitude_latency_ms": null,
+   "body_bytes": 42302
+  },
+  "/api/orderflow/status": {
+   "status_code": 200,
+   "ok_field": null,
+   "data_mode": null,
+   "mode_label": null,
+   "live_authorized": null,
+   "key_count": 19,
+   "keys": [
+    "binance",
+    "conflict_count",
+    "conflicts",
+    "enabled",
+    "generated_at_ms",
+    "global_tools",
+    "provider",
+    "provider_state",
+    "queue",
+    "resources",
+    "running",
+    "safety",
+    "status",
+    "storage",
+    "symbols",
+    "tools_configured",
+    "tools_discovered",
+    "totals",
+    "universe"
+   ],
+   "latitude_latency_ms": null,
+   "body_bytes": 30876
+  },
+  "/api/research/catalog": {
+   "status_code": 200,
+   "ok_field": true,
+   "data_mode": null,
+   "mode_label": null,
+   "live_authorized": null,
+   "key_count": 7,
+   "keys": [
+    "calc_version",
+    "feature_catalog",
+    "mtf_timeframes",
+    "note",
+    "ok",
+    "schema_version",
+    "strategies"
+   ],
+   "latitude_latency_ms": null,
+   "body_bytes": 6180
+  },
+  "invalid_symbol": {
+   "status_code": 400,
+   "detail": "Invalid symbol. Use uppercase letters and digits, e.g. BTCUSDT."
+  }
+ },
+ "shutdown": {
+  "orderflow_runtime_after_shutdown": false,
+  "stop_event_set": true,
+  "shutdown_ms": 73.83,
+  "running_after_shutdown": false
+ },
+ "duckdb_counts": {
+  "BTCUSDT": {
+   "total_events_in_store": 64,
+   "mcp_events": 64,
+   "by_type": {
+    "BIG_TRADES": 1,
+    "DERIVATIVES": 1,
+    "FLOW_SERIES": 1,
+    "FOOTPRINT": 1,
+    "LIQUIDATIONS": 1,
+    "LIQUIDATION_LEVELS": 1,
+    "LIQUIDITY_HEATMAP": 1,
+    "MCP_ORDER_BOOK": 1,
+    "MCP_SNAPSHOT": 1,
+    "MICROSTRUCTURE_EVENTS": 1,
+    "SCAN_ROW": 1,
+    "SPOT_PERP_FLOW": 1,
+    "TRADE": 50,
+    "VENUE_COMPARISON": 1,
+    "VOLUME_PROFILE": 1
+   }
+  },
+  "ETHUSDT": {
+   "total_events_in_store": 64,
+   "mcp_events": 64,
+   "by_type": {
+    "BIG_TRADES": 1,
+    "DERIVATIVES": 1,
+    "FLOW_SERIES": 1,
+    "FOOTPRINT": 1,
+    "LIQUIDATIONS": 1,
+    "LIQUIDATION_LEVELS": 1,
+    "LIQUIDITY_HEATMAP": 1,
+    "MCP_ORDER_BOOK": 1,
+    "MCP_SNAPSHOT": 1,
+    "MICROSTRUCTURE_EVENTS": 1,
+    "SCAN_ROW": 1,
+    "SPOT_PERP_FLOW": 1,
+    "TRADE": 50,
+    "VENUE_COMPARISON": 1,
+    "VOLUME_PROFILE": 1
+   }
+  },
+  "SOLUSDT": {
+   "total_events_in_store": 4,
+   "mcp_events": 4,
+   "by_type": {
+    "DERIVATIVES": 1,
+    "MCP_ORDER_BOOK": 1,
+    "MCP_SNAPSHOT": 1,
+    "SCAN_ROW": 1
+   }
+  },
+  "XRPUSDT": {
+   "total_events_in_store": 1,
+   "mcp_events": 1,
+   "by_type": {
+    "SCAN_ROW": 1
+   }
+  },
+  "BNBUSDT": {
+   "total_events_in_store": 1,
+   "mcp_events": 1,
+   "by_type": {
+    "SCAN_ROW": 1
+   }
+  },
+  "DOGEUSDT": {
+   "total_events_in_store": 1,
+   "mcp_events": 1,
+   "by_type": {
+    "SCAN_ROW": 1
+   }
+  },
+  "HYPEUSDT": {
+   "total_events_in_store": 1,
+   "mcp_events": 1,
+   "by_type": {
+    "SCAN_ROW": 1
+   }
+  },
+  "SUIUSDT": {
+   "total_events_in_store": 1,
+   "mcp_events": 1,
+   "by_type": {
+    "SCAN_ROW": 1
+   }
+  }
+ },
+ "duckdb_all_events": {
+  "total": 137,
+  "by_symbol_type": {
+   "BNBUSDT|SCAN_ROW": 1,
+   "BTCUSDT|BIG_TRADES": 1,
+   "BTCUSDT|DERIVATIVES": 1,
+   "BTCUSDT|FLOW_SERIES": 1,
+   "BTCUSDT|FOOTPRINT": 1,
+   "BTCUSDT|LIQUIDATIONS": 1,
+   "BTCUSDT|LIQUIDATION_LEVELS": 1,
+   "BTCUSDT|LIQUIDITY_HEATMAP": 1,
+   "BTCUSDT|MCP_ORDER_BOOK": 1,
+   "BTCUSDT|MCP_SNAPSHOT": 1,
+   "BTCUSDT|MICROSTRUCTURE_EVENTS": 1,
+   "BTCUSDT|SCAN_ROW": 1,
+   "BTCUSDT|SPOT_PERP_FLOW": 1,
+   "BTCUSDT|TRADE": 50,
+   "BTCUSDT|VENUE_COMPARISON": 1,
+   "BTCUSDT|VOLUME_PROFILE": 1,
+   "DOGEUSDT|SCAN_ROW": 1,
+   "ETHUSDT|BIG_TRADES": 1,
+   "ETHUSDT|DERIVATIVES": 1,
+   "ETHUSDT|FLOW_SERIES": 1,
+   "ETHUSDT|FOOTPRINT": 1,
+   "ETHUSDT|LIQUIDATIONS": 1,
+   "ETHUSDT|LIQUIDATION_LEVELS": 1,
+   "ETHUSDT|LIQUIDITY_HEATMAP": 1,
+   "ETHUSDT|MCP_ORDER_BOOK": 1,
+   "ETHUSDT|MCP_SNAPSHOT": 1,
+   "ETHUSDT|MICROSTRUCTURE_EVENTS": 1,
+   "ETHUSDT|SCAN_ROW": 1,
+   "ETHUSDT|SPOT_PERP_FLOW": 1,
+   "ETHUSDT|TRADE": 50,
+   "ETHUSDT|VENUE_COMPARISON": 1,
+   "ETHUSDT|VOLUME_PROFILE": 1,
+   "HYPEUSDT|SCAN_ROW": 1,
+   "SOLUSDT|DERIVATIVES": 1,
+   "SOLUSDT|MCP_ORDER_BOOK": 1,
+   "SOLUSDT|MCP_SNAPSHOT": 1,
+   "SOLUSDT|SCAN_ROW": 1,
+   "SUIUSDT|SCAN_ROW": 1,
+   "XRPUSDT|SCAN_ROW": 1
+  }
+ },
+ "storage_status": {
+  "status": "HEALTHY",
+  "writer": {
+   "running": true,
+   "single_writer": true,
+   "batches": 3,
+   "write_cycles": 3,
+   "events_written": 137,
+   "raw_written": 0,
+   "files_written": 39,
+   "last_write_ts_ms": 1798020638213,
+   "last_write_completed_ts_ms": 1798020638213,
+   "consecutive_errors": 0,
+   "last_error": null,
+   "last_error_ts_ms": null
+  },
+  "schema_version": "0.2.0",
+  "writer_version": "yq-marketdata-store/0.2.0",
+  "root": "C:\\Users\\NISHAN~1\\AppData\\Local\\Temp\\yq142_live_sigtf75e",
+  "datasets": {
+   "norm": "norm/event_type=*/venue=*/symbol=*/date=*/part-*.parquet",
+   "raw": "raw/venue=*/date=*/part-*.parquet"
+  },
+  "partitioning": [
+   "event_type",
+   "venue",
+   "symbol",
+   "date"
+  ],
+  "queue": {
+   "events_pending": 0,
+   "raw_pending": 0,
+   "maxsize": 50000,
+   "depth_pct": 0.0
+  },
+  "buffers": {
+   "open_partitions": 0,
+   "events_buffered": 0,
+   "estimated_bytes": 0,
+   "max_buffer_bytes": 67108864,
+   "max_buffer_rows": 250000
+  },
+  "batches": 3,
+  "write_cycles": 3,
+  "events_written": 137,
+  "raw_written": 0,
+  "files_written": 39,
+  "duplicates_ignored": 0,
+  "dropped_events": 0,
+  "rejected_events": 0,
+  "errors": 0,
+  "bytes_written": 454963,
+  "files": 39,
+  "files_created_this_process": 39,
+  "dataset_bytes": 454963,
+  "avg_file_bytes": 11665.7,
+  "compression": "snappy",
+  "batch_size": 500,
+  "flush_interval_ms": 200.0,
+  "file_rotation": {
+   "min_file_bytes": 4096,
+   "rotation_max_rows": 2000,
+   "rotation_max_age_ms": 600000.0,
+   "max_buffer_bytes": 67108864,
+   "max_buffer_rows": 250000,
+   "policy": "size_or_rows_or_age; bounded buffers; explicit flush/stop flushes all"
+  },
+  "write_latency_ms": {
+   "count": 3,
+   "p50_ms": 318.389,
+   "p95_ms": 1174.435,
+   "p99_ms": 1174.435,
+   "min_ms": 8.078,
+   "max_ms": 1174.435,
+   "mean_ms": 500.301,
+   "sufficient": true,
+   "min_samples": 1
+  },
+  "event_to_write_latency_ms": {
+   "count": 137,
+   "p50_ms": 248.0,
+   "p95_ms": 69930.0,
+   "p99_ms": 69930.0,
+   "min_ms": 196.0,
+   "max_ms": 69930.0,
+   "mean_ms": 18783.066,
+   "sufficient": true,
+   "min_samples": 1
+  },
+  "disk": {
+   "total_bytes": 510963740672,
+   "used_bytes": 174982647808,
+   "free_bytes": 335981092864,
+   "free_mb": 320416.5
+  },
+  "retention": {
+   "retention_days": 7,
+   "max_bytes": 2147483648,
+   "min_free_disk_mb": 1024,
+   "prune_interval_sec": 300.0
+  },
+  "recovery": {
+   "tmp_removed": 0,
+   "corrupt_quarantined": 0,
+   "repaired": false
+  },
+  "incidents": []
+ },
+ "replay": {
+  "replay_engine_trade_btc": [
+   {
+    "digest": "2b51aa4550619b0c4bc4a126e9883840138414685025ea6fb3ca637679a2ff27",
+    "events_replayed": 50,
+    "feature_snapshots": 0,
+    "label": "REPLAY - NOT LIVE",
+    "mode": "REPLAY",
+    "wall_duration_ms": 8.56
+   },
+   {
+    "digest": "2b51aa4550619b0c4bc4a126e9883840138414685025ea6fb3ca637679a2ff27",
+    "events_replayed": 50,
+    "feature_snapshots": 0,
+    "label": "REPLAY - NOT LIVE",
+    "mode": "REPLAY",
+    "wall_duration_ms": 9.2
+   }
+  ],
+  "replay_engine_deterministic": true,
+  "replay_engine_all_symbols_trade": {
+   "events_replayed": 100,
+   "by_symbol": {
+    "BTCUSDT": 50,
+    "ETHUSDT": 50
+   },
+   "digest": "6e228dccf45fdced3b9925e29569502c60b85248192acf83e616c3b4737eadbe",
+   "invalid_events": 0,
+   "label": "REPLAY - NOT LIVE"
+  },
+  "fusion_replay_digests": [
+   "ed38dc65ce95dc4faebe027d5ffcd07e7e3807427c8e27b4c3ec735af6f19f60",
+   "ed38dc65ce95dc4faebe027d5ffcd07e7e3807427c8e27b4c3ec735af6f19f60"
+  ],
+  "fusion_replay_deterministic": true,
+  "fusion_replay_events": 64,
+  "note": "Replay engine replays the captured MCP TRADE tape; fusion replay re-runs order-flow features on all captured events."
+ },
+ "restart_recovery": {
+  "rows_before": 64,
+  "rows_after": 64,
+  "row_hash_equal": true,
+  "replay_digest_after_restart": "2b51aa4550619b0c4bc4a126e9883840138414685025ea6fb3ca637679a2ff27",
+  "replay_digest_equal_after_restart": true,
+  "ok": true
+ },
+ "ok": true,
+ "elapsed_s": 77.41
+}

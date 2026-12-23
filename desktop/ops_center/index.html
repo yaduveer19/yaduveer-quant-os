@@ -1,6 +1,6 @@
-<!-- Phase 13.3 Ops Center Dashboard (Phase 14.1 adds Order Flow MCP monitor) -->
+<!-- Phase 13.3 Ops Center Dashboard (Phase 14.1 Order Flow MCP + Phase 14.2 Research Engine) -->
 <!-- Standalone operational monitoring interface -->
-<!-- Ops Center binds to 127.0.0.1:8087 by default -->
+<!-- Ops Center binds to 127.0.0.1:8087 by default. Read-only. No trading controls. -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -11,28 +11,49 @@
     body { font-family: monospace; background: #0d1117; color: #c9d1d9; margin: 0; padding: 20px; }
     h1 { color: #58a6ff; font-size: 20px; }
     h2 { color: #79c0ff; font-size: 15px; margin: 0 0 8px; }
+    h3 { color: #a5d6ff; font-size: 13px; margin: 12px 0 4px; }
     .section { border: 1px solid #30363d; padding: 12px; margin: 10px 0; border-radius: 6px; }
-    .metric { display: inline-block; margin: 4px 12px; }
+    .metric { display: inline-block; margin: 4px 12px 4px 0; }
     .label { color: #8b949e; font-size: 11px; }
     .value { color: #f0f6fc; font-weight: bold; font-size: 13px; }
     .ok { color: #3fb950; }
     .bad { color: #f85149; }
     .na { color: #8b949e; }
-    table { border-collapse: collapse; width: 100%; font-size: 12px; }
-    th, td { border-bottom: 1px solid #21262d; padding: 4px 6px; text-align: left; }
+    .warn { color: #d29922; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: bold; margin-right: 6px; }
+    .b-live { background: #123c1f; color: #3fb950; border: 1px solid #238636; }
+    .b-hist { background: #2d2a12; color: #d29922; border: 1px solid #9e6a03; }
+    .b-replay { background: #1a2a44; color: #79c0ff; border: 1px solid #1f6feb; }
+    .b-synth { background: #3b1d4a; color: #d2a8ff; border: 1px solid #8957e5; }
+    .b-paper { background: #2a2f37; color: #c9d1d9; border: 1px solid #6e7681; }
+    .b-unavail { background: #3b1a1a; color: #f85149; border: 1px solid #da3633; }
+    table { border-collapse: collapse; width: 100%; font-size: 12px; margin: 4px 0; }
+    th, td { border-bottom: 1px solid #21262d; padding: 4px 6px; text-align: left; vertical-align: top; }
     th { color: #8b949e; font-weight: normal; }
     pre { white-space: pre-wrap; font-size: 11px; color: #8b949e; }
+    input, button { background: #161b22; color: #c9d1d9; border: 1px solid #30363d; padding: 3px 6px; font-family: monospace; }
+    .small { font-size: 11px; color: #8b949e; }
   </style>
 </head>
 <body>
   <h1>YADUVEER QUANT OS — Ops Center</h1>
-  <p>Standalone operational monitoring (127.0.0.1:8087). Read-only. No trading controls.</p>
+  <p>Standalone operational monitoring (127.0.0.1:8087). Read-only. No trading controls. All research signals are research-only; LIVE_AUTHORIZED = UNREACHABLE.</p>
 
   <div class="section"><h2>A. System Overview</h2><div id="system"></div></div>
   <div class="section"><h2>B. Market Feed</h2><div id="feed"></div></div>
   <div class="section"><h2>C. Storage</h2><div id="storage"></div></div>
   <div class="section"><h2>D. Reliability</h2><div id="reliability"></div></div>
   <div class="section"><h2>E. Order Flow MCP — Multi-Pair Monitor (Phase 14.1)</h2><div id="orderflow"></div></div>
+  <div class="section">
+    <h2>G. Order-Flow Research Engine — Regime / Signals / Data Quality (Phase 14.2)</h2>
+    <div id="data-distinctions" class="small"></div>
+    <div style="margin:6px 0">
+      Symbol: <input id="research-symbol" value="BTCUSDT" size="10" maxlength="20">
+      <button type="button" id="research-load">Load</button>
+      <span class="small">Read-only endpoints: /api/research/features, regime, strategies, signals, data-quality</span>
+    </div>
+    <div id="research"></div>
+  </div>
   <div class="section"><h2>F. Safety</h2><div id="safety"></div></div>
   <pre id="status">Loading...</pre>
 
@@ -42,14 +63,32 @@
         .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
     };
     var cls = function(v) {
-      if (v === true || /^(CONNECTED|HEALTHY|RUNNING|OK|SUBSCRIBED|PASS)$/i.test(String(v))) return 'ok';
-      if (v === false || /^(DISCONNECTED|ERROR|INVALID|UNSTABLE|UNSUPPORTED)$/i.test(String(v))) return 'bad';
+      if (v === true || /^(CONNECTED|HEALTHY|RUNNING|OK|SUBSCRIBED|PASS|AVAILABLE|LONG_CANDIDATE)$/i.test(String(v))) return 'ok';
+      if (v === false || /^(DISCONNECTED|ERROR|INVALID|UNSTABLE|UNSUPPORTED|UNKNOWN|DEGRADED|STALE|UNAVAILABLE|REJECTED_BY_QUALITY|INSUFFICIENT_DATA)$/i.test(String(v))) return 'bad';
+      if (/^(WARMING_UP|PENDING|NO_TRADE|ABSTAIN|UNCERTAIN|PARTIAL)$/i.test(String(v))) return 'warn';
       return 'na';
     };
     var kv = function(label, value) {
       return '<span class="metric"><span class="label">' + esc(label) +
         '</span> <span class="value ' + cls(value) + '">' + esc(value) + '</span></span>';
     };
+    var MODE_LABELS = {
+      LIVE_PUBLIC: 'LIVE PUBLIC MARKET DATA',
+      HISTORICAL: 'HISTORICAL DATA',
+      REPLAY: 'REPLAY DATA',
+      SYNTHETIC: 'SYNTHETIC DATA',
+      PAPER: 'PAPER RESEARCH',
+      UNAVAILABLE: 'UNAVAILABLE DATA'
+    };
+    var MODE_CLASSES = {
+      LIVE_PUBLIC: 'b-live', HISTORICAL: 'b-hist', REPLAY: 'b-replay',
+      SYNTHETIC: 'b-synth', PAPER: 'b-paper', UNAVAILABLE: 'b-unavail'
+    };
+    function modeBadge(mode, explicitLabel) {
+      var key = String(mode || 'UNAVAILABLE').toUpperCase();
+      var label = explicitLabel || MODE_LABELS[key] || MODE_LABELS.UNAVAILABLE;
+      return '<span class="badge ' + (MODE_CLASSES[key] || 'b-unavail') + '">' + esc(label) + '</span>';
+    }
     function renderOrderflow(of) {
       var el = document.getElementById('orderflow');
       if (!of || typeof of !== 'object') { el.innerHTML = '<span class="na">NOT_AVAILABLE</span>'; return; }
@@ -72,19 +111,167 @@
       var q = of.queue || {};
       html += kv('queue_depth', q.depth) + kv('queue_dropped', q.dropped);
       var syms = of.symbols || {};
-      html += '<table><thead><tr><th>Symbol</th><th>Status</th><th>Subscription</th>' +
-              '<th>Events</th><th>Stored</th><th>Errors</th><th>Freshness ms</th><th>Spread bps</th></tr></thead><tbody>';
+      html += '<table><thead><tr><th>Symbol</th><th>Status</th><th>Supported</th><th>Subscription</th>' +
+              '<th>Events</th><th>Stored</th><th>Errors</th><th>Freshness ms</th><th>Quality</th><th>Spread bps</th></tr></thead><tbody>';
       Object.keys(syms).sort().forEach(function(s) {
         var r = syms[s] || {};
         var m = r.metrics || {};
         html += '<tr><td>' + esc(s) + '</td><td class="' + cls(r.status) + '">' + esc(r.status) +
-                '</td><td>' + esc(r.subscription) + '</td><td>' + esc(r.events) + '</td><td>' +
-                esc(r.stored) + '</td><td>' + esc(r.errors) + '</td><td>' + esc(r.freshness_ms) +
-                '</td><td>' + esc(m.spread_bps) + '</td></tr>';
+                '</td><td>' + esc(r.supported) + '</td><td>' + esc(r.subscription) + '</td><td>' + esc(r.events) +
+                '</td><td>' + esc(r.stored) + '</td><td>' + esc(r.errors) + '</td><td>' + esc(r.freshness_ms) +
+                '</td><td>' + esc(r.quality_score) + '</td><td>' + esc(m.spread_bps) + '</td></tr>';
       });
       html += '</tbody></table>';
+      html += '<div class="small">' + modeBadge('LIVE_PUBLIC', 'LIVE PUBLIC MARKET DATA (stream)') +
+              'Stored/old data is labelled HISTORICAL in the research panel below. MCP data is not execution authorization.</div>';
       el.innerHTML = html;
     }
+    function renderResearch(research, symbol) {
+      var el = document.getElementById('research');
+      if (!research || typeof research !== 'object' || research.status === 'NOT_AVAILABLE') {
+        el.innerHTML = '<span class="na">Research API not available' +
+          (research && research.error ? ': ' + esc(research.error) : '') + '</span>';
+        return;
+      }
+      var f = research.features || {};
+      var rg = research.regime || {};
+      var st = research.strategies || {};
+      var sg = research.signals || {};
+      var dq = research.data_quality || {};
+      if (f.status === 'NOT_AVAILABLE') {
+        el.innerHTML = '<span class="na">Research features endpoint not available: ' + esc(f.error) + '</span>';
+        return;
+      }
+      var q = f.quality || {};
+      var html = '';
+      html += '<h3>1-3. Provider, Feed Freshness and Data Mode</h3>';
+      html += modeBadge(f.data_mode, f.mode_label) + modeBadge(rg.data_mode) + modeBadge(sg.data_mode);
+      var prov = f.provider || {};
+      html += kv('symbol', symbol) + kv('provider_status', prov.status) +
+              kv('provider_state', prov.provider_state) + kv('research_only', f.research_only) +
+              kv('LIVE_AUTHORIZED', f.live_authorized);
+      html += kv('events_used', f.source_events) + kv('latest_event_age_ms', q.latest_event_age_ms) +
+              kv('reference_price', f.reference_price);
+
+      html += '<h3>4. Feature Availability</h3>';
+      html += kv('feature_count', f.feature_count) + kv('confirmed', f.confirmed_feature_count) +
+              kv('inferred', f.inferred_feature_count) + kv('proxy', f.proxy_feature_count) +
+              kv('quality_score', q.score) + kv('quality_status', q.status) +
+              kv('valid_for_signal', q.valid_for_signal);
+      var avail = f.availability || {};
+      html += '<div class="small">Groups: ';
+      Object.keys(avail).sort().forEach(function(g) {
+        html += '<span class="metric"><span class="label">' + esc(g) + '</span> <span class="value ' +
+          cls(avail[g]) + '">' + esc(avail[g]) + '</span></span>';
+      });
+      html += '</div>';
+      html += '<div class="small">Missing groups: ' + esc((f.missing_groups || []).join(', ') || 'none') +
+              ' | Stale groups: ' + esc((f.stale_groups || []).join(', ') || 'none') +
+              ' | Missing catalog features: ' + esc((f.missing_catalog_features || []).join(', ') || 'none') + '</div>';
+      if (f.ok === false) {
+        html += '<div class="warn">No normalized MCP events for this symbol in shared storage. Features are unavailable, not zero.</div>';
+      }
+
+      html += '<h3>5. Current Market Regime</h3>';
+      html += kv('regime', rg.regime) + kv('confidence', rg.confidence) +
+              kv('data_quality', rg.data_quality) + modeBadge(rg.data_mode);
+      html += '<div class="small">Explanation codes: ' + esc((rg.explanation_codes || []).join(', ') || 'none') +
+              ' | Conflicting features: ' + esc((rg.conflicting_features || []).join(', ') || 'none') + '</div>';
+      html += '<div class="small">Supporting: ' + esc(JSON.stringify(rg.supporting_features || {}).slice(0, 700)) + '</div>';
+      html += '<div class="small">' + esc(rg.probability_note || 'Rule confidence only; not a calibrated win probability.') + '</div>';
+
+      html += '<h3>6-7. Strategy Candidate Status and Signal Evidence</h3>';
+      html += kv('verdict', sg.verdict) + kv('direction', sg.direction) +
+              kv('confidence', sg.confidence) + kv('active_candidates', sg.active_strategies) +
+              kv('signal_expiry_ms', (sg.council || {}).signal_expiry_ms) + modeBadge(sg.data_mode);
+      var acc = (sg.council || {}).accepted_signals || [];
+      if (!acc.length) {
+        html += '<div class="na">No accepted candidate signals. Council verdict: ' + esc(sg.verdict) +
+                ' (' + esc((sg.council_reasons || []).join(', ')) + '). No trade is forced.</div>';
+      } else {
+        html += '<table><thead><tr><th>Strategy</th><th>Direction</th><th>Confidence</th><th>R:R</th>' +
+                '<th>Expected net bps</th><th>Reason codes</th></tr></thead><tbody>';
+        acc.forEach(function(a) {
+          html += '<tr><td>' + esc(a.strategy_id) + '</td><td>' + esc(a.direction) + '</td><td>' +
+                  esc(a.confidence) + '</td><td>' + esc(a.reward_risk_estimate) + '</td><td>' +
+                  esc(a.expected_net_bps) + '</td><td>' + esc((a.reason_codes || []).join(', ')) + '</td></tr>';
+        });
+        html += '</tbody></table>';
+        html += '<div class="small">Signal evidence (accepted candidates):</div><pre>' +
+                esc(JSON.stringify(acc.map(function(a) { return {strategy_id: a.strategy_id,
+                  feature_evidence: a.feature_evidence}; }), null, 1).slice(0, 1800)) + '</pre>';
+      }
+      html += '<div class="small">' + esc((sg.council || {}).confidence_note || 'Confidence is an uncalibrated research score, not a win probability.') + '</div>';
+      html += '<div class="small">Threshold set: ' + esc(st.threshold_set_version || (sg.council || {}).threshold_set_version) +
+              ' | Strategy engine: ' + esc(st.strategy_engine_version || sg.strategy_engine_version) +
+              ' | Council: ' + esc(sg.council_version) + '</div>';
+
+      html += '<h3>8. Conflicting Strategy Outputs</h3>';
+      var contra = (sg.council || {}).contradictions || [];
+      if (!contra.length) {
+        html += '<div class="small">No direct LONG/SHORT contradictions detected.</div>';
+      } else {
+        contra.forEach(function(c) {
+          html += '<div class="warn">' + esc(c.code) + ': LONG [' + esc((c.long_strategies || []).join(', ')) +
+                  '] vs SHORT [' + esc((c.short_strategies || []).join(', ')) + ']</div>';
+        });
+      }
+      var corr = (sg.council || {}).correlated_hypotheses || [];
+      if (corr.length) {
+        html += '<div class="small">Correlated hypotheses: ' + esc(corr.map(function(c) {
+          return c.cluster + '=' + (c.strategies || []).join('+'); }).join('; ')) + '</div>';
+      }
+      var rej = (sg.council || {}).rejected_signals || [];
+      html += '<table><thead><tr><th>Rejected / abstained strategy</th><th>Status</th><th>Direction</th><th>Reasons</th></tr></thead><tbody>';
+      rej.slice(0, 14).forEach(function(r) {
+        html += '<tr><td>' + esc(r.strategy_id) + '</td><td class="' + cls(r.status) + '">' + esc(r.status) +
+                '</td><td>' + esc(r.direction) + '</td><td>' + esc((r.reasons || []).join(', ')) + '</td></tr>';
+      });
+      html += '</tbody></table>';
+
+      html += '<h3>9. Data-Quality Warnings</h3>';
+      var dqq = dq.quality || {};
+      html += kv('dq_score', dqq.score) + kv('dq_status', dqq.status) +
+              kv('gate_passed', dq.valid_for_signal) + kv('dq_events_used', dq.events_used);
+      var warns = (dq.quality_gate || {}).warnings || [];
+      html += '<div class="small">Warnings: ' + esc(warns.join(', ') || 'none') +
+              ' | Gate errors: ' + esc(((dq.quality_gate || {}).errors || []).join(', ') || 'none') +
+              ' | Missing groups: ' + esc(((dq.quality_gate || {}).missing_groups || []).join(', ') || 'none') + '</div>';
+      if (q.classification_note) html += '<div class="small">' + esc(q.classification_note) + '</div>';
+
+      html += '<h3>10. Feature Calculation Latency</h3>';
+      html += kv('feature_calc_ms', f.feature_calc_ms) + kv('calc_latency_ms', f.calc_latency_ms) +
+              kv('strategy_calc_ms', st.calculation_latency_ms) + kv('signals_calc_ms', sg.calculation_latency_ms);
+      html += '<div class="small">Timings ms: ' + esc(JSON.stringify(f.timings_ms || {}).slice(0, 700)) + '</div>';
+      el.innerHTML = html;
+    }
+    async function fetchJson(url) {
+      var r = await fetch(url);
+      return await r.json();
+    }
+    async function loadResearch() {
+      var sym = (document.getElementById('research-symbol').value || 'BTCUSDT').trim().toUpperCase();
+      if (!/^[A-Z0-9]{3,20}$/.test(sym)) {
+        document.getElementById('research').innerHTML = '<span class="bad">Invalid symbol. Use e.g. BTCUSDT.</span>';
+        return;
+      }
+      try {
+        var q = '?symbol=' + encodeURIComponent(sym);
+        var parts = await Promise.all([
+          fetchJson('/api/research/features' + q), fetchJson('/api/research/regime' + q),
+          fetchJson('/api/research/strategies' + q), fetchJson('/api/research/signals' + q),
+          fetchJson('/api/research/data-quality' + q)
+        ]);
+        renderResearch({symbol: sym, features: parts[0], regime: parts[1], strategies: parts[2],
+                        signals: parts[3], data_quality: parts[4]}, sym);
+      } catch (e) {
+        document.getElementById('research').innerHTML = '<span class="bad">Research fetch error: ' + esc(e.message) + '</span>';
+      }
+    }
+    document.getElementById('research-load').addEventListener('click', loadResearch);
+    document.getElementById('research-symbol').addEventListener('keydown', function(ev) {
+      if (ev.key === 'Enter') loadResearch();
+    });
     async function refresh() {
       try {
         var res = await fetch('/api/status');
@@ -107,7 +294,19 @@
         safeEl.innerHTML = kv('LIVE_AUTHORIZED', safe.LIVE_AUTHORIZED) +
                            kv('real_money_orders', safe.real_money_orders) +
                            kv('production_auth_trading', safe.production_auth_trading);
+        var dd = document.getElementById('data-distinctions');
+        if (dd) {
+          dd.innerHTML = 'Data distinctions: ' + Object.keys(MODE_LABELS).map(function(k) {
+            return modeBadge(k);
+          }).join(' ');
+        }
         renderOrderflow(data.orderflow);
+        var symInput = (document.getElementById('research-symbol').value || 'BTCUSDT').trim().toUpperCase();
+        if (symInput === 'BTCUSDT' && data.research && data.research.features) {
+          renderResearch(data.research, 'BTCUSDT');
+        } else {
+          await loadResearch();
+        }
         document.getElementById('status').textContent = JSON.stringify(data, null, 2).slice(0, 20000);
       } catch (e) {
         document.getElementById('status').textContent = 'Error: ' + e.message;
