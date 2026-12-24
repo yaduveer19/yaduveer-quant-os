@@ -91,6 +91,9 @@ class OrderFlowExecutionConfig:
     qty_step: float = 0.000001
     allow_short: bool = True
     entry_order_type: str = "market"  # market | limit
+    entry_fill_rule: str = "touch"  # touch | strict_penetration
+    maker_penetration_bps: float = 2.0
+    maker_adverse_selection_bps: float = 0.0
     stop_slippage_mult: float = 1.5
     interval_minutes: int = 60
     warmup_bars: int = 0
@@ -171,6 +174,8 @@ def simulate_orderflow_signals(
                   key=lambda s: (int(s.get("ts_ms") or 0), str(s.get("strategy_id") or "")))
     sig_idx = 0
     pending_limit: list[dict[str, Any]] = []
+    limit_signal_count = 0
+    limit_fill_count = 0
     rejected: list[dict[str, Any]] = []
     expired: list[dict[str, Any]] = []
 
@@ -231,7 +236,7 @@ def simulate_orderflow_signals(
         pos = None
 
     def try_open(bar: dict[str, Any], bar_i: int, sig: dict[str, Any], *, limit_fill: bool = False) -> None:
-        nonlocal cash, pos, total_fees, total_slip, total_notional
+        nonlocal cash, pos, total_fees, total_slip, total_notional, limit_fill_count
         side = str(sig["side"]).upper()
         if side == "SHORT" and not cfg.allow_short:
             rejected.append({"ts_ms": int(bar["open_time"]), "strategy_id": sig.get("strategy_id"),
@@ -246,7 +251,11 @@ def simulate_orderflow_signals(
         o = float(bar["open"])
         if limit_fill:
             limit_price = float(sig.get("limit_price"))
-            fill = limit_price
+            if cfg.maker_adverse_selection_bps:
+                penalty = cfg.maker_adverse_selection_bps / 10_000.0
+                fill = limit_price * (1.0 + sign * penalty)
+            else:
+                fill = limit_price
             entry_cost = 0.0
             entry_fee_rate = fee_maker
             order_type = "limit"
@@ -308,6 +317,8 @@ def simulate_orderflow_signals(
             "entry_order_type": order_type, "partial_fill": cfg.partial_fill_ratio < 1.0,
             "confidence": sig.get("confidence"), "reason_codes": sig.get("reason_codes") or [],
         }
+        if limit_fill:
+            limit_fill_count += 1
 
     for i, bar in enumerate(ordered_bars):
         ts = int(bar.get("close_time") or bar["open_time"])
@@ -342,6 +353,7 @@ def simulate_orderflow_signals(
                     limit_price = sig.get("entry")
                 if limit_price is not None:
                     pending_limit.append({**sig, "limit_price": float(limit_price), "received_bar": i})
+                    limit_signal_count += 1
                 else:
                     rejected.append({"ts_ms": b_open, "strategy_id": sig.get("strategy_id"),
                                      "reason": "LIMIT_PRICE_MISSING"})
@@ -361,9 +373,16 @@ def simulate_orderflow_signals(
                     continue
                 side = sig["side"]
                 lim = float(sig["limit_price"])
-                if side == "LONG" and l <= lim:
+                if cfg.entry_fill_rule == "strict_penetration":
+                    pen = cfg.maker_penetration_bps / 10_000.0
+                    long_ok = l <= lim * (1.0 - pen)
+                    short_ok = h >= lim * (1.0 + pen)
+                else:
+                    long_ok = l <= lim
+                    short_ok = h >= lim
+                if side == "LONG" and long_ok:
                     try_open(bar, i, sig, limit_fill=True)
-                elif side == "SHORT" and h >= lim:
+                elif side == "SHORT" and short_ok:
                     try_open(bar, i, sig, limit_fill=True)
                 elif i - int(sig.get("received_bar", i)) >= 2:
                     expired.append({"ts_ms": b_open, "strategy_id": sig.get("strategy_id"), "reason": "LIMIT_UNFILLED"})
@@ -444,6 +463,10 @@ def simulate_orderflow_signals(
         "period_end_ms": last_ts,
         "trades": trades,
         "trade_count": len(trades),
+        "limit_signals": limit_signal_count,
+        "limit_fills": limit_fill_count,
+        "fill_rate_pct": (round(limit_fill_count / limit_signal_count * 100.0, 2)
+                          if limit_signal_count > 0 else None),
         "rejected_signals": rejected[:100],
         "rejected_count": len(rejected),
         "expired_signals": expired[:100],

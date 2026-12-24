@@ -30,6 +30,7 @@ import json
 import math
 import os
 import tempfile
+import threading
 import time
 import urllib.error
 import urllib.request
@@ -350,6 +351,51 @@ def parse_klines_csv_stream(rows: Iterable[Sequence[str]], symbol: str) -> list[
     return out
 
 
+def parse_premium_index_csv_stream(rows: Iterable[Sequence[str]], symbol: str) -> list[dict[str, Any]]:
+    """Parse Binance Vision daily premiumIndexKlines 5m CSV.
+    Columns (in order): open_time, open, high, low, close, volume, close_time, quote_volume, count, taker_buy_volume, taker_buy_quote_volume, ignore.
+    The ``close`` column is the premium-index value; basis_bps = close * 10000."""
+    sym = symbol.upper()
+    out: list[dict[str, Any]] = []
+    for row in rows:
+        if not row or len(row) < 12:
+            continue
+        if row[0].strip().lower() == "open_time":
+            continue
+        try:
+            ot = int(row[0])
+            o = float(row[1])
+            h = float(row[2])
+            l = float(row[3])
+            c = float(row[4])
+            v = float(row[5])
+            ct = int(row[6])
+            qv = float(row[7])
+            cnt = int(row[8])
+            tbv = float(row[9])
+            tbqv = float(row[10])
+        except (ValueError, TypeError):
+            continue
+        out.append({
+            "symbol": sym,
+            "open_time": ot,
+            "close_time": ct,
+            "open": o,
+            "high": h,
+            "low": l,
+            "close": c,
+            "volume": v,
+            "quote_volume": qv,
+            "trade_count": cnt,
+            "taker_buy_base_vol": tbv,
+            "taker_buy_quote_vol": tbqv,
+            "data_mode": "HISTORICAL_BINANCE_VISION",
+            "source": "binance_vision_premium_index_5m",
+            "basis_bps": round(c * 10000.0, 6),
+        })
+    return out
+
+
 def parse_metrics_csv_stream(rows: Iterable[Sequence[str]], symbol: str) -> list[dict[str, Any]]:
     """Parse Binance Vision daily 5m metrics CSV (OI & long/short ratios)."""
     sym = symbol.upper()
@@ -447,6 +493,7 @@ class BinanceVisionBackfiller:
         self.root = Path(root) if root is not None else VISION_ROOT
         self.base_url = base_url.rstrip("/")
         self.manifest_path = self.root / "manifest.json"
+        self._manifest_lock = threading.Lock()
         self.manifest: dict[str, Any] = self._load_manifest()
 
     def _load_manifest(self) -> dict[str, Any]:
@@ -463,8 +510,9 @@ class BinanceVisionBackfiller:
         }
 
     def _save_manifest(self) -> None:
-        self.manifest["updated_at_utc"] = _utc_now_iso()
-        _atomic_write_json(self.manifest_path, self.manifest)
+        with self._manifest_lock:
+            self.manifest["updated_at_utc"] = _utc_now_iso()
+            _atomic_write_json(self.manifest_path, self.manifest)
 
     def _is_verified(self, rel_key: str, dest: Path) -> bool:
         entry = (self.manifest.get("files") or {}).get(rel_key)
@@ -475,14 +523,15 @@ class BinanceVisionBackfiller:
         return _sha256_file(dest) == entry.get("sha256")
 
     def _record_file(self, rel_key: str, meta: dict[str, Any], *, symbol: str, kind: str, date_str: str) -> None:
-        self.manifest.setdefault("files", {})[rel_key] = {
-            **meta,
-            "symbol": symbol,
-            "kind": kind,
-            "date": date_str,
-            "recorded_at_utc": _utc_now_iso(),
-        }
-        self._save_manifest()
+        with self._manifest_lock:
+            self.manifest.setdefault("files", {})[rel_key] = {
+                **meta,
+                "symbol": symbol,
+                "kind": kind,
+                "date": date_str,
+                "recorded_at_utc": _utc_now_iso(),
+            }
+            self._save_manifest()
 
     def _process_zip(self, url: str, parser_fn) -> list[dict[str, Any]] | None:
         tmp = _download_to_temp(url)
@@ -511,6 +560,7 @@ class BinanceVisionBackfiller:
         include_aggtrades: bool = True,
         include_klines: bool = True,
         include_metrics: bool = True,
+        include_premium_index: bool = True,
         include_funding: bool = True,
     ) -> dict[str, Any]:
         sym = symbol.upper()
@@ -520,6 +570,7 @@ class BinanceVisionBackfiller:
             "klines_days": 0,
             "aggtrades_days": 0,
             "metrics_days": 0,
+            "premium_index_days": 0,
             "funding_rows": 0,
             "skipped_cached": 0,
             "missing_404": 0,
@@ -564,6 +615,25 @@ class BinanceVisionBackfiller:
                             stats["aggtrades_days"] += 1
                     except Exception as exc:
                         stats["errors"].append(f"aggtrades_5m[{sym} {d}]: {type(exc).__name__}: {exc}")
+
+            if include_premium_index:
+                rel = f"premium_index_5m/{sym}/{d}.parquet"
+                dest = self.root / rel
+                if self._is_verified(rel, dest):
+                    stats["skipped_cached"] += 1
+                    stats["premium_index_days"] += 1
+                else:
+                    url = f"{self.base_url}/daily/premiumIndexKlines/{sym}/5m/{sym}-5m-{d}.zip"
+                    try:
+                        recs = self._process_zip(url, lambda r: parse_premium_index_csv_stream(r, sym))
+                        if recs is None:
+                            stats["missing_404"] += 1
+                        elif recs:
+                            meta = _write_parquet(recs, dest)
+                            self._record_file(rel, meta, symbol=sym, kind="premium_index_5m", date_str=d)
+                            stats["premium_index_days"] += 1
+                    except Exception as exc:
+                        stats["errors"].append(f"premium_index_5m[{sym} {d}]: {type(exc).__name__}: {exc}")
 
             if include_metrics:
                 rel = f"metrics_5m/{sym}/{d}.parquet"
@@ -626,4 +696,42 @@ def load_vision_bars(symbol: str, kind: str = "aggtrades_5m", *, root: Path | No
         for r in out:
             cvd += float(r.get("delta") or 0.0)
             r["cvd"] = round(cvd, 8)
+    # Derive exact 5m order-flow bars from Binance klines (taker_buy_base_volume).
+    if kind == "klines_5m" and out:
+        cvd = 0.0
+        for r in out:
+            vol = float(r.get("volume") or 0.0)
+            buy = float(r.get("taker_buy_base_vol") or r.get("taker_buy_base_volume") or 0.0)
+            sell = vol - buy
+            delta = buy - sell
+            cvd += delta
+            o = float(r.get("open") or 0.0)
+            h = float(r.get("high") or o)
+            l = float(r.get("low") or o)
+            c = float(r.get("close") or o)
+            rng = max(1e-9, h - l)
+            body_ratio = min(1.0, abs(c - o) / rng)
+            vol_imb = (delta / vol) if vol > 0 else 0.0
+            absorption = max(0.0, min(1.0, abs(vol_imb) * (1.0 - body_ratio)))
+            qv = float(r.get("quote_volume") or 0.0)
+            r["buy_vol"] = round(buy, 8)
+            r["sell_vol"] = round(sell, 8)
+            r["delta"] = round(delta, 8)
+            r["cvd"] = round(cvd, 8)
+            r["volume_imbalance"] = round(vol_imb, 6)
+            r["vwap"] = round((qv / vol) if vol > 0 else c, 8)
+            r["poc_price"] = round(c, 8)
+            r["vah"] = round(h, 8)
+            r["val"] = round(l, 8)
+            r["absorption_score"] = round(absorption, 6)
+            r["footprint_imbalance"] = round(vol_imb, 6)
+            r["large_trade_delta"] = 0.0
+            r["large_trade_count"] = 0
+            r["trade_count"] = int(r.get("trade_count") or 0)
+            r["buy_count"] = int(r.get("buy_count") or 0)
+            r["sell_count"] = int(r.get("sell_count") or 0)
+            r["venue"] = r.get("venue") or "BINANCE"
+            r["market_type"] = r.get("market_type") or "PERP_USDT"
+            r["data_mode"] = r.get("data_mode") or "HISTORICAL_BINANCE_VISION"
+            r["source"] = "binance_vision_klines_5m_derived"
     return out

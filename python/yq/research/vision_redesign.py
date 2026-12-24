@@ -85,11 +85,11 @@ V2_STOP_TARGET: dict[str, tuple[float, float, int, int]] = {
 
 V2_STRATEGY_THRESHOLDS: dict[str, dict[str, Any]] = {
     "of_momentum_continuation": {
-        "flow_imbalance_min": 0.25, "orderflow_momentum_min": 0.20, "vwap_dev_min_bps": 5.0,
+        "flow_imbalance_min": 0.15, "orderflow_momentum_min": 0.10, "vwap_dev_min_bps": 0.0,
     },
     "of_cvd_price_divergence": {},
     "of_absorption_reversal": {"absorption_proxy_min": 0.35, "flow_min": 0.10},
-    "of_liquidity_sweep_reclaim": {"sweep_score_min": 0.50},
+    "of_liquidity_sweep_reclaim": {"sweep_score_min": 0.35},
     "of_vwap_mean_reversion": {"dev_atr_mult": 2.2, "min_dev_bps": 10.0},
     "of_volume_profile_auction": {"flow_confirm_min": 0.15},
     "of_obi_continuation": {"obi_top_min": 0.20, "weighted_obi_min": 0.12, "book_pressure_min": 0.16},
@@ -194,6 +194,8 @@ def build_pit_fused_snapshot_v2(
     metrics_ts: Sequence[int] = (),
     funding: Sequence[dict[str, Any]] = (),
     funding_ts: Sequence[int] = (),
+    premium_index: Sequence[dict[str, Any]] = (),
+    premium_index_ts: Sequence[int] = (),
 ) -> dict[str, Any]:
     """Strictly causal PIT feature snapshot on resampled order-flow bars."""
     tm = int(interval_minutes)
@@ -367,6 +369,29 @@ def build_pit_fused_snapshot_v2(
         features["basis_fresh"] = basis_bps is not None
         available_groups.append("derivatives")
 
+    # Premium-index basis (5m) takes precedence when fresh; funding mark price is
+    # intentionally not used as a live basis when it is stale.
+    p_now = _latest_asof(premium_index, premium_index_ts, ts_ms)
+    premium_basis: float | None = None
+    premium_age: int | None = None
+    if p_now is not None:
+        premium_basis = _num(p_now.get("basis_bps"))
+        if premium_basis is None:
+            pc = _num(p_now.get("close"))
+            if pc is not None:
+                premium_basis = pc * 10000.0
+        pts = int(p_now.get("close_time") or p_now.get("open_time") or 0)
+        premium_age = (ts_ms - pts) if pts else None
+    if premium_basis is not None and premium_age is not None and 0 <= premium_age <= 300_000:
+        features["basis_bps"] = round(premium_basis, 6)
+        features["basis_fresh"] = True
+        basis_note = "PREMIUM_INDEX_5M"
+    elif premium_basis is not None and not features.get("basis_fresh"):
+        basis_note = f"STALE_PREMIUM_INDEX_IGNORED_AGE_MS_{premium_age}"
+
+    features.setdefault("basis_bps", None)
+    features.setdefault("basis_fresh", False)
+
     group_meta = {
         g: {"available": True, "age_ms": 0, "stale": False, "quality_status": "OK", "source": "binance_vision"}
         for g in available_groups
@@ -521,6 +546,7 @@ def generate_symbol_signals_v2(
     interval_minutes: int = 15,
     metrics: Sequence[dict[str, Any]] = (),
     funding: Sequence[dict[str, Any]] = (),
+    premium_index: Sequence[dict[str, Any]] = (),
     warmup_bars: int = 50,
     htf_trend: Sequence[str] | None = None,
     config: Mapping[str, Any] | None = None,
@@ -533,8 +559,10 @@ def generate_symbol_signals_v2(
     cooldown_bars = max(1, int(round(cooldown_min / tm)))
     metrics_sorted = sorted(metrics, key=lambda m: int(m.get("event_ts_ms") or 0))
     funding_sorted = sorted(funding, key=lambda f: int(f.get("event_ts_ms") or 0))
+    premium_sorted = sorted(premium_index, key=lambda p: int(p.get("close_time") or p.get("open_time") or 0))
     metrics_ts = [int(m.get("event_ts_ms") or 0) for m in metrics_sorted]
     funding_ts = [int(f.get("event_ts_ms") or 0) for f in funding_sorted]
+    premium_ts = [int(p.get("close_time") or p.get("open_time") or 0) for p in premium_sorted]
 
     signals_by_strategy: dict[str, list[dict[str, Any]]] = {sid: [] for sid in STRATEGY_IDS}
     status_counts: dict[str, dict[str, int]] = {sid: {} for sid in STRATEGY_IDS}
@@ -548,6 +576,7 @@ def generate_symbol_signals_v2(
             sym, bars, i, interval_minutes=tm,
             metrics=metrics_sorted, metrics_ts=metrics_ts,
             funding=funding_sorted, funding_ts=funding_ts,
+            premium_index=premium_sorted, premium_index_ts=premium_ts,
         )
         reg = classify_orderflow_regime_v2(
             fused["features"], quality_score=fused["quality"]["score"], symbol=sym,

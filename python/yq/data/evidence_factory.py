@@ -1145,7 +1145,7 @@ def _http_get_json(url: str, *, timeout: float = 10.0) -> tuple[int, Any, dict[s
         raise
 
 
-def fetch_depth_snapshot(symbol: str, *, limit: int = 1000, timeout: float = 10.0,
+def fetch_depth_snapshot(symbol: str, *, limit: int = 1000, timeout: float = 15.0,
                          rest_base: str = DEFAULT_REST_BASE) -> dict[str, Any]:
     q = urllib.parse.urlencode({"symbol": symbol.upper(), "limit": int(limit)})
     status, data, _ = _http_get_json(f"{rest_base}/fapi/v1/depth?{q}", timeout=timeout)
@@ -1163,7 +1163,11 @@ class BinancePublicStreamCollector:
                  endpoint_public: str | None = None, endpoint_market: str | None = None,
                  rest_base: str = DEFAULT_REST_BASE,
                  reconnect_base_s: float = 0.5, reconnect_max_s: float = 30.0,
-                 ws_connect: Any | None = None) -> None:
+                 ws_connect: Any | None = None,
+                 ws_open_timeout: float = 30.0,
+                 ws_close_timeout: float = 5.0,
+                 depth_snapshot_timeout: float = 15.0,
+                 connect_stagger_s: tuple[float, float] = (0.5, 1.5)) -> None:
         self.symbols = [str(s).upper() for s in symbols]
         self.writer = writer
         # event groups: aggTrade, bookTicker, depth@100ms, markPrice@1s, forceOrder
@@ -1178,6 +1182,10 @@ class BinancePublicStreamCollector:
         self.reconnect_base_s = reconnect_base_s
         self.reconnect_max_s = reconnect_max_s
         self.ws_connect = ws_connect
+        self.ws_open_timeout = float(ws_open_timeout)
+        self.ws_close_timeout = float(ws_close_timeout)
+        self.depth_snapshot_timeout = float(depth_snapshot_timeout)
+        self.connect_stagger_s = (float(connect_stagger_s[0]), float(connect_stagger_s[1]))
         self.stop_event = threading.Event()
         self.queue = BoundedQueue(int(writer.quota.get("queue_maxsize", 20000)))
         self.l2 = {s: L2BookSync(s, buffer_limit=int(writer.quota.get("l2_buffer_max", 5000)))
@@ -1248,7 +1256,8 @@ class BinancePublicStreamCollector:
 
     async def _resync(self, sym: str) -> None:
         try:
-            snap = await asyncio.to_thread(fetch_depth_snapshot, sym, rest_base=self.rest_base)
+            snap = await asyncio.to_thread(fetch_depth_snapshot, sym, rest_base=self.rest_base,
+                                          timeout=self.depth_snapshot_timeout)
             last_id = int(snap.get("lastUpdateId"))
             self.stats["depth_snapshots_fetched"] += 1
             tracker = self.l2[sym]
@@ -1352,9 +1361,10 @@ class BinancePublicStreamCollector:
                     # do not trigger false-positive client disconnects.
                     cm = websockets.connect(
                         url,
+                        open_timeout=self.ws_open_timeout,
+                        close_timeout=self.ws_close_timeout,
                         ping_interval=60,
                         ping_timeout=45,
-                        close_timeout=2,
                         max_queue=8192,
                     )
                 async with cm as ws:
@@ -1400,8 +1410,12 @@ class BinancePublicStreamCollector:
     async def run_async(self, duration_sec: float | None = None) -> dict[str, Any]:
         deadline = time.monotonic() + float(duration_sec if duration_sec is not None else 3600)
         plan = self._plan()
-        tasks = [asyncio.create_task(self._stream_endpoint(name, p["url"], deadline))
-                 for name, p in plan.items()]
+        import random
+        tasks = []
+        for i, (name, p) in enumerate(plan.items()):
+            if i > 0:
+                await asyncio.sleep(random.uniform(self.connect_stagger_s[0], self.connect_stagger_s[1]))
+            tasks.append(asyncio.create_task(self._stream_endpoint(name, p["url"], deadline)))
         flusher = asyncio.create_task(self._flush_loop(deadline))
         while tasks and time.monotonic() < deadline and not self.stop_event.is_set():
             await asyncio.sleep(0.1)
