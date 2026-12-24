@@ -210,3 +210,28 @@ ul.clean li { margin-bottom: 4px; }
   body { overflow: auto; }
   .grid-2 { grid-template-columns: 1fr; }
 }
+
+/* ---------- Phase 16 status banner ---------- */
+.p16-banner {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 8px 14px;
+  margin: 0 0 10px 0;
+  background: #1a1f2e;
+  border: 1px solid #2a3f60;
+  border-radius: 8px;
+  font-size: 12px;
+}
+.p16-badge {
+  padding: 3px 9px;
+  border-radius: 10px;
+  font-weight: 700;
+  font-size: 11px;
+  letter-spacing: .4px;
+}
+.p16-locked { background: #3b1a1a; color: #f85149; border: 1px solid #da3633; }
+.p16-item { color: #c9d1d9; }
+.p16-item strong { color: #f0f6fc; }
+.p16-kill { margin-left: auto; }

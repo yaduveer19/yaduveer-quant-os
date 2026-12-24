@@ -1,0 +1,44 @@
+{
+  "phase": "phase16",
+  "live_authorized": "UNREACHABLE",
+  "testnet_base_url": "https://testnet.binancefuture.com",
+  "mainnet_blocked_verified": true,
+  "server_time": {
+    "serverTime": 1798127496388
+  },
+  "btc_price": {
+    "price": "49237.50",
+    "symbol": "BTCUSDT",
+    "time": 1798127494079
+  },
+  "shadow_dry_run_order": {
+    "ok": true,
+    "mode": "SHADOW_DRY_RUN",
+    "order_id": "SIM-1",
+    "symbol": "BTCUSDT",
+    "side": "BUY",
+    "type": "MARKET",
+    "quantity": 0.001,
+    "price": 50000.0,
+    "status": "FILLED"
+  },
+  "kill_switch": {
+    "ok": true,
+    "mode": "SHADOW_DRY_RUN",
+    "kill_switch_active": true,
+    "cancelled_orders": 0,
+    "closed_positions": [
+      {
+        "symbol": "BTCUSDT",
+        "quantity": 0.001,
+        "side": "SELL"
+      }
+    ]
+  },
+  "audit_log_written": true,
+  "errors": [],
+  "audit_entries": 5,
+  "mode": "SHADOW_DRY_RUN",
+  "completed_at_utc": "2026-12-24T15:51:37Z",
+  "ok": true
+}

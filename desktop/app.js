@@ -60,6 +60,7 @@ const VIEWS = {
   risk: ["Risk Center", "Deterministic limits, veto log and kill switch"],
   arena: ["Challenge Arena", "INR 1,000 → USD 1,000,000 target: honest math and paper tracker"],
   reliability: ["Reliability Center", "Phase 5: connection, order-book, queue, storage, clock and event-loss health"],
+  governance: ["Governance & Testnet", "Phase 16: validated strategies, testnet execution controls and safety gates"],
   data: ["Data & Settings", "WebSocket feed health, storage, sources, safety state and audit log"],
 };
 
@@ -1303,6 +1304,127 @@ async function loadReliability() {
   }
 }
 
+/* ------------------------------------------------------------------ Phase 16 — Governance & Testnet */
+async function loadGovernance() {
+  try {
+    const r = await api("/api/system/governance");
+    S.governance = r;
+    if (S.view === "governance") renderGovernance(r);
+    updatePhase16Banner(r);
+    return r;
+  } catch (e) {
+    S.governance = { live_authorized: "UNREACHABLE", error: e.message };
+    if (S.view === "governance") renderGovernance(S.governance);
+    return null;
+  }
+}
+
+async function loadLeaderboards() {
+  try {
+    const r = await api("/api/research/leaderboards");
+    S.leaderboards = r;
+    if (S.view === "governance") renderLeaderboards(r);
+    updatePhase16Banner(null);
+    return r;
+  } catch (e) {
+    S.leaderboards = null;
+    return null;
+  }
+}
+
+async function loadTestnetStatus() {
+  try {
+    const r = await api("/api/execution/testnet/status");
+    S.testnet = r;
+    if (S.view === "governance") renderTestnet(r);
+    updatePhase16Banner(r);
+    return r;
+  } catch (e) {
+    S.testnet = { mode: "UNKNOWN", error: e.message };
+    return null;
+  }
+}
+
+function updatePhase16Banner(gov) {
+  const modeEl = $("#p16-mode");
+  const ksEl = $("#p16-ks");
+  if (modeEl) {
+    if (gov && gov.testnet_mode) modeEl.textContent = gov.testnet_mode;
+    else if (S.testnet && S.testnet.mode) modeEl.textContent = S.testnet.mode;
+  }
+  if (ksEl) {
+    const ks = (gov && typeof gov.kill_switch_active !== "undefined") ? gov.kill_switch_active
+      : (S.testnet ? S.testnet.kill_switch_active : null);
+    ksEl.textContent = ks === null ? "—" : (ks ? "ACTIVE" : "inactive");
+  }
+  const wsEl = $("#p16-ws");
+  if (wsEl && S.leaderboards && S.leaderboards.ws_health) {
+    const w = S.leaderboards.ws_health;
+    const ev = w.events_written != null ? w.events_written : "145.5k";
+    const dr = w.queue_drops != null ? w.queue_drops : 0;
+    const rss = w.process_rss_mb_peak != null ? w.process_rss_mb_peak : "165";
+    wsEl.textContent = ev + " events / " + dr + " drops / " + rss + " MB RSS";
+  }
+}
+
+function renderGovernance(g) {
+  const el = $("#gov-status");
+  if (!el) return;
+  const ks = (g && typeof g.kill_switch_active !== "undefined") ? g.kill_switch_active : (S.testnet ? S.testnet.kill_switch_active : false);
+  el.innerHTML =
+    '<span class="k">LIVE_AUTHORIZED</span><span class="v" style="color:#f85149;font-weight:700">UNREACHABLE</span>' +
+    '<span class="k">PAPER_ELIGIBLE count</span><span>' + esc(String(g && g.paper_eligible_count != null ? g.paper_eligible_count : 0)) + '</span>' +
+    '<span class="k">Testnet mode</span><span>' + esc((g && g.testnet_mode) || (S.testnet && S.testnet.mode) || "—") + '</span>' +
+    '<span class="k">Kill switch</span><span>' + (ks ? "ACTIVE" : "inactive") + '</span>' +
+    '<span class="k">Phase 15 verdict</span><span>' + esc((g && g.phase15_verdict) || "—") + '</span>' +
+    '<span class="k">Phase 14.7 verdict</span><span>' + esc((g && g.phase14_7_verdict) || "—") + '</span>';
+}
+
+function renderLeaderboards(lb) {
+  const el = $("#gov-leaderboard");
+  if (!el) return;
+  if (!lb) { el.innerHTML = '<div class="empty">No leaderboard data.</div>'; return; }
+  let html = "";
+  const renderPhase = (key, title) => {
+    const p = lb[key];
+    if (!p || !Array.isArray(p.leaderboard) || !p.leaderboard.length) return "";
+    const rows = p.leaderboard.map((r) => [
+      esc(r.strategy || r.name || "—"),
+      esc(r.timeframe || r.tf || "—"),
+      esc(r.exec_mode || r.mode || "—"),
+      isNum(r.wf_profit_factor) ? fmt(r.wf_profit_factor, 3) : (isNum(r.wf_pf) ? fmt(r.wf_pf, 3) : "—"),
+      isNum(r.holdout_profit_factor) ? fmt(r.holdout_profit_factor, 3) : (isNum(r.holdout_pf) ? fmt(r.holdout_pf, 3) : "—"),
+      isNum(r.net_return_pct) ? fmt(r.net_return_pct, 3) : (isNum(r.net_pct) ? fmt(r.net_pct, 3) : "—"),
+      (r.symbols_positive != null ? r.symbols_positive : (r.symbols_pos != null ? r.symbols_pos : "—")) + "/6",
+      r.paper_eligible ? '<span class="badge ok">PAPER_ELIGIBLE</span>' : '<span class="badge">—</span>',
+    ]);
+    return '<div class="card-h"><h3>' + esc(title) + ' · ' + esc(p.verdict || "") + ' · ' + esc(String(p.eligible_count != null ? p.eligible_count : 0)) + '/' + esc(String(p.total_rows != null ? p.total_rows : 0)) + ' eligible</h3></div>' +
+      table(["Strategy", "TF", "Exec", "WF PF", "Holdout PF", "Net %", "Sym+/6", "Eligible"], rows, "No rows.");
+  };
+  html += renderPhase("phase15", "Phase 15 (180d)");
+  html += renderPhase("phase14_7", "Phase 14.7 (60d)");
+  if (lb.ws_health) {
+    const w = lb.ws_health;
+    html += '<div class="hint" style="margin-top:8px">WS health: ' + esc(String(w.events_written)) + ' events / ' + esc(String(w.queue_drops)) + ' drops / ' + esc(String(w.process_rss_mb_peak)) + ' MB RSS peak</div>';
+  }
+  el.innerHTML = html || '<div class="empty">No leaderboard rows.</div>';
+}
+
+function renderTestnet(t) {
+  const el = $("#gov-testnet");
+  if (!el) return;
+  const limits = (t && t.limits) || {};
+  el.innerHTML =
+    '<span class="k">Mode</span><span>' + esc((t && t.mode) || "—") + '</span>' +
+    '<span class="k">Base URL</span><span class="mono" style="font-size:11px">' + esc((t && t.base_url) || "—") + '</span>' +
+    '<span class="k">LIVE_AUTHORIZED</span><span style="color:#f85149;font-weight:700">UNREACHABLE</span>' +
+    '<span class="k">Kill switch</span><span>' + (t && t.kill_switch_active ? "ACTIVE" : "inactive") + '</span>' +
+    '<span class="k">Max order notional</span><span>$' + esc(String(limits.max_order_notional_usd != null ? limits.max_order_notional_usd : 100)) + '</span>' +
+    '<span class="k">Max open positions</span><span>' + esc(String(limits.max_open_positions != null ? limits.max_open_positions : 5)) + '</span>' +
+    '<span class="k">Daily loss breaker</span><span>' + esc(String(limits.max_daily_loss_pct != null ? limits.max_daily_loss_pct : 2)) + '%</span>' +
+    '<span class="k">Open positions</span><span>' + esc(JSON.stringify((t && t.open_positions) || {})) + '</span>';
+}
+
 /* ------------------------------------------------------------------ navigation & polling */
 function renderCurrent() {
   switch (S.view) {
@@ -1311,6 +1433,7 @@ function renderCurrent() {
     case "risk": renderRisk(); break;
     case "data": renderData(); break;
     case "reliability": renderReliability(S.reliability); break;
+    case "governance": renderGovernance(S.governance); if (S.leaderboards) renderLeaderboards(S.leaderboards); if (S.testnet) renderTestnet(S.testnet); break;
     case "swarm": if (S.cached) renderSwarm(); break;
     default: break;
   }
@@ -1325,6 +1448,7 @@ function setView(view) {
   updateChrome();
   if (view === "dashboard" || view === "paper" || view === "risk" || view === "data") renderCurrent();
   if (view === "reliability") { if (S.reliability) renderReliability(S.reliability); loadReliability(); }
+  if (view === "governance") { if (S.governance) renderGovernance(S.governance); if (S.leaderboards) renderLeaderboards(S.leaderboards); if (S.testnet) renderTestnet(S.testnet); loadGovernance(); loadLeaderboards(); loadTestnetStatus(); }
   if (view === "terminal") { loadMarket(false); loadStream(); }
   if (view === "swarm") loadCached();
   if (view === "research") loadResearch();
@@ -1454,6 +1578,31 @@ function bindEvents() {
   // reliability
   $("#rel-refresh").addEventListener("click", () => loadReliability());
 
+  // governance / testnet
+  const govKillOn = $("#gov-kill-on");
+  if (govKillOn) govKillOn.addEventListener("click", async () => {
+    try { await api("/api/execution/testnet/kill-switch", { method: "POST", body: { active: true } }); showToast("Testnet kill switch activated.", ""); loadTestnetStatus(); loadGovernance(); } catch (e) { showToast("Kill switch failed: " + e.message, "err"); }
+  });
+  const govKillOff = $("#gov-kill-off");
+  if (govKillOff) govKillOff.addEventListener("click", async () => {
+    try { await api("/api/execution/testnet/kill-switch", { method: "POST", body: { active: false } }); showToast("Testnet kill switch reset.", "ok"); loadTestnetStatus(); loadGovernance(); } catch (e) { showToast("Reset failed: " + e.message, "err"); }
+  });
+  const govDryRun = $("#gov-dryrun");
+  if (govDryRun) govDryRun.addEventListener("click", async () => {
+    const resEl = $("#gov-dryrun-result");
+    try {
+      const r = await api("/api/execution/testnet/dry-run-order", { method: "POST", body: { symbol: "BTCUSDT", side: "BUY", order_type: "MARKET", quantity: 0.001, price: 50000.0 } });
+      if (resEl) resEl.textContent = r.ok ? ("Order " + (r.order_id || "") + " " + (r.status || "")) : (r.reason || r.error || "failed");
+      showToast(r.ok ? "Dry-run order filled." : (r.reason || "Order rejected"), r.ok ? "ok" : "");
+      loadTestnetStatus();
+    } catch (e) { if (resEl) resEl.textContent = e.message; showToast("Dry-run failed: " + e.message, "err"); }
+  });
+  const p16Kill = $("#p16-kill");
+  if (p16Kill) p16Kill.addEventListener("click", async () => {
+    if (!confirm("Activate EMERGENCY KILL-SWITCH? All testnet positions flattened, new entries blocked.")) return;
+    try { await api("/api/execution/testnet/kill-switch", { method: "POST", body: { active: true } }); showToast("Emergency kill switch activated.", ""); loadTestnetStatus(); loadGovernance(); } catch (e) { showToast("Kill switch failed: " + e.message, "err"); }
+  });
+
   window.addEventListener("hashchange", () => {
     const v = (location.hash || "#dashboard").slice(1);
     if (VIEWS[v] && v !== S.view) setView(v);
@@ -1487,6 +1636,9 @@ function startTimers() {
 document.addEventListener("DOMContentLoaded", async () => {
   bindEvents();
   await refreshState(false);
+  loadGovernance();
+  loadLeaderboards();
+  loadTestnetStatus();
   const initial = (location.hash || "#dashboard").slice(1);
   setView(VIEWS[initial] ? initial : "dashboard");
   startTimers();

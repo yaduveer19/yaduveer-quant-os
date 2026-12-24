@@ -19,6 +19,17 @@ from .service import INTERVALS, SYMBOL_RE, QuantOS, json_safe
 
 _os_instance: QuantOS | None = None
 
+# Phase 16 testnet client (lazy)
+_testnet_client = None
+
+
+def get_testnet_client():
+    global _testnet_client
+    if _testnet_client is None:
+        from .execution.binance_testnet import get_testnet_client as _gtc
+        _testnet_client = _gtc()
+    return _testnet_client
+
 
 def get_os() -> QuantOS:
     global _os_instance
@@ -279,6 +290,125 @@ def paper_close(req: CloseRequest):
 @app.post("/api/review")
 def review(req: ReviewRequest):
     return get_os().llm_review(req.symbol)
+
+
+# ---------------------------------------------------------------------------
+# Phase 16 — Testnet execution + governance + leaderboards
+# ---------------------------------------------------------------------------
+
+import json as _json
+from pathlib import Path as _Path
+
+_REPORTS_DIR = _Path(__file__).resolve().parents[2] / "reports"
+
+
+def _load_report(name: str):
+    p = _REPORTS_DIR / name
+    if not p.exists():
+        return None
+    try:
+        return _json.loads(p.read_text(encoding="utf-8"))
+    except Exception:
+        return None
+
+
+@app.get("/api/system/governance")
+def system_governance():
+    p15 = _load_report("phase15/PHASE15_STATUS.json")
+    p14 = _load_report("phase14_7/PHASE14_7_STATUS.json")
+    client = get_testnet_client()
+    eligible = 0
+    if p15 and isinstance(p15, dict):
+        # try to count from validation file
+        v = _load_report("phase15/STRATEGY_VALIDATION_180D.json")
+        if isinstance(v, dict):
+            eligible += len(v.get("eligible_rows", []) or [])
+    if p14 and isinstance(p14, dict):
+        v = _load_report("phase14_7/STRATEGY_VALIDATION_60D.json")
+        if isinstance(v, dict):
+            eligible += len(v.get("eligible_rows", []) or [])
+    return {
+        "live_authorized": "UNREACHABLE",
+        "paper_eligible_count": eligible,
+        "testnet_mode": client.mode,
+        "kill_switch_active": client.kill_switch_active,
+        "phase15_verdict": (p15 or {}).get("verdict"),
+        "phase14_7_verdict": (p14 or {}).get("verdict"),
+    }
+
+
+@app.get("/api/research/leaderboards")
+def research_leaderboards():
+    v15 = _load_report("phase15/STRATEGY_VALIDATION_180D.json")
+    v14 = _load_report("phase14_7/STRATEGY_VALIDATION_60D.json")
+    ws = _load_report("phase14_7/ws_startup_check_2m.json")
+    out = {"live_authorized": "UNREACHABLE", "phase15": None, "phase14_7": None, "ws_health": None}
+    if isinstance(v15, dict):
+        out["phase15"] = {
+            "phase": v15.get("phase"),
+            "verdict": (v15.get("summary") or {}).get("verdict"),
+            "eligible_count": (v15.get("summary") or {}).get("eligible_count"),
+            "total_rows": (v15.get("summary") or {}).get("total_rows"),
+            "leaderboard": v15.get("leaderboard", []),
+        }
+    if isinstance(v14, dict):
+        out["phase14_7"] = {
+            "phase": v14.get("phase"),
+            "verdict": (v14.get("summary") or {}).get("verdict"),
+            "eligible_count": (v14.get("summary") or {}).get("eligible_count"),
+            "total_rows": (v14.get("summary") or {}).get("total_rows"),
+            "leaderboard": v14.get("leaderboard", []),
+        }
+    if isinstance(ws, dict):
+        m = ws.get("metrics") or {}
+        out["ws_health"] = {
+            "events_written": m.get("events_written"),
+            "queue_drops": m.get("queue_drops"),
+            "process_rss_mb_peak": m.get("process_rss_mb_peak"),
+            "events_per_sec": m.get("events_per_sec"),
+        }
+    return out
+
+
+class TestnetKillSwitchRequest(BaseModel):
+    active: bool = True
+
+
+class TestnetDryRunOrderRequest(BaseModel):
+    symbol: str = "BTCUSDT"
+    side: str = "BUY"
+    order_type: str = "MARKET"
+    quantity: float = 0.001
+    price: float | None = None
+
+
+@app.get("/api/execution/testnet/status")
+def testnet_status():
+    client = get_testnet_client()
+    return client.status()
+
+
+@app.post("/api/execution/testnet/kill-switch")
+def testnet_kill_switch(req: TestnetKillSwitchRequest = None):
+    client = get_testnet_client()
+    if req is not None and req.active is False:
+        return client.reset_kill_switch()
+    # default: activate
+    if req is None:
+        return client.activate_kill_switch()
+    return client.activate_kill_switch() if req.active else client.reset_kill_switch()
+
+
+@app.post("/api/execution/testnet/dry-run-order")
+def testnet_dry_run_order(req: TestnetDryRunOrderRequest):
+    client = get_testnet_client()
+    return client.place_order(
+        symbol=req.symbol,
+        side=req.side,
+        order_type=req.order_type,
+        quantity=req.quantity,
+        price=req.price,
+    )
 
 
 @app.get("/")

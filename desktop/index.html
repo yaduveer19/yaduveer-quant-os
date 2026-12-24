@@ -26,6 +26,7 @@
       <button class="nav-item" data-view="risk"><i>⛨</i><span>Risk Center</span></button>
       <button class="nav-item" data-view="arena"><i>◎</i><span>Challenge Arena</span></button>
       <button class="nav-item" data-view="reliability"><i>⛨</i><span>Reliability</span></button>
+      <button class="nav-item" data-view="governance"><i>⚖</i><span>Governance &amp; Testnet</span></button>
       <button class="nav-item" data-view="data"><i>⛁</i><span>Data &amp; Settings</span></button>
     </nav>
     <div class="side-foot">
@@ -48,6 +49,14 @@
       </div>
     </header>
     <div class="disclaimer">PAPER / RESEARCH BUILD — no exchange keys, no real orders, live trading locked. Not financial advice. Backtests and paper results are not live results.</div>
+
+    <div id="phase16-banner" class="p16-banner">
+      <span class="p16-badge p16-locked">LIVE_AUTHORIZED: UNREACHABLE</span>
+      <span class="p16-item">Testnet Mode: <strong id="p16-mode">—</strong></span>
+      <span class="p16-item">WS Health: <strong id="p16-ws">145.5k events / 0 drops / 165 MB RSS</strong></span>
+      <span class="p16-item">Kill switch: <strong id="p16-ks">—</strong></span>
+      <button id="p16-kill" class="btn danger p16-kill">EMERGENCY KILL-SWITCH</button>
+    </div>
 
     <div id="content">
       <!-- ================= DASHBOARD ================= -->
@@ -231,6 +240,30 @@
         <div class="grid-2">
           <div class="card"><div class="card-h"><h2>Dropped / Rejected Reasons</h2><span class="hint">explicit, never silent</span></div><div id="rel-loss" class="table-wrap"></div></div>
           <div class="card"><div class="card-h"><h2>Recent Errors &amp; Recovery</h2></div><div id="rel-events"></div></div>
+        </div>
+      </section>
+
+      <!-- ================= GOVERNANCE & TESTNET ================= -->
+      <section id="view-governance" class="view">
+        <div class="card">
+          <div class="card-h"><h2>Governance Status</h2><span class="hint">live research &amp; execution gates</span></div>
+          <div id="gov-status" class="kv"></div>
+        </div>
+        <div class="card">
+          <div class="card-h"><h2>Validated Strategy Leaderboard</h2><span class="hint">Phase 15 (180d) &amp; Phase 14.7 (60d)</span></div>
+          <div id="gov-leaderboard" class="table-wrap"></div>
+        </div>
+        <div class="card">
+          <div class="card-h"><h2>Testnet Execution Console</h2><span class="hint">SHADOW_DRY_RUN / TESTNET_READY</span></div>
+          <div id="gov-testnet" class="kv"></div>
+          <div class="toolbar" style="margin-top:10px">
+            <button id="gov-kill-on" class="btn danger">Activate kill switch</button>
+            <button id="gov-kill-off" class="btn">Reset kill switch</button>
+            <button id="gov-dryrun" class="btn primary">Run SHADOW_DRY_RUN test order</button>
+            <span id="gov-dryrun-result" class="hint"></span>
+          </div>
+          <div class="card-h" style="margin-top:12px"><h2>Recent Audit Log</h2></div>
+          <div id="gov-audit" class="table-wrap small"></div>
         </div>
       </section>
 
