@@ -403,13 +403,26 @@ def _write_parquet(records: list[dict[str, Any]], dest: Path) -> dict[str, Any]:
     }
 
 
-def fetch_funding_rest(symbol: str, limit: int = 200, timeout_s: float = 15.0) -> list[dict[str, Any]]:
+def fetch_funding_rest(symbol: str, limit: int = 200, timeout_s: float = 15.0,
+                       retries: int = 2) -> list[dict[str, Any]]:
     """Fetch recent public Binance USD-M funding rate history via REST."""
     sym = symbol.upper()
     url = f"{BINANCE_FAPI_BASE}/fapi/v1/fundingRate?symbol={sym}&limit={int(limit)}"
-    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
-    with urllib.request.urlopen(req, timeout=timeout_s) as resp:
-        data = json.loads(resp.read().decode("utf-8"))
+    last_err: Exception | None = None
+    data: Any = None
+    for attempt in range(max(0, int(retries)) + 1):
+        req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+        try:
+            with urllib.request.urlopen(req, timeout=timeout_s) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+            last_err = None
+            break
+        except Exception as exc:
+            last_err = exc
+            if attempt < retries:
+                time.sleep(1.0 * (2 ** attempt))
+    if last_err is not None:
+        raise last_err
     out: list[dict[str, Any]] = []
     for item in data if isinstance(data, list) else []:
         try:
@@ -574,14 +587,24 @@ class BinanceVisionBackfiller:
         if include_funding:
             rel = f"funding/{sym}/latest.parquet"
             dest = self.root / rel
+            had_verified = self._is_verified(rel, dest)
             try:
-                recs = fetch_funding_rest(sym, limit=200)
+                recs = fetch_funding_rest(sym, limit=200, timeout_s=30.0, retries=2)
                 if recs:
                     meta = _write_parquet(recs, dest)
                     self._record_file(rel, meta, symbol=sym, kind="funding", date_str="latest")
                     stats["funding_rows"] = len(recs)
+                elif had_verified:
+                    stats["funding_rows_source"] = "cached_verified"
+                    stats["funding_cached_preserved"] = True
             except Exception as exc:
-                stats["errors"].append(f"funding[{sym}]: {type(exc).__name__}: {exc}")
+                if had_verified:
+                    # Keep the already verified local archive; do not overwrite it.
+                    stats["funding_rows_source"] = "cached_verified"
+                    stats["funding_cached_preserved"] = True
+                    stats["funding_errors"] = [f"funding[{sym}]: {type(exc).__name__}: {exc}"]
+                else:
+                    stats["errors"].append(f"funding[{sym}]: {type(exc).__name__}: {exc}")
 
         return stats
 

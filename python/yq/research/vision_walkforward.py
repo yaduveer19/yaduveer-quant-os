@@ -74,6 +74,23 @@ def _atr(bars: Sequence[dict[str, Any]], end_i: int, period: int = 14) -> float:
     return max(1e-8, _mean(trs))
 
 
+def extract_cost_grid_rows(cs: Mapping[str, Any] | None) -> list[dict[str, Any]]:
+    """Return metric rows from ``orderflow_cost_sensitivity`` output.
+
+    The backtester stores per-cost metrics under ``"rows"`` and the cost settings
+    under ``"cost_grid"``. Older code looked for ``"grid"`` and silently produced
+    no metrics, which blanked ``Base Cost Avg %`` in the leaderboard.
+    """
+    if not isinstance(cs, Mapping):
+        return []
+    for key in ("rows", "grid"):
+        val = cs.get(key)
+        if isinstance(val, list) and val and all(isinstance(r, Mapping) for r in val):
+            if any(("net_return_pct" in r) or ("trades" in r) for r in val):
+                return [dict(r) for r in val]
+    return []
+
+
 def _latest_asof(records: Sequence[dict[str, Any]], ts_list: Sequence[int], ts_ms: int) -> dict[str, Any] | None:
     """Return latest record with event_ts_ms <= ts_ms (strictly causal)."""
     if not records:
@@ -482,9 +499,12 @@ def run_vision_walk_forward(
         for bname in ("buy_and_hold", "flat", "momentum", "mean_reversion", "random_entry"):
             bres = run_baseline_backtest(bname, bt_bars, symbol=sym, interval="5m", starting_equity=starting_equity)
             m = bres.get("metrics") or {}
+            net_ret = m.get("total_net_return_pct")
+            if net_ret is None:
+                net_ret = m.get("net_return_pct")
             sym_baselines[bname] = {
                 "trades": len(bres.get("trades") or []),
-                "net_return_pct": m.get("net_return_pct"),
+                "net_return_pct": net_ret,
                 "max_drawdown_pct": m.get("max_drawdown_pct"),
             }
         baselines_summary[sym] = sym_baselines
@@ -541,8 +561,10 @@ def run_vision_walk_forward(
                 cost_grid=DEFAULT_COST_GRID,
             )
             cs_map: dict[str, Any] = {}
-            for row in cs.get("grid") or []:
+            for row in extract_cost_grid_rows(cs):
                 lbl = str(row.get("label") or "")
+                if not lbl:
+                    continue
                 nr = float(row.get("net_return_pct") or 0.0)
                 cs_map[lbl] = nr
                 if lbl in agg["cost_grid_net_returns"]:
@@ -613,8 +635,9 @@ def run_vision_walk_forward(
         wr = (len(wins) / n_tr * 100.0) if n_tr > 0 else None
 
         base_rets = agg["cost_grid_net_returns"].get("base") or []
+        high_rets = agg["cost_grid_net_returns"].get("high") or []
         cost_base_avg = round(_mean(base_rets), 4) if base_rets else None
-        cost_high_avg = round(_mean(agg["cost_grid_net_returns"].get("high") or []), 4) if base_rets else None
+        cost_high_avg = round(_mean(high_rets), 4) if high_rets else None
 
         promo_ev = {
             "trades": n_tr,
