@@ -493,7 +493,7 @@ class BinanceVisionBackfiller:
         self.root = Path(root) if root is not None else VISION_ROOT
         self.base_url = base_url.rstrip("/")
         self.manifest_path = self.root / "manifest.json"
-        self._manifest_lock = threading.Lock()
+        self._manifest_lock = threading.RLock()
         self.manifest: dict[str, Any] = self._load_manifest()
 
     def _load_manifest(self) -> dict[str, Any]:
