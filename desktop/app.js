@@ -61,6 +61,8 @@ const VIEWS = {
   arena: ["Challenge Arena", "INR 1,000 → USD 1,000,000 target: honest math and paper tracker"],
   reliability: ["Reliability Center", "Phase 5: connection, order-book, queue, storage, clock and event-loss health"],
   governance: ["Governance & Testnet", "Phase 16: validated strategies, testnet execution controls and safety gates"],
+  world: ["World Data & Harness", "Phase 17: multi-exchange ccxt snapshots + Fear & Greed + BTC dominance"],
+  harness: ["LLM Trading Harness", "Phase 17: 4-scenario multi-evaluation brain + decision history"],
   data: ["Data & Settings", "WebSocket feed health, storage, sources, safety state and audit log"],
 };
 
@@ -1425,6 +1427,116 @@ function renderTestnet(t) {
     '<span class="k">Open positions</span><span>' + esc(JSON.stringify((t && t.open_positions) || {})) + '</span>';
 }
 
+/* ------------------------------------------------------------------ Phase 17 — World Data & Harness */
+async function loadWorldSnapshot() {
+  try {
+    const r = await api("/api/world/snapshot");
+    S.world = r;
+    if (S.view === "world") renderWorld(r);
+    return r;
+  } catch (e) {
+    S.world = { symbols: {}, global: {}, error: e.message };
+    if (S.view === "world") renderWorld(S.world);
+    return null;
+  }
+}
+
+function renderWorld(w) {
+  const matrixEl = $("#world-matrix");
+  if (matrixEl) {
+    const syms = Object.keys((w && w.symbols) || {});
+    if (!syms.length) { matrixEl.innerHTML = '<div class="empty">No world data.</div>'; }
+    else {
+      const rows = syms.map((s) => {
+        const d = w.symbols[s] || {};
+        const exs = ["binance", "bybit", "okx"].map((ex) => {
+          const ed = d[ex] || {};
+          return esc(ex) + ": " + esc(String(ed.last != null ? ed.last : "—")) +
+            " (spread " + esc(String(ed.bid_ask_spread_bps != null ? ed.bid_ask_spread_bps : "—")) + " bps, " +
+            "funding " + esc(String(ed.funding_rate != null ? ed.funding_rate : "—")) + ")";
+        }).join(" · ");
+        return [esc(s), exs, esc(JSON.stringify(d.basis_bps || {}))];
+      });
+      matrixEl.innerHTML = table(["Symbol", "Per-exchange (price / spread / funding)", "Basis (bps)"], rows, "No data.");
+    }
+  }
+  const g = (w && w.global) || {};
+  const fgEl = $("#world-fg");
+  if (fgEl) fgEl.textContent = (g.fear_greed_index != null ? g.fear_greed_index : "—") + " " + (g.fear_greed_classification || "");
+  const domEl = $("#world-btc-dom");
+  if (domEl) domEl.textContent = (g.btc_dominance != null ? g.btc_dominance : "—") + "%";
+  const basisEl = $("#world-basis");
+  if (basisEl) basisEl.textContent = "see matrix";
+  const volEl = $("#world-volume");
+  if (volEl) volEl.textContent = (g.market_cap != null ? g.market_cap : "—") + " (market cap)";
+}
+
+async function loadHarnessHistory() {
+  try {
+    const r = await api("/api/harness/history");
+    S.harnessHistory = r;
+    if (S.view === "harness") renderHarnessHistory(r);
+    return r;
+  } catch (e) {
+    S.harnessHistory = null;
+    return null;
+  }
+}
+
+async function runHarnessEvaluation() {
+  const statusEl = $("#harness-status");
+  if (statusEl) statusEl.textContent = "Running…";
+  try {
+    const r = await api("/api/harness/evaluate");
+    S.harnessResult = r;
+    if (S.view === "harness") renderHarness(r);
+    if (statusEl) statusEl.textContent = "Done.";
+    return r;
+  } catch (e) {
+    if (statusEl) statusEl.textContent = "Error: " + e.message;
+    return null;
+  }
+}
+
+function renderHarness(r) {
+  const scenEl = $("#harness-scenarios");
+  if (scenEl) {
+    const scenarios = (r && r.scenarios) || {};
+    const rows = Object.keys(scenarios).map((k) => {
+      const s = scenarios[k] || {};
+      return [esc(k), esc(String(s.score != null ? s.score : "—")), esc(s.rationale || "")];
+    });
+    scenEl.innerHTML = table(["Scenario", "Score", "Rationale"], rows, "No scenarios.");
+  }
+  const decEl = $("#harness-decision");
+  if (decEl) {
+    const d = (r && r.llm_decision) || {};
+    decEl.innerHTML =
+      '<span class="k">Action</span><span>' + esc(d.action || "—") + '</span>' +
+      '<span class="k">Symbol</span><span>' + esc(d.symbol || "—") + '</span>' +
+      '<span class="k">Scenario</span><span>' + esc(d.scenario || "—") + '</span>' +
+      '<span class="k">Confidence</span><span>' + esc(String(d.confidence != null ? d.confidence : "—")) + '</span>' +
+      '<span class="k">Entry type</span><span>' + esc(d.entry_type || "—") + '</span>' +
+      '<span class="k">Stop loss bps</span><span>' + esc(String(d.stop_loss_bps != null ? d.stop_loss_bps : "—")) + '</span>' +
+      '<span class="k">Take profit bps</span><span>' + esc(String(d.take_profit_bps != null ? d.take_profit_bps : "—")) + '</span>' +
+      '<span class="k">Rationale</span><span>' + esc(d.rationale || "") + '</span>';
+  }
+  renderHarnessHistory(S.harnessHistory);
+}
+
+function renderHarnessHistory(h) {
+  const el = $("#harness-history");
+  if (!el) return;
+  if (!h || !Array.isArray(h.decisions) || !h.decisions.length) { el.innerHTML = '<div class="empty">No decisions yet.</div>'; return; }
+  const rows = h.decisions.slice(-20).reverse().map((d) => {
+    const ld = d.llm_decision || {};
+    return [esc(String(d.timestamp || "—")), esc(d.symbol || "—"), esc(ld.action || "—"),
+            esc(ld.scenario || "—"), esc(String(ld.confidence != null ? ld.confidence : "—")),
+            esc(ld.rationale || "")];
+  });
+  el.innerHTML = table(["Timestamp", "Symbol", "Action", "Scenario", "Confidence", "Rationale"], rows, "No decisions.");
+}
+
 /* ------------------------------------------------------------------ navigation & polling */
 function renderCurrent() {
   switch (S.view) {
@@ -1434,6 +1546,8 @@ function renderCurrent() {
     case "data": renderData(); break;
     case "reliability": renderReliability(S.reliability); break;
     case "governance": renderGovernance(S.governance); if (S.leaderboards) renderLeaderboards(S.leaderboards); if (S.testnet) renderTestnet(S.testnet); break;
+    case "world": renderWorld(S.world); break;
+    case "harness": renderHarness(S.harnessResult); break;
     case "swarm": if (S.cached) renderSwarm(); break;
     default: break;
   }
@@ -1449,6 +1563,8 @@ function setView(view) {
   if (view === "dashboard" || view === "paper" || view === "risk" || view === "data") renderCurrent();
   if (view === "reliability") { if (S.reliability) renderReliability(S.reliability); loadReliability(); }
   if (view === "governance") { if (S.governance) renderGovernance(S.governance); if (S.leaderboards) renderLeaderboards(S.leaderboards); if (S.testnet) renderTestnet(S.testnet); loadGovernance(); loadLeaderboards(); loadTestnetStatus(); }
+  if (view === "world") { if (S.world) renderWorld(S.world); loadWorldSnapshot(); }
+  if (view === "harness") { if (S.harnessResult) renderHarness(S.harnessResult); loadHarnessHistory(); }
   if (view === "terminal") { loadMarket(false); loadStream(); }
   if (view === "swarm") loadCached();
   if (view === "research") loadResearch();
@@ -1597,6 +1713,10 @@ function bindEvents() {
       loadTestnetStatus();
     } catch (e) { if (resEl) resEl.textContent = e.message; showToast("Dry-run failed: " + e.message, "err"); }
   });
+  const harnessRun = $("#harness-run");
+  if (harnessRun) harnessRun.addEventListener("click", async () => {
+    await runHarnessEvaluation();
+  });
   const p16Kill = $("#p16-kill");
   if (p16Kill) p16Kill.addEventListener("click", async () => {
     if (!confirm("Activate EMERGENCY KILL-SWITCH? All testnet positions flattened, new entries blocked.")) return;
@@ -1639,6 +1759,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   loadGovernance();
   loadLeaderboards();
   loadTestnetStatus();
+  loadWorldSnapshot();
   const initial = (location.hash || "#dashboard").slice(1);
   setView(VIEWS[initial] ? initial : "dashboard");
   startTimers();

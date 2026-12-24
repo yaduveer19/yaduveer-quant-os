@@ -27,6 +27,7 @@
       <button class="nav-item" data-view="arena"><i>◎</i><span>Challenge Arena</span></button>
       <button class="nav-item" data-view="reliability"><i>⛨</i><span>Reliability</span></button>
       <button class="nav-item" data-view="governance"><i>⚖</i><span>Governance &amp; Testnet</span></button>
+      <button class="nav-item" data-view="world"><i>🌍</i><span>World Data &amp; Harness</span></button>
       <button class="nav-item" data-view="data"><i>⛁</i><span>Data &amp; Settings</span></button>
     </nav>
     <div class="side-foot">
@@ -265,6 +266,29 @@
           <div class="card-h" style="margin-top:12px"><h2>Recent Audit Log</h2></div>
           <div id="gov-audit" class="table-wrap small"></div>
         </div>
+      </section>
+
+      <!-- ================= WORLD DATA & HARNESS ================= -->
+      <section id="view-world" class="view">
+        <div class="toolbar card">
+          <div class="card-h"><h2>Multi-Exchange Live Matrix</h2><span class="hint">Binance / Bybit / OKX + Fear &amp; Greed / BTC dominance</span></div>
+          <div id="world-matrix" class="table-wrap"></div>
+        </div>
+        <div class="grid-2">
+          <div class="card"><div class="card-h"><h2>Fear &amp; Greed Index</h2><span id="world-fg" class="kpi"></span></div><div class="card-h" style="margin-top:16px"><h2>BTC Dominance</h2><span id="world-btc-dom" class="kpi"></span></div></div>
+          <div class="card"><div class="card-h"><h2>Cross-Exchange Divergence (bps)</h2><span id="world-basis" class="kpi"></span></div><div class="card-h" style="margin-top:16px"><h2>24h Volume (USDT)</h2><span id="world-volume" class="kpi"></span></div></div>
+        </div>
+      </section>
+
+      <section id="view-harness" class="view">
+        <div class="toolbar card">
+          <div class="card-h"><h2>LLM Trading Harness Brain</h2><span class="hint">4-scenario multi-evaluation console</span></div>
+          <button id="harness-run" class="btn primary">Run Multi-Scenario Evaluation</button>
+          <span id="harness-status" class="hint"></span>
+        </div>
+        <div class="card"><div class="card-h"><h2>Scenario Scores</h2></div><div id="harness-scenarios" class="table-wrap"></div></div>
+        <div class="card"><div class="card-h"><h2>Decision</h2></div><div id="harness-decision" class="kv"></div></div>
+        <div class="card"><div class="card-h"><h2>Recent Decisions</h2></div><div id="harness-history" class="table-wrap small"></div></div>
       </section>
 
       <!-- ================= DATA ================= -->

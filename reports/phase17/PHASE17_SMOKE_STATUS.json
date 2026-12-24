@@ -1,0 +1,57 @@
+{
+  "phase": "phase17",
+  "live_authorized": "UNREACHABLE",
+  "exchanges_reached": [
+    "binance",
+    "bybit"
+  ],
+  "macro_data_fetched": true,
+  "harness_decision": {
+    "action": "FLAT",
+    "symbol": "BTCUSDT",
+    "scenario": "RISK_OFF_CHOP",
+    "confidence": 1.0,
+    "entry_type": "MARKET",
+    "stop_loss_bps": 0.0,
+    "take_profit_bps": 0.0,
+    "rationale": "Trend breakout: 4h trend=down, cross-exchange convergence=1.00, 1h momentum=0.0 bps"
+  },
+  "winning_scenario": "RISK_OFF_CHOP",
+  "live_lock_verified": true,
+  "shadow_dry_run_order": {
+    "ok": true,
+    "mode": "SHADOW_DRY_RUN",
+    "order_id": "SIM-1",
+    "symbol": "BTCUSDT",
+    "side": "BUY",
+    "type": "MARKET",
+    "quantity": 0.001,
+    "fill_price": 50010.0,
+    "fees_usd": 0.025,
+    "status": "FILLED"
+  },
+  "kill_switch_verified": true,
+  "errors": [],
+  "ok": true,
+  "fear_greed_index": 13.0,
+  "btc_dominance": null,
+  "scenario_scores": {
+    "SCENARIO_TREND_BREAKOUT": {
+      "score": 0.999,
+      "rationale": "Trend breakout: 4h trend=down, cross-exchange convergence=1.00, 1h momentum=0.0 bps"
+    },
+    "SCENARIO_CROWDED_SQUEEZE": {
+      "score": 0.004,
+      "rationale": "Crowded squeeze: funding extreme=0.01, max basis=8 bps, 1h mean-rev=0 bps"
+    },
+    "SCENARIO_MEAN_REVERSION": {
+      "score": 0.241,
+      "rationale": "Mean reversion: FGI=13.0, extreme=0.48, avg spread=8 bps, 1h exhaustion=0 bps"
+    },
+    "SCENARIO_RISK_OFF_CHOP": {
+      "score": 0.5,
+      "rationale": "Risk off chop: extreme fear=True, conflicting venues=0, chop score=0.00"
+    }
+  },
+  "completed_at_utc": "2026-12-24T18:03:28Z"
+}

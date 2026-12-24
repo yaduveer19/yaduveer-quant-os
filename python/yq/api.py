@@ -31,6 +31,30 @@ def get_testnet_client():
     return _testnet_client
 
 
+# Phase 17 unified engine (lazy)
+_unified_engine = None
+
+
+def get_unified_engine():
+    global _unified_engine
+    if _unified_engine is None:
+        from .execution.ccxt_executor import get_unified_engine as _gue
+        _unified_engine = _gue()
+    return _unified_engine
+
+
+# Phase 17 harness brain (lazy)
+_harness_brain = None
+
+
+def get_harness_brain():
+    global _harness_brain
+    if _harness_brain is None:
+        from .harness.trading_brain import TradingHarnessBrain
+        _harness_brain = TradingHarnessBrain()
+    return _harness_brain
+
+
 def get_os() -> QuantOS:
     global _os_instance
     if _os_instance is None:
@@ -409,6 +433,69 @@ def testnet_dry_run_order(req: TestnetDryRunOrderRequest):
         quantity=req.quantity,
         price=req.price,
     )
+
+
+# ---------------------------------------------------------------------------
+# Phase 17 — World Data Hub + Harness Brain + Unified Execution
+# ---------------------------------------------------------------------------
+
+
+@app.get("/api/world/snapshot")
+def world_snapshot():
+    """Phase 17: live multi-exchange ccxt + macro Fear & Greed snapshot."""
+    from .data.world_data_hub import build_unified_snapshot
+    return build_unified_snapshot()
+
+
+@app.post("/api/harness/evaluate")
+def harness_evaluate(symbol: str = Query(default="BTCUSDT")):
+    """Phase 17: run TradingHarnessBrain on live snapshot; returns 4 scenario scores + HarnessDecision."""
+    from .data.world_data_hub import build_unified_snapshot
+    snap = build_unified_snapshot()
+    brain = get_harness_brain()
+    sym = _symbol(symbol)
+    result = brain.evaluate(snap, symbol=sym)
+    return result
+
+
+@app.get("/api/harness/history")
+def harness_history():
+    """Phase 17: recent decisions from harness audit."""
+    brain = get_harness_brain()
+    return {"decisions": brain.recent_decisions(20)}
+
+
+@app.get("/api/execution/unified/status")
+def unified_execution_status():
+    """Phase 17: unified execution engine status."""
+    engine = get_unified_engine()
+    brain = get_harness_brain()
+    status = engine.status()
+    status["llm_brain_status"] = "LLM_CONNECTED" if brain.llm.connected else "QUANT_SYNTH_FALLBACK"
+    return status
+
+
+@app.post("/api/execution/unified/order")
+def unified_order(
+    symbol: str = Query(default="BTCUSDT"),
+    side: str = Query(default="BUY"),
+    order_type: str = Query(default="MARKET"),
+    quantity: float = Query(default=0.001),
+    price: float | None = Query(default=None),
+    stop_loss: float | None = Query(default=None),
+    take_profit: float | None = Query(default=None),
+    leverage: float | None = Query(default=None),
+):
+    """Phase 17: unified execution order (SHADOW_DRY_RUN by default)."""
+    engine = get_unified_engine()
+    sym = _symbol(symbol)
+    try:
+        return engine.place_order(
+            symbol=sym, side=side, order_type=order_type, quantity=quantity,
+            price=price, stop_loss=stop_loss, take_profit=take_profit, leverage=leverage,
+        )
+    except LiveExecutionBlockedError as e:
+        raise HTTPException(status_code=403, detail=str(e))
 
 
 @app.get("/")
