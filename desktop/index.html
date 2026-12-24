@@ -28,6 +28,7 @@
       <button class="nav-item" data-view="reliability"><i>⛨</i><span>Reliability</span></button>
       <button class="nav-item" data-view="governance"><i>⚖</i><span>Governance &amp; Testnet</span></button>
       <button class="nav-item" data-view="world"><i>🌍</i><span>World Data &amp; Harness</span></button>
+      <button class="nav-item" data-view="autopilot"><i>🤖</i><span>Auto-Pilot Harness</span></button>
       <button class="nav-item" data-view="data"><i>⛁</i><span>Data &amp; Settings</span></button>
     </nav>
     <div class="side-foot">
@@ -289,6 +290,31 @@
         <div class="card"><div class="card-h"><h2>Scenario Scores</h2></div><div id="harness-scenarios" class="table-wrap"></div></div>
         <div class="card"><div class="card-h"><h2>Decision</h2></div><div id="harness-decision" class="kv"></div></div>
         <div class="card"><div class="card-h"><h2>Recent Decisions</h2></div><div id="harness-history" class="table-wrap small"></div></div>
+      </section>
+
+      <!-- ================= AUTOPILOT ================= -->
+      <section id="view-autopilot" class="view">
+        <div class="toolbar card">
+          <div class="card-h"><h2>Auto-Pilot Harness Control Panel</h2><span class="hint">Autonomous trading harness · SHADOW_DRY_RUN by default</span></div>
+          <button id="autopilot-start" class="btn primary">Start Auto-Pilot</button>
+          <button id="autopilot-stop" class="btn danger">Stop Auto-Pilot</button>
+          <button id="autopilot-tick" class="btn">Run Single Cycle</button>
+          <span id="autopilot-status" class="hint"></span>
+        </div>
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-h"><h2>Live Status</h2></div>
+            <div id="autopilot-live" class="kv"></div>
+          </div>
+          <div class="card">
+            <div class="card-h"><h2>Open Positions</h2><span id="autopilot-pos-count" class="hint"></span></div>
+            <div id="autopilot-positions" class="table-wrap"></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-h"><h2>Live Decision / Execution Feed</h2><span class="hint">auto-refreshing every 5s when running</span></div>
+          <div id="autopilot-feed" class="table-wrap small"></div>
+        </div>
       </section>
 
       <!-- ================= DATA ================= -->

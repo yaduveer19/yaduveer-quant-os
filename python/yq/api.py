@@ -504,3 +504,48 @@ def index():
     if not index_path.exists():
         raise HTTPException(status_code=404, detail="Desktop UI not found.")
     return FileResponse(str(index_path), media_type="text/html")
+
+
+# ---------------------------------------------------------------------------
+# Phase 18 — Autonomous Trading Harness Loop
+# ---------------------------------------------------------------------------
+
+from .harness.autopilot_loop import get_autopilot, reset_autopilot
+
+
+class AutopilotStartRequest(BaseModel):
+    interval_seconds: int = Field(default=60, ge=5, le=3600)
+    min_confidence: float = Field(default=0.65, ge=0.0, le=1.0)
+
+
+@app.get("/api/autopilot/status")
+def autopilot_status():
+    """Phase 18: autopilot running state, cycle count, positions, PnL, events."""
+    ap = get_autopilot()
+    return ap.status()
+
+
+@app.post("/api/autopilot/start")
+def autopilot_start(req: AutopilotStartRequest = None):
+    """Phase 18: start the autonomous harness loop."""
+    ap = get_autopilot()
+    if req is not None:
+        if req.interval_seconds:
+            ap.interval_seconds = max(5, int(req.interval_seconds))
+        if req.min_confidence is not None:
+            ap.min_confidence = float(req.min_confidence)
+    return ap.start()
+
+
+@app.post("/api/autopilot/stop")
+def autopilot_stop():
+    """Phase 18: stop the autonomous harness loop."""
+    ap = get_autopilot()
+    return ap.stop()
+
+
+@app.post("/api/autopilot/tick")
+def autopilot_tick():
+    """Phase 18: trigger one immediate cycle."""
+    ap = get_autopilot()
+    return ap.run_once()

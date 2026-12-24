@@ -62,6 +62,7 @@ const VIEWS = {
   reliability: ["Reliability Center", "Phase 5: connection, order-book, queue, storage, clock and event-loss health"],
   governance: ["Governance & Testnet", "Phase 16: validated strategies, testnet execution controls and safety gates"],
   world: ["World Data & Harness", "Phase 17: multi-exchange ccxt snapshots + Fear & Greed + BTC dominance"],
+  autopilot: ["Auto-Pilot Harness", "Phase 18: autonomous trading harness loop with live SL/TP/trailing-stop"],
   harness: ["LLM Trading Harness", "Phase 17: 4-scenario multi-evaluation brain + decision history"],
   data: ["Data & Settings", "WebSocket feed health, storage, sources, safety state and audit log"],
 };
@@ -1537,6 +1538,111 @@ function renderHarnessHistory(h) {
   el.innerHTML = table(["Timestamp", "Symbol", "Action", "Scenario", "Confidence", "Rationale"], rows, "No decisions.");
 }
 
+/* ------------------------------------------------------------------ autopilot control panel */
+async function loadAutopilotStatus() {
+  try {
+    const r = await api("/api/autopilot/status");
+    S.autopilotStatus = r;
+    if (S.view === "autopilot") renderAutopilot(r);
+    return r;
+  } catch (e) {
+    S.autopilotStatus = null;
+    return null;
+  }
+}
+
+async function autopilotStart() {
+  const statusEl = $("#autopilot-status");
+  if (statusEl) statusEl.textContent = "Starting…";
+  try {
+    const r = await api("/api/autopilot/start", { method: "POST", body: { interval_seconds: 60, min_confidence: 0.65 } });
+    if (statusEl) statusEl.textContent = "Running.";
+    await loadAutopilotStatus();
+    startAutopilotPolling();
+  } catch (e) {
+    if (statusEl) statusEl.textContent = "Error: " + e.message;
+  }
+}
+
+async function autopilotStop() {
+  const statusEl = $("#autopilot-status");
+  if (statusEl) statusEl.textContent = "Stopping…";
+  try {
+    await api("/api/autopilot/stop", { method: "POST" });
+    if (statusEl) statusEl.textContent = "Stopped.";
+    stopAutopilotPolling();
+    await loadAutopilotStatus();
+  } catch (e) {
+    if (statusEl) statusEl.textContent = "Error: " + e.message;
+  }
+}
+
+async function autopilotTick() {
+  const statusEl = $("#autopilot-status");
+  if (statusEl) statusEl.textContent = "Running cycle…";
+  try {
+    const r = await api("/api/autopilot/tick", { method: "POST" });
+    if (statusEl) statusEl.textContent = "Cycle " + (r && r.cycle ? r.cycle : "") + " done.";
+    await loadAutopilotStatus();
+  } catch (e) {
+    if (statusEl) statusEl.textContent = "Error: " + e.message;
+  }
+}
+
+function renderAutopilot(r) {
+  const liveEl = $("#autopilot-live");
+  if (liveEl) {
+    const d = r || {};
+    liveEl.innerHTML =
+      '<span class="k">Running</span><span>' + (d.running ? "YES" : "NO") + '</span>' +
+      '<span class="k">Mode</span><span>' + esc(d.mode || "—") + '</span>' +
+      '<span class="k">Interval (s)</span><span>' + esc(String(d.interval_seconds != null ? d.interval_seconds : "—")) + '</span>' +
+      '<span class="k">Cycle count</span><span>' + esc(String(d.cycle_count != null ? d.cycle_count : "—")) + '</span>' +
+      '<span class="k">Min confidence</span><span>' + esc(String(d.min_confidence != null ? d.min_confidence : "—")) + '</span>' +
+      '<span class="k">Realized PnL</span><span>' + esc(String(d.realized_pnl != null ? d.realized_pnl : "—")) + '</span>' +
+      '<span class="k">Unrealized PnL</span><span>' + esc(String(d.unrealized_pnl != null ? d.unrealized_pnl : "—")) + '</span>' +
+      '<span class="k">Open positions</span><span>' + esc(String(Object.keys(d.open_positions || {}).length)) + '</span>' +
+      '<span class="k">Last tick</span><span>' + esc(String(d.last_tick_ts || "—")) + '</span>' +
+      '<span class="k">Last error</span><span>' + esc(d.last_error || "—") + '</span>';
+  }
+  const posEl = $("#autopilot-positions");
+  const posCount = $("#autopilot-pos-count");
+  if (posEl) {
+    const positions = (r && r.open_positions) || {};
+    const rows = Object.keys(positions).map((k) => {
+      const p = positions[k] || {};
+      return [esc(k), esc(p.side || "—"), esc(String(p.quantity != null ? p.quantity : "—")),
+              esc(String(p.entry_price != null ? p.entry_price : "—")),
+              esc(String(p.stop_loss != null ? p.stop_loss : "—")),
+              esc(String(p.take_profit != null ? p.take_profit : "—")),
+              esc(String(p.trailing_stop != null ? p.trailing_stop : "—"))];
+    });
+    if (posCount) posCount.textContent = Object.keys(positions).length + " open";
+    posEl.innerHTML = table(["Symbol", "Side", "Qty", "Entry", "SL", "TP", "Trail"], rows, "No open positions.");
+  }
+  const feedEl = $("#autopilot-feed");
+  if (feedEl) {
+    const events = (r && r.recent_events) || [];
+    const rows = events.slice(-50).reverse().map((e) => {
+      return [esc(String(e.ts_ms || e.timestamp || "—")), esc(e.type || "—"), esc(e.symbol || "—"),
+              esc(e.side || e.action || "—"), esc(String(e.confidence != null ? e.confidence : "—")),
+              esc(e.reason || e.scenario || e.fill_price || "—")];
+    });
+    feedEl.innerHTML = table(["Time", "Type", "Symbol", "Side/Action", "Conf", "Detail"], rows, "No events yet.");
+  }
+}
+
+let autopilotPollTimer = null;
+function startAutopilotPolling() {
+  if (autopilotPollTimer) return;
+  autopilotPollTimer = setInterval(async () => {
+    if (S.view === "autopilot") await loadAutopilotStatus();
+  }, 5000);
+}
+function stopAutopilotPolling() {
+  if (autopilotPollTimer) { clearInterval(autopilotPollTimer); autopilotPollTimer = null; }
+}
+
 /* ------------------------------------------------------------------ navigation & polling */
 function renderCurrent() {
   switch (S.view) {
@@ -1548,6 +1654,7 @@ function renderCurrent() {
     case "governance": renderGovernance(S.governance); if (S.leaderboards) renderLeaderboards(S.leaderboards); if (S.testnet) renderTestnet(S.testnet); break;
     case "world": renderWorld(S.world); break;
     case "harness": renderHarness(S.harnessResult); break;
+    case "autopilot": renderAutopilot(S.autopilotStatus); break;
     case "swarm": if (S.cached) renderSwarm(); break;
     default: break;
   }
@@ -1565,6 +1672,7 @@ function setView(view) {
   if (view === "governance") { if (S.governance) renderGovernance(S.governance); if (S.leaderboards) renderLeaderboards(S.leaderboards); if (S.testnet) renderTestnet(S.testnet); loadGovernance(); loadLeaderboards(); loadTestnetStatus(); }
   if (view === "world") { if (S.world) renderWorld(S.world); loadWorldSnapshot(); }
   if (view === "harness") { if (S.harnessResult) renderHarness(S.harnessResult); loadHarnessHistory(); }
+  if (view === "autopilot") { if (S.autopilotStatus) renderAutopilot(S.autopilotStatus); loadAutopilotStatus(); startAutopilotPolling(); }
   if (view === "terminal") { loadMarket(false); loadStream(); }
   if (view === "swarm") loadCached();
   if (view === "research") loadResearch();
@@ -1717,6 +1825,21 @@ function bindEvents() {
   if (harnessRun) harnessRun.addEventListener("click", async () => {
     await runHarnessEvaluation();
   });
+
+  // Auto-Pilot Harness buttons
+  const apStart = $("#autopilot-start");
+  if (apStart) apStart.addEventListener("click", async () => {
+    await autopilotStart();
+  });
+  const apStop = $("#autopilot-stop");
+  if (apStop) apStop.addEventListener("click", async () => {
+    await autopilotStop();
+  });
+  const apTick = $("#autopilot-tick");
+  if (apTick) apTick.addEventListener("click", async () => {
+    await autopilotTick();
+  });
+
   const p16Kill = $("#p16-kill");
   if (p16Kill) p16Kill.addEventListener("click", async () => {
     if (!confirm("Activate EMERGENCY KILL-SWITCH? All testnet positions flattened, new entries blocked.")) return;

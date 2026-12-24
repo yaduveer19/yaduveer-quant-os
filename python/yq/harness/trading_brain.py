@@ -225,9 +225,11 @@ class LLMBrainClient:
         scores.append(_score_mean_reversion(snapshot, bars_1h, bars_4h))
         scores.append(_score_risk_off_chop(snapshot, bars_1h, bars_4h))
         extreme_fear = snapshot.get("global", {}).get("fear_greed_index") is not None and snapshot["global"]["fear_greed_index"] <= 25
+        risk_off = next((s for s in scores if s.get("scenario") == "SCENARIO_RISK_OFF_CHOP"), None)
         scored = sorted(scores, key=lambda s: s.get("score", 0.0), reverse=True)
         if extreme_fear and scored and scored[0].get("score", 0.0) > 0.5:
-            return {"action": "FLAT", "symbol": symbol, "scenario": "RISK_OFF_CHOP", "confidence": 1.0, "entry_type": "MARKET", "stop_loss_bps": 0.0, "take_profit_bps": 0.0, "rationale": scored[0]["rationale"]}
+            roc_rationale = (risk_off or {}).get("rationale", "Risk off chop override")
+            return {"action": "FLAT", "symbol": symbol, "scenario": "SCENARIO_RISK_OFF_CHOP", "confidence": 1.0, "entry_type": "MARKET", "stop_loss_bps": 0.0, "take_profit_bps": 0.0, "rationale": roc_rationale}
         best = scored[0] if scored else {"scenario": "SCENARIO_RISK_OFF_CHOP", "score": 0.0, "rationale": "no data"}
         scenario_name = best.get("scenario", "")
         if "TREND_BREAKOUT" in scenario_name:
