@@ -688,7 +688,7 @@ def load_vision_bars(symbol: str, kind: str = "aggtrades_5m", *, root: Path | No
     for p in sorted(base.glob("*.parquet")):
         tbl = pq.read_table(str(p))
         out.extend(tbl.to_pylist())
-    ts_key = "open_time" if kind in ("aggtrades_5m", "klines_5m") else "event_ts_ms"
+    ts_key = "open_time" if kind in ("aggtrades_5m", "klines_5m", "klines_1h", "premium_index_1h") else "event_ts_ms"
     out.sort(key=lambda r: int(r.get(ts_key) or 0))
     # Recompute continuous CVD across day boundaries for aggtrades_5m
     if kind == "aggtrades_5m" and out:
@@ -696,6 +696,51 @@ def load_vision_bars(symbol: str, kind: str = "aggtrades_5m", *, root: Path | No
         for r in out:
             cvd += float(r.get("delta") or 0.0)
             r["cvd"] = round(cvd, 8)
+    # Derive basis_bps for premium_index_1h bars.
+    if kind == "premium_index_1h" and out:
+        for r in out:
+            c = float(r.get("close") or 0.0)
+            r["basis_bps"] = round(c * 10000.0, 6)
+            r["data_mode"] = r.get("data_mode") or "HISTORICAL_BINANCE_VISION"
+            r["source"] = r.get("source") or "binance_vision_premium_index_1h"
+    # Derive exact 1h order-flow bars from Binance klines (taker_buy_base_volume).
+    if kind == "klines_1h" and out:
+        cvd = 0.0
+        for r in out:
+            vol = float(r.get("volume") or 0.0)
+            buy = float(r.get("taker_buy_base_vol") or r.get("taker_buy_base_volume") or r.get("taker_buy_volume") or 0.0)
+            sell = vol - buy
+            delta = buy - sell
+            cvd += delta
+            o = float(r.get("open") or 0.0)
+            h = float(r.get("high") or o)
+            l = float(r.get("low") or o)
+            c = float(r.get("close") or o)
+            rng = max(1e-9, h - l)
+            body_ratio = min(1.0, abs(c - o) / rng)
+            vol_imb = (delta / vol) if vol > 0 else 0.0
+            absorption = max(0.0, min(1.0, abs(vol_imb) * (1.0 - body_ratio)))
+            qv = float(r.get("quote_volume") or 0.0)
+            r["buy_vol"] = round(buy, 8)
+            r["sell_vol"] = round(sell, 8)
+            r["delta"] = round(delta, 8)
+            r["cvd"] = round(cvd, 8)
+            r["volume_imbalance"] = round(vol_imb, 6)
+            r["vwap"] = round((qv / vol) if vol > 0 else c, 8)
+            r["poc_price"] = round(c, 8)
+            r["vah"] = round(h, 8)
+            r["val"] = round(l, 8)
+            r["absorption_score"] = round(absorption, 6)
+            r["footprint_imbalance"] = round(vol_imb, 6)
+            r["large_trade_delta"] = 0.0
+            r["large_trade_count"] = 0
+            r["trade_count"] = int(r.get("trade_count") or 0)
+            r["buy_count"] = int(r.get("buy_count") or 0)
+            r["sell_count"] = int(r.get("sell_count") or 0)
+            r["venue"] = r.get("venue") or "BINANCE"
+            r["market_type"] = r.get("market_type") or "PERP_USDT"
+            r["data_mode"] = r.get("data_mode") or "HISTORICAL_BINANCE_VISION"
+            r["source"] = "binance_vision_klines_1h_derived"
     # Derive exact 5m order-flow bars from Binance klines (taker_buy_base_volume).
     if kind == "klines_5m" and out:
         cvd = 0.0
