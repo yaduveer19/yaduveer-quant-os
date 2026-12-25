@@ -59,7 +59,8 @@ class HarnessAutopilotLoop:
         self.audit_dir.mkdir(parents=True, exist_ok=True)
         self.audit_path = self.audit_dir / "autopilot.jsonl"
 
-        self.engine = engine if engine is not None else UnifiedExecutionEngine(mode="SHADOW_DRY_RUN", data_dir=str(root))
+        # Phase 21: read active mode, risk limits and keys from exchange_settings.
+        self.engine = engine if engine is not None else UnifiedExecutionEngine(data_dir=str(root))
         self.brain = brain if brain is not None else TradingHarnessBrain(data_dir=str(root))
 
         self.trailing_stop_bps = float(trailing_stop_bps)
@@ -139,6 +140,7 @@ class HarnessAutopilotLoop:
                 "interval_seconds": self.interval_seconds,
                 "min_confidence": self.min_confidence,
                 "best_validated_strategy": self.best_validated_strategy,
+                "strategy_playbook": "trend_breakout_4h_1d (1d) + Live OFI/Microprice",
                 "mode": self.engine.mode,
                 "cycle_count": self.cycle_count,
                 "last_tick_ts": self.last_tick_ts,
@@ -161,6 +163,10 @@ class HarnessAutopilotLoop:
             self._stop_event.wait(self.interval_seconds)
 
     def _cycle(self) -> Dict[str, Any]:
+        try:
+            self.engine.reload_settings()
+        except Exception:
+            pass
         cycle_start = now_ms()
         self.last_tick_ts = cycle_start
         events_this_cycle = []

@@ -38,30 +38,38 @@ class UnifiedExecutionEngine:
         mode=None,
         data_dir=None,
         http_client=None,
-        max_order_notional_usd=100.0,
-        max_open_positions=5,
-        max_daily_loss_pct=2.0,
+        max_order_notional_usd=None,
+        max_open_positions=None,
+        max_daily_loss_pct=None,
         starting_equity_usd=1000.0,
-        max_leverage=3.0,
+        max_leverage=None,
         fees_bps=5.0,
         slippage_bps=2.0,
     ):
+        # Phase 21: read stored exchange/risk settings (env overrides respected).
+        try:
+            from . import exchange_settings as _es
+            _cfg = _es.load_exchange_config()
+        except Exception:
+            _es = None
+            _cfg = {"mode": MODE_SHADOW_DRY_RUN, "risk": {
+                "max_order_notional_usd": 100.0, "max_open_positions": 5,
+                "max_daily_loss_pct": 2.0, "max_leverage": 3.0}}
+        _risk = _cfg.get("risk") or {}
+        self._mode_pinned = mode is not None
         if mode is None:
-            env_mode = os.environ.get("YQ_EXECUTION_MODE", "SHADOW_DRY_RUN").upper().strip()
-            if env_mode in (MODE_SHADOW_DRY_RUN, MODE_BINANCE_TESTNET, MODE_LIVE_ARMED):
-                mode = env_mode
-            else:
-                mode = MODE_SHADOW_DRY_RUN
+            stored_mode = str(_cfg.get("mode") or MODE_SHADOW_DRY_RUN).upper().strip()
+            mode = stored_mode if stored_mode in (MODE_SHADOW_DRY_RUN, MODE_BINANCE_TESTNET, MODE_LIVE_ARMED) else MODE_SHADOW_DRY_RUN
 
         self.mode = mode
 
         self.limits = RiskLimits(
-            max_order_notional_usd=float(max_order_notional_usd),
-            max_open_positions=int(max_open_positions),
-            max_daily_loss_pct=float(max_daily_loss_pct),
+            max_order_notional_usd=float(max_order_notional_usd if max_order_notional_usd is not None else _risk.get("max_order_notional_usd", 100.0)),
+            max_open_positions=int(max_open_positions if max_open_positions is not None else _risk.get("max_open_positions", 3)),
+            max_daily_loss_pct=float(max_daily_loss_pct if max_daily_loss_pct is not None else _risk.get("max_daily_loss_pct", 2.0)),
             starting_equity_usd=float(starting_equity_usd),
         )
-        self.max_leverage = float(max_leverage)
+        self.max_leverage = float(max_leverage if max_leverage is not None else _risk.get("max_leverage", 5.0))
         self.fees_bps = float(fees_bps)
         self.slippage_bps = float(slippage_bps)
 
@@ -80,12 +88,62 @@ class UnifiedExecutionEngine:
         self._http = http_client or httpx.Client(timeout=10.0, follow_redirects=True)
         self._exchange = self._build_exchange()
 
+    def _stored_mode_armed(self):
+        """True when the 2-step UI guard already saved LIVE_ARMED."""
+        try:
+            from . import exchange_settings as _es
+            return _es.load_exchange_config().get("mode") == MODE_LIVE_ARMED
+        except Exception:
+            return False
+
+    def reload_settings(self):
+        """Sync risk limits, mode and credentials from config/local_secrets.json."""
+        try:
+            from . import exchange_settings as _es
+            cfg = _es.load_exchange_config()
+        except Exception:
+            return
+        risk = cfg.get("risk") or {}
+        self.limits.max_order_notional_usd = float(risk.get("max_order_notional_usd", self.limits.max_order_notional_usd))
+        self.limits.max_open_positions = int(risk.get("max_open_positions", self.limits.max_open_positions))
+        self.limits.max_daily_loss_pct = float(risk.get("max_daily_loss_pct", self.limits.max_daily_loss_pct))
+        self.max_leverage = float(risk.get("max_leverage", self.max_leverage))
+        new_mode = self.mode
+        if not self._mode_pinned:
+            stored = str(cfg.get("mode") or MODE_SHADOW_DRY_RUN).upper().strip()
+            if stored in (MODE_SHADOW_DRY_RUN, MODE_BINANCE_TESTNET, MODE_LIVE_ARMED):
+                new_mode = stored
+        if self.kill_switch_active and new_mode == MODE_LIVE_ARMED:
+            new_mode = MODE_SHADOW_DRY_RUN
+            try:
+                from . import exchange_settings as _es
+                _es.force_shadow_mode()
+            except Exception:
+                pass
+        if new_mode != self.mode:
+            self.mode = new_mode
+            try:
+                if self._exchange is not None:
+                    self._exchange.close()
+            except Exception:
+                pass
+            try:
+                self._exchange = self._build_exchange()
+            except LiveExecutionBlockedError:
+                self._exchange = None
+                self.mode = MODE_SHADOW_DRY_RUN
+
     def _build_exchange(self):
+        try:
+            from . import exchange_settings as _es
+            _creds = _es.resolve_credentials(self.mode)
+        except Exception:
+            _creds = {"api_key": "", "api_secret": ""}
         if self.mode == MODE_SHADOW_DRY_RUN:
             return None
         if self.mode == MODE_BINANCE_TESTNET:
-            api_key = os.environ.get("BINANCE_TESTNET_API_KEY", "").strip()
-            api_secret = os.environ.get("BINANCE_TESTNET_API_SECRET", "").strip()
+            api_key = os.environ.get("BINANCE_TESTNET_API_KEY", "").strip() or _creds.get("api_key", "")
+            api_secret = os.environ.get("BINANCE_TESTNET_API_SECRET", "").strip() or _creds.get("api_secret", "")
             try:
                 ex = ccxt.binanceusdm({
                     "apiKey": api_key,
@@ -98,12 +156,12 @@ class UnifiedExecutionEngine:
                 log.warning("Failed to init testnet exchange: %s", exc)
                 return None
         if self.mode == MODE_LIVE_ARMED:
-            if os.environ.get("YQ_ALLOW_LIVE_TRADING", "") != "1":
+            if os.environ.get("YQ_ALLOW_LIVE_TRADING", "") != "1" and not self._stored_mode_armed():
                 raise LiveExecutionBlockedError(
-                    "LIVE_ARMED requires YQ_ALLOW_LIVE_TRADING=1."
+                    "LIVE_ARMED requires YQ_ALLOW_LIVE_TRADING=1 or a 2-step UI arming."
                 )
-            api_key = os.environ.get("BINANCE_LIVE_API_KEY", "").strip()
-            api_secret = os.environ.get("BINANCE_LIVE_API_SECRET", "").strip()
+            api_key = os.environ.get("BINANCE_LIVE_API_KEY", "").strip() or _creds.get("api_key", "")
+            api_secret = os.environ.get("BINANCE_LIVE_API_SECRET", "").strip() or _creds.get("api_secret", "")
             if not (api_key and api_secret):
                 raise LiveExecutionBlockedError(
                     "LIVE_ARMED requires BINANCE_LIVE_API_KEY and BINANCE_LIVE_API_SECRET."
@@ -169,6 +227,7 @@ class UnifiedExecutionEngine:
 
 
     def place_order(self, symbol, side, order_type="MARKET", quantity=0.0, price=None, stop_loss=None, take_profit=None, leverage=None):
+        self.reload_settings()
         symbol = (symbol or "").upper().strip()
         side_u = (side or "").upper().strip()
         reason = self._risk_check(symbol, side_u, quantity, price, stop_loss, leverage)
@@ -239,10 +298,15 @@ class UnifiedExecutionEngine:
                 return {"ok": False, "mode": self.mode, "error": str(exc)}
 
         if self.mode == MODE_LIVE_ARMED:
-            if os.environ.get("YQ_ALLOW_LIVE_TRADING", "") != "1":
-                raise LiveExecutionBlockedError("LIVE_ARMED requires YQ_ALLOW_LIVE_TRADING=1.")
-            api_key = os.environ.get("BINANCE_LIVE_API_KEY", "").strip()
-            api_secret = os.environ.get("BINANCE_LIVE_API_SECRET", "").strip()
+            if os.environ.get("YQ_ALLOW_LIVE_TRADING", "") != "1" and not self._stored_mode_armed():
+                raise LiveExecutionBlockedError("LIVE_ARMED requires YQ_ALLOW_LIVE_TRADING=1 or 2-step UI arming.")
+            try:
+                from . import exchange_settings as _es
+                _creds = _es.resolve_credentials(MODE_LIVE_ARMED)
+            except Exception:
+                _creds = {"api_key": "", "api_secret": ""}
+            api_key = os.environ.get("BINANCE_LIVE_API_KEY", "").strip() or _creds.get("api_key", "")
+            api_secret = os.environ.get("BINANCE_LIVE_API_SECRET", "").strip() or _creds.get("api_secret", "")
             if not (api_key and api_secret):
                 raise LiveExecutionBlockedError("LIVE_ARMED requires live keys.")
             if self.kill_switch_active:
@@ -270,8 +334,26 @@ class UnifiedExecutionEngine:
         for sym in list(self._positions.keys()):
             if abs(self._positions[sym]) > 1e-12:
                 self._positions[sym] = 0.0
+        # Phase 21: kill-switch immediately reverts LIVE_ARMED to SHADOW_DRY_RUN.
+        reverted = False
+        if self.mode == MODE_LIVE_ARMED:
+            self.mode = MODE_SHADOW_DRY_RUN
+            reverted = True
+        try:
+            from . import exchange_settings as _es
+            if _es.load_exchange_config().get("mode") == MODE_LIVE_ARMED:
+                _es.force_shadow_mode()
+                reverted = True
+        except Exception:
+            pass
+        try:
+            if self._exchange is not None:
+                self._exchange.close()
+        except Exception:
+            pass
+        self._exchange = None
         self._audit({"action": "activate_kill_switch", "mode": self.mode})
-        return {"ok": True, "kill_switch_active": True, "mode": self.mode}
+        return {"ok": True, "kill_switch_active": True, "mode": self.mode, "reverted_to_shadow": reverted}
 
     def reset_kill_switch(self):
         self.kill_switch_active = False
@@ -279,6 +361,7 @@ class UnifiedExecutionEngine:
         return {"ok": True, "kill_switch_active": False, "mode": self.mode}
 
     def status(self):
+        self.reload_settings()
         return {
             "mode": self.mode,
             "live_authorized": "UNREACHABLE" if self.mode != MODE_LIVE_ARMED else "ARMED",
@@ -295,7 +378,7 @@ class UnifiedExecutionEngine:
             "open_positions": dict(self._positions),
             "open_orders_count": len(self._open_orders),
             "daily_loss_pct": self._daily_loss_pct(),
-            "credentials_configured": self.mode == MODE_SHADOW_DRY_RUN or True,
+            "credentials_configured": True,
         }
 
     def close(self):

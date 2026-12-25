@@ -283,6 +283,14 @@
       </section>
 
       <section id="view-harness" class="view">
+        <div class="card" id="live-system-badge">
+          <div class="card-h"><h2>Live System Indicator</h2><span class="hint">active settings at a glance</span></div>
+          <div id="live-system-badge-body" class="toolbar" style="flex-wrap:wrap;gap:10px">
+            <span class="badge cyan" id="badge-llm">LLM: —</span>
+            <span class="badge amber" id="badge-mode">MODE: —</span>
+            <span class="badge green" id="badge-playbook">PLAYBOOK: trend_breakout_4h_1d (1d) + Live OFI/Microprice</span>
+          </div>
+        </div>
         <div class="toolbar card">
           <div class="card-h"><h2>LLM Trading Harness Brain</h2><span class="hint">4-scenario multi-evaluation console</span></div>
           <button id="harness-run" class="btn primary">Run Multi-Scenario Evaluation</button>
@@ -306,6 +314,50 @@
             <span id="llm-status" class="hint"></span>
           </div>
           <div id="llm-key-status" class="hint" style="margin-top:10px"></div>
+        </div>
+        <div class="card" id="exchange-settings-card">
+          <div class="card-h"><h2>Exchange, Risk &amp; Mode Control</h2><span class="hint">keys stay local and masked · SHADOW_DRY_RUN is default</span></div>
+          <div class="toolbar" style="flex-wrap:wrap;gap:12px">
+            <label>Execution Mode
+              <select id="ex-mode">
+                <option value="SHADOW_DRY_RUN">SHADOW_DRY_RUN (safe default)</option>
+                <option value="BINANCE_TESTNET">BINANCE_TESTNET</option>
+                <option value="LIVE_ARMED">LIVE_ARMED (real money)</option>
+              </select>
+            </label>
+            <span id="ex-mode-status" class="hint"></span>
+          </div>
+          <div id="ex-live-warning" style="display:none;margin-top:10px;padding:10px;border:1px solid rgba(245,165,36,0.5);border-radius:8px">
+            <div class="hint" style="color:#f5a524"><strong>WARNING:</strong> LIVE_ARMED places real-money orders. It needs saved Binance Live keys and an inactive kill-switch. Type <span class="mono">ARM LIVE TRADING</span> to confirm.</div>
+            <label style="margin-top:8px">Confirmation <input id="ex-confirm" type="text" autocomplete="off" placeholder="Type: ARM LIVE TRADING" style="min-width:260px"></label>
+          </div>
+          <div class="card-h" style="margin-top:14px"><h2>Exchange API Keys</h2><span class="hint">password-masked · leave blank to keep saved key</span></div>
+          <div class="toolbar" style="flex-wrap:wrap;gap:12px">
+            <label>Binance Testnet API Key <input id="ex-testnet-key" type="password" autocomplete="off" placeholder="testnet key" style="min-width:220px"></label>
+            <label>Binance Testnet Secret <input id="ex-testnet-secret" type="password" autocomplete="off" placeholder="testnet secret" style="min-width:220px"></label>
+          </div>
+          <div class="toolbar" style="flex-wrap:wrap;gap:12px;margin-top:8px">
+            <label>Binance Live API Key <input id="ex-live-key" type="password" autocomplete="off" placeholder="live key" style="min-width:220px"></label>
+            <label>Binance Live Secret <input id="ex-live-secret" type="password" autocomplete="off" placeholder="live secret" style="min-width:220px"></label>
+          </div>
+          <div class="toolbar" style="flex-wrap:wrap;gap:12px;margin-top:8px">
+            <label>Bybit API Key <input id="ex-bybit-key" type="password" autocomplete="off" placeholder="optional" style="min-width:220px"></label>
+            <label>Bybit Secret <input id="ex-bybit-secret" type="password" autocomplete="off" placeholder="optional" style="min-width:220px"></label>
+          </div>
+          <div class="card-h" style="margin-top:14px"><h2>Risk Limits</h2><span class="hint">safe bounds enforced · max leverage hard cap 20</span></div>
+          <div class="toolbar" style="flex-wrap:wrap;gap:12px">
+            <label>Max Order Notional $ <input id="risk-max-notional" type="number" min="1" max="100000" step="1" style="width:120px"></label>
+            <label>Max Leverage <input id="risk-max-leverage" type="number" min="1" max="20" step="1" style="width:90px"></label>
+            <label>Max Daily Loss % <input id="risk-max-daily-loss" type="number" min="0.1" max="50" step="0.1" style="width:100px"></label>
+            <label>Max Open Positions <input id="risk-max-open-positions" type="number" min="1" max="50" step="1" style="width:90px"></label>
+          </div>
+          <div class="toolbar" style="flex-wrap:wrap;gap:10px;margin-top:10px">
+            <button id="ex-save" class="btn primary">Save Exchange &amp; Mode</button>
+            <button id="ex-risk-save" class="btn">Save Risk Limits</button>
+            <button id="ex-test" class="btn">Test Exchange Connection</button>
+            <span id="ex-status" class="hint"></span>
+          </div>
+          <div id="ex-key-status" class="hint" style="margin-top:10px"></div>
         </div>
       </section>
 

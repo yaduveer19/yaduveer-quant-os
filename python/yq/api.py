@@ -592,6 +592,103 @@ def settings_llm_test(req: LLMTestRequest = None):
     return llm_providers.test_llm_connection(cfg, timeout=10.0)
 
 
+# ---------------------------------------------------------------------------
+# Phase 21 — Exchange API, Risk Limits & Execution Mode settings
+# ---------------------------------------------------------------------------
+
+
+class ExchangeSettingsRequest(BaseModel):
+    binance_testnet_api_key: str | None = None
+    binance_testnet_api_secret: str | None = None
+    binance_live_api_key: str | None = None
+    binance_live_api_secret: str | None = None
+    bybit_api_key: str | None = None
+    bybit_api_secret: str | None = None
+    max_order_notional_usd: float | None = None
+    max_leverage: float | None = None
+    max_daily_loss_pct: float | None = None
+    max_open_positions: int | None = None
+    mode: str | None = None
+    confirm_phrase: str | None = None
+
+
+class ExchangeTestRequest(BaseModel):
+    mode: str | None = None
+
+
+def _kill_switch_active_for_settings() -> bool:
+    eng = _unified_engine
+    return bool(getattr(eng, "kill_switch_active", False)) if eng is not None else False
+
+
+def _reload_execution_settings() -> None:
+    try:
+        if _unified_engine is not None:
+            _unified_engine.reload_settings()
+    except Exception:
+        pass
+    try:
+        from .harness.autopilot_loop import _autopilot_singleton
+        if _autopilot_singleton is not None and getattr(_autopilot_singleton, "engine", None) is not None:
+            _autopilot_singleton.engine.reload_settings()
+    except Exception:
+        pass
+
+
+@app.get("/api/settings/exchange")
+def settings_exchange_get():
+    """Phase 21: active mode, risk limits, and masked exchange key flags."""
+    from .execution import exchange_settings
+    payload = exchange_settings.public_exchange_payload()
+    payload["kill_switch_active"] = _kill_switch_active_for_settings()
+    return payload
+
+
+@app.post("/api/settings/exchange")
+def settings_exchange_save(req: ExchangeSettingsRequest):
+    """Phase 21: save exchange keys/risk/mode. LIVE_ARMED needs 2-step confirmation."""
+    from .execution import exchange_settings
+    keys = {
+        "binance_testnet_api_key": req.binance_testnet_api_key,
+        "binance_testnet_api_secret": req.binance_testnet_api_secret,
+        "binance_live_api_key": req.binance_live_api_key,
+        "binance_live_api_secret": req.binance_live_api_secret,
+        "bybit_api_key": req.bybit_api_key,
+        "bybit_api_secret": req.bybit_api_secret,
+    }
+    risk = {
+        "max_order_notional_usd": req.max_order_notional_usd,
+        "max_leverage": req.max_leverage,
+        "max_daily_loss_pct": req.max_daily_loss_pct,
+        "max_open_positions": req.max_open_positions,
+    }
+    try:
+        cfg = exchange_settings.save_exchange_settings(
+            exchange_keys=keys,
+            risk=risk,
+            mode=req.mode,
+            confirm_phrase=req.confirm_phrase,
+            kill_switch_active=_kill_switch_active_for_settings(),
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    _reload_execution_settings()
+    payload = exchange_settings.public_exchange_payload()
+    payload["ok"] = True
+    payload["mode"] = cfg["mode"]
+    payload["active_mode"] = cfg["mode"]
+    payload["kill_switch_active"] = _kill_switch_active_for_settings()
+    return payload
+
+
+@app.post("/api/settings/exchange/test")
+def settings_exchange_test(req: ExchangeTestRequest = None):
+    """Phase 21: connectivity test. Read-only; never places an order."""
+    from .execution import exchange_settings
+    mode = req.mode if (req is not None and req.mode) else None
+    return exchange_settings.test_exchange_connection(mode=mode, timeout=8.0)
+
+
 @app.get("/")
 def index():
     index_path = DESKTOP_DIR / "index.html"

@@ -82,6 +82,7 @@ const S = {
   leaderboards: null,
   validation365d: null,
   llmSettings: null,
+  exchangeSettings: null,
   timers: [],
 };
 
@@ -1605,6 +1606,7 @@ function renderLLMSettings(cfg) {
       ? `Saved key: <span class="mono">${esc(cfg.key_masked || "****")}</span> · provider <strong>${esc(cfg.active_provider_name || cfg.active_provider)}</strong> · model <span class="mono">${esc(cfg.active_model || "—")}</span> · secret stored only in gitignored config/local_secrets.json`
       : `No API key saved for <strong>${esc(cfg.active_provider_name || cfg.active_provider)}</strong>. The brain uses the deterministic Quant Synthesizer until a key is saved.`;
   }
+  updateSystemBadge();
 }
 
 async function loadLLMSettings() {
@@ -1664,6 +1666,152 @@ async function testLLMSettings() {
   } catch (e) {
     if (statusEl) statusEl.textContent = "Test failed: " + e.message;
     showToast("LLM test failed: " + e.message, "err");
+    return null;
+  }
+}
+
+/* ------------------------------------------------------------------ Phase 21 — exchange, risk & mode control */
+function updateSystemBadge() {
+  const llmBadge = $("#badge-llm");
+  if (llmBadge && S.llmSettings) {
+    const p = S.llmSettings.active_provider_name || S.llmSettings.active_provider || "—";
+    llmBadge.textContent = `LLM: ${p} / ${S.llmSettings.active_model || "—"}`;
+  }
+  const modeBadge = $("#badge-mode");
+  if (modeBadge && S.exchangeSettings) {
+    modeBadge.textContent = `MODE: ${S.exchangeSettings.active_mode || S.exchangeSettings.mode || "SHADOW_DRY_RUN"}`;
+    modeBadge.className = "badge " + ((S.exchangeSettings.mode === "LIVE_ARMED") ? "red" : (S.exchangeSettings.mode === "BINANCE_TESTNET" ? "amber" : "green"));
+  }
+  const playbookBadge = $("#badge-playbook");
+  if (playbookBadge) playbookBadge.textContent = "PLAYBOOK: trend_breakout_4h_1d (1d) + Live OFI/Microprice";
+}
+
+function toggleLiveConfirm() {
+  const modeEl = $("#ex-mode");
+  const warn = $("#ex-live-warning");
+  if (!modeEl || !warn) return;
+  warn.style.display = modeEl.value === "LIVE_ARMED" ? "block" : "none";
+}
+
+function renderExchangeSettings(cfg) {
+  if (!cfg) return;
+  const modeEl = $("#ex-mode");
+  if (modeEl) modeEl.value = cfg.active_mode || cfg.mode || "SHADOW_DRY_RUN";
+  toggleLiveConfirm();
+  const risk = cfg.risk || cfg.limits || {};
+  const set = (sel, v) => { const el = $(sel); if (el && v !== null && v !== undefined) el.value = v; };
+  set("#risk-max-notional", risk.max_order_notional_usd);
+  set("#risk-max-leverage", risk.max_leverage);
+  set("#risk-max-daily-loss", risk.max_daily_loss_pct);
+  set("#risk-max-open-positions", risk.max_open_positions);
+  ["#ex-testnet-key", "#ex-testnet-secret", "#ex-live-key", "#ex-live-secret", "#ex-bybit-key", "#ex-bybit-secret", "#ex-confirm"].forEach((s) => { const el = $(s); if (el) el.value = ""; });
+  const modeStatus = $("#ex-mode-status");
+  if (modeStatus) modeStatus.textContent = (cfg.kill_switch_active ? "Kill-switch ACTIVE · " : "") + "Active mode: " + (cfg.active_mode || cfg.mode || "SHADOW_DRY_RUN");
+  const ks = $("#ex-key-status");
+  if (ks) {
+    const m = cfg.masked_keys || {};
+    ks.innerHTML =
+      `Binance Testnet keys: <strong>${cfg.has_testnet_keys ? "SAVED" : "NONE"}</strong>` + (m.binance_testnet_api_key_masked ? ` (<span class="mono">${esc(m.binance_testnet_api_key_masked)}</span>)` : "") +
+      ` · Binance Live keys: <strong>${cfg.has_live_keys ? "SAVED" : "NONE"}</strong>` + (m.binance_live_api_key_masked ? ` (<span class="mono">${esc(m.binance_live_api_key_masked)}</span>)` : "") +
+      ` · Bybit keys: <strong>${cfg.has_bybit_keys ? "SAVED" : "NONE"}</strong> · stored only in gitignored config/local_secrets.json`;
+  }
+  updateSystemBadge();
+}
+
+async function loadExchangeSettings() {
+  try {
+    const r = await api("/api/settings/exchange");
+    S.exchangeSettings = r;
+    renderExchangeSettings(r);
+    return r;
+  } catch (e) {
+    return null;
+  }
+}
+
+function _exchangeKeyBody() {
+  const body = {};
+  const map = {
+    binance_testnet_api_key: "#ex-testnet-key",
+    binance_testnet_api_secret: "#ex-testnet-secret",
+    binance_live_api_key: "#ex-live-key",
+    binance_live_api_secret: "#ex-live-secret",
+    bybit_api_key: "#ex-bybit-key",
+    bybit_api_secret: "#ex-bybit-secret",
+  };
+  Object.keys(map).forEach((k) => {
+    const v = (($(map[k]) || {}).value || "").trim();
+    if (v) body[k] = v;
+  });
+  return body;
+}
+
+async function saveExchangeSettings() {
+  const statusEl = $("#ex-status");
+  const mode = ($("#ex-mode") || {}).value || "SHADOW_DRY_RUN";
+  const body = _exchangeKeyBody();
+  body.mode = mode;
+  if (mode === "LIVE_ARMED") {
+    body.confirm_phrase = (($("#ex-confirm") || {}).value || "").trim();
+  }
+  if (statusEl) statusEl.textContent = "Saving…";
+  try {
+    const r = await api("/api/settings/exchange", { method: "POST", body });
+    S.exchangeSettings = r;
+    renderExchangeSettings(r);
+    if (statusEl) statusEl.textContent = "Saved. Mode: " + (r.active_mode || r.mode);
+    showToast("Exchange settings saved.", "ok");
+    return r;
+  } catch (e) {
+    if (statusEl) statusEl.textContent = "Save failed: " + e.message;
+    showToast("Exchange save failed: " + e.message, "err");
+    return null;
+  }
+}
+
+async function saveRiskLimits() {
+  const statusEl = $("#ex-status");
+  const num = (sel) => { const v = parseFloat(($(sel) || {}).value); return isNum(v) ? v : undefined; };
+  const body = {
+    max_order_notional_usd: num("#risk-max-notional"),
+    max_leverage: num("#risk-max-leverage"),
+    max_daily_loss_pct: num("#risk-max-daily-loss"),
+    max_open_positions: num("#risk-max-open-positions"),
+  };
+  if (statusEl) statusEl.textContent = "Saving risk limits…";
+  try {
+    const r = await api("/api/settings/exchange", { method: "POST", body });
+    S.exchangeSettings = r;
+    renderExchangeSettings(r);
+    if (statusEl) statusEl.textContent = "Risk limits saved.";
+    showToast("Risk limits saved.", "ok");
+    return r;
+  } catch (e) {
+    if (statusEl) statusEl.textContent = "Risk save failed: " + e.message;
+    showToast("Risk save failed: " + e.message, "err");
+    return null;
+  }
+}
+
+async function testExchangeConnection() {
+  const statusEl = $("#ex-status");
+  const mode = ($("#ex-mode") || {}).value || "SHADOW_DRY_RUN";
+  if (statusEl) statusEl.textContent = "Testing exchange connection…";
+  try {
+    const r = await api("/api/settings/exchange/test", { method: "POST", body: { mode } });
+    if (statusEl) {
+      if (r.ok) {
+        const bs = r.balance_summary ? " · " + JSON.stringify(r.balance_summary) : "";
+        statusEl.textContent = `Connected · ${r.mode} · ${r.latency_ms} ms${bs}`;
+      } else {
+        statusEl.textContent = `Failed: ${r.error || "unknown error"}`;
+      }
+    }
+    showToast(r.ok ? "Exchange connection OK" : ("Exchange test failed: " + (r.error || "unknown")), r.ok ? "ok" : "err");
+    return r;
+  } catch (e) {
+    if (statusEl) statusEl.textContent = "Test failed: " + e.message;
+    showToast("Exchange test failed: " + e.message, "err");
     return null;
   }
 }
@@ -1801,7 +1949,7 @@ function setView(view) {
   if (view === "reliability") { if (S.reliability) renderReliability(S.reliability); loadReliability(); }
   if (view === "governance") { if (S.governance) renderGovernance(S.governance); if (S.leaderboards) renderLeaderboards(S.leaderboards); if (S.testnet) renderTestnet(S.testnet); loadGovernance(); loadLeaderboards(); loadValidation365d(); loadTestnetStatus(); }
   if (view === "world") { if (S.world) renderWorld(S.world); loadWorldSnapshot(); }
-  if (view === "harness") { if (S.harnessResult) renderHarness(S.harnessResult); loadHarnessHistory(); loadLLMSettings(); }
+  if (view === "harness") { if (S.harnessResult) renderHarness(S.harnessResult); loadHarnessHistory(); loadLLMSettings(); loadExchangeSettings(); }
   if (view === "autopilot") { if (S.autopilotStatus) renderAutopilot(S.autopilotStatus); loadAutopilotStatus(); startAutopilotPolling(); }
   if (view === "terminal") { loadMarket(false); loadStream(); }
   if (view === "swarm") loadCached();
@@ -1972,6 +2120,15 @@ function bindEvents() {
   const llmTest = $("#llm-test");
   if (llmTest) llmTest.addEventListener("click", async () => { await testLLMSettings(); });
 
+  const exMode = $("#ex-mode");
+  if (exMode) exMode.addEventListener("change", toggleLiveConfirm);
+  const exSave = $("#ex-save");
+  if (exSave) exSave.addEventListener("click", async () => { await saveExchangeSettings(); });
+  const exRiskSave = $("#ex-risk-save");
+  if (exRiskSave) exRiskSave.addEventListener("click", async () => { await saveRiskLimits(); });
+  const exTest = $("#ex-test");
+  if (exTest) exTest.addEventListener("click", async () => { await testExchangeConnection(); });
+
   // Auto-Pilot Harness buttons
   const apStart = $("#autopilot-start");
   if (apStart) apStart.addEventListener("click", async () => {
@@ -2030,6 +2187,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   loadTestnetStatus();
   loadWorldSnapshot();
   loadLLMSettings();
+  loadExchangeSettings();
   const initial = (location.hash || "#dashboard").slice(1);
   setView(VIEWS[initial] ? initial : "dashboard");
   startTimers();

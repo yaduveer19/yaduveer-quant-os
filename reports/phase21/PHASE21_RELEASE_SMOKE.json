@@ -1,0 +1,85 @@
+{
+  "all_checks_passed": true,
+  "elapsed_seconds": 28.58,
+  "generated_at_utc": "2026-12-25T16:17:40.832544+00:00",
+  "kill_switch": {
+    "engine_mode_after_arm_reload": "LIVE_ARMED",
+    "engine_mode_after_kill_switch": "SHADOW_DRY_RUN",
+    "kill_switch_active_reported": true,
+    "kill_switch_result": {
+      "kill_switch_active": true,
+      "mode": "SHADOW_DRY_RUN",
+      "ok": true,
+      "reverted_to_shadow": true
+    },
+    "mode_reverted_to_shadow": true,
+    "order_blocked": true,
+    "order_blocked_reason": "KILL_SWITCH_ACTIVE",
+    "stored_mode_after_kill_switch": "SHADOW_DRY_RUN"
+  },
+  "no_commit_secrets": {
+    "repo_local_secrets_exists": false,
+    "secrets_file_is_temp": true
+  },
+  "peak_rss_mb": 213.38,
+  "phase": "phase21",
+  "routes": {
+    "all_200": true,
+    "details": {
+      "/": {
+        "ok": true,
+        "status_code": 200
+      },
+      "/api/autopilot/status": {
+        "ok": true,
+        "status_code": 200
+      },
+      "/api/execution/unified/status": {
+        "ok": true,
+        "status_code": 200
+      },
+      "/api/research/leaderboards": {
+        "ok": true,
+        "status_code": 200
+      },
+      "/api/research/validation_365d": {
+        "ok": true,
+        "status_code": 200
+      },
+      "/api/settings/exchange": {
+        "ok": true,
+        "status_code": 200
+      },
+      "/api/settings/llm": {
+        "ok": true,
+        "status_code": 200
+      },
+      "/api/system/governance": {
+        "ok": true,
+        "status_code": 200
+      },
+      "/api/world/snapshot": {
+        "ok": true,
+        "status_code": 200
+      }
+    },
+    "http_200_count": 9,
+    "total": 9
+  },
+  "safety": {
+    "default_mode": "SHADOW_DRY_RUN",
+    "live_trading_locked": true
+  },
+  "smoke_mode": "TestClient (real FastAPI app, temp secrets file)",
+  "two_step_live_guard": {
+    "armed_with_phrase_ok": true,
+    "armed_with_phrase_status": 200,
+    "keys_save_status": 200,
+    "missing_phrase_rejected_400": true,
+    "missing_phrase_status": 400,
+    "mode_before_kill_switch": "LIVE_ARMED",
+    "raw_key_leaked_in_responses": false,
+    "wrong_phrase_rejected_400": true,
+    "wrong_phrase_status": 400
+  }
+}
