@@ -5,11 +5,13 @@ No API key is needed to start. The default execution mode is `SHADOW_DRY_RUN` (s
 
 ## 1. Start the Desktop OS
 
-1. Open the folder `yaduveer-quant-ai`.
-2. Double-click `LAUNCH_YADUVEER_OS.bat`.
-3. The backend starts on `http://127.0.0.1:8765` and the Desktop UI opens in your browser.
+1. Double-click **YADUVEER QUANT OS** on your Desktop or in the Start Menu (installed by
+   `scripts/install_windows_shortcut.ps1`). You can also double-click `LAUNCH_YADUVEER_OS.bat`
+   in the `yaduveer-quant-ai` folder.
+2. The backend starts on `http://127.0.0.1:8765` with Auto-Pilot auto-started in safe
+   `SHADOW_DRY_RUN` mode (`launcher.py --autopilot`), and the Desktop UI opens.
    - If the browser does not open, go to `http://127.0.0.1:8765` yourself.
-4. To stop the app, close the "YQ Backend" window (or run `taskkill /F /IM python.exe`).
+3. To stop the app, close the "YQ Backend" window (or run `taskkill /F /IM python.exe`).
 
 If `python` is not found, install Python 3.11+ and run `pip install -r requirements.txt` once.
 The launcher uses `.venv\Scripts\python.exe` when that folder exists.
@@ -19,7 +21,11 @@ The launcher uses `.venv\Scripts\python.exe` when that folder exists.
 1. In the left sidebar, click **LLM Trading Brain**.
 2. Find the **LLM Brain & Provider Settings** card.
 3. Keep **NVIDIA (NIM) - Default**, or choose Google Gemini, OpenCode, Agni, or Local Ollama.
-   - NVIDIA preset models include MiniMax M2, Kimi K2 Instruct, GLM 4.7, and DeepSeek R1.
+   - Each provider keeps its own saved key, so switching providers does not erase another key.
+   - Click **Refresh Live Models** to load live models from the provider. NVIDIA usually returns
+     25+ chat models, ranked with MiniMax, Kimi, GLM, DeepSeek, Qwen, Llama and Mistral first.
+   - Click **Verify All Providers** to test every saved key and pick a working NVIDIA model if
+     the active model fails.
    - For OpenCode or Agni, enter the Base URL and a custom model ID.
 4. Paste your API key. The field is password-masked.
 5. Click **Save**. Then click **Test Connection**.
@@ -32,13 +38,32 @@ With no key, the brain uses the deterministic Quant Synthesizer fallback.
 
 In the same **LLM Trading Brain** view, find **Exchange, Risk & Mode Control**.
 
-### API keys
-1. Paste your Binance Testnet API key and secret, or Binance Live key and secret, or optional Bybit keys.
-2. Click **Save Exchange & Mode**. Blank fields keep the saved key.
-3. Click **Test Exchange Connection** to check the selected mode.
-   - `SHADOW_DRY_RUN` pings public Binance and Hyperliquid.
-   - `BINANCE_TESTNET` reads your testnet account balance (no order).
+### Primary exchange and API keys
+1. Keep **Primary Exchange** on **Delta Exchange India (Primary #1)**. Binance and Bybit are also selectable.
+2. Paste your Delta Exchange India Demo (testnet) key and secret, and/or Delta Live key and secret.
+   - Tip: whitelist your IPv4/IPv6 address in the Delta Exchange India API key settings.
+   - Binance Testnet/Live and Bybit keys are optional and still supported.
+3. Click **Save Exchange & Mode**. Blank fields keep the saved key.
+4. Click **Test Exchange Connection** to check the selected mode.
+   - `SHADOW_DRY_RUN` pings public Binance, Hyperliquid and Delta Exchange India.
+   - `BINANCE_TESTNET` reads your demo/testnet account balance (no order).
    - `LIVE_ARMED` reads your live account balance (no order).
+
+### Risk Profiles
+- `CONSERVATIVE`: max leverage 3x, min R:R 2.0, min confidence 0.72.
+- `BALANCED` (default): max leverage 5x, min R:R 2.0, min confidence 0.65.
+- `CHALLENGE_AGGRESSIVE`: max leverage 15x, min R:R 2.5, ATR trailing stop, mandatory exchange-native SL/TP.
+- Pick a profile and click **Save Risk Limits**.
+
+### Exchange-native safety
+- Every live/testnet entry order attaches an exchange-native `stop_market_order` (reduce-only)
+  and an optional `take_profit_market` (reduce-only).
+- If the protective stop fails, the engine immediately sends a reduce-only market close (rollback).
+- The Kill-Switch cancels all orders, flattens all positions, and verifies flat.
+
+### Dual-Pass Brain
+- Pass 1 (Proposer) suggests a trade. Pass 2 (Skeptic / Risk-Officer Critic) checks spread,
+  venue divergence, funding traps, R:R and confidence. If the Critic vetoes, the decision becomes `FLAT`.
 
 ### Risk limits
 1. Edit **Max Order Notional $**, **Max Leverage**, **Max Daily Loss %**, **Max Open Positions**.
@@ -49,7 +74,7 @@ In the same **LLM Trading Brain** view, find **Exchange, Risk & Mode Control**.
 - `SHADOW_DRY_RUN` is the default. It simulates fills and places no real order.
 - `BINANCE_TESTNET` uses Binance Futures Testnet with your testnet keys.
 - `LIVE_ARMED` uses real money. To select it you must:
-  1. Save Binance Live API key and secret.
+  1. Save Delta Exchange India Live API key and secret (or Binance Live keys).
   2. Keep the Kill-Switch off.
   3. Type `ARM LIVE TRADING` in the confirmation box.
   4. Click **Save Exchange & Mode**.

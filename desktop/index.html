@@ -5,12 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>YADUVEER QUANT AI · Quant Trading OS</title>
 <link rel="stylesheet" href="/static/styles.css">
+<link rel="icon" type="image/svg+xml" href="/static/assets/yaduveer_logo.svg">
 </head>
 <body>
 <div id="app">
   <aside class="sidebar">
     <div class="brand">
-      <div class="logo">YQ</div>
+      <img class="logo" src="/static/assets/yaduveer_logo.svg" alt="YADUVEER QUANT OS" style="object-fit:contain;background:none;padding:0">
       <div>
         <div class="brand-name">YADUVEER</div>
         <div class="brand-sub">QUANT AI · OS</div>
@@ -304,6 +305,7 @@
           <div class="toolbar" style="flex-wrap:wrap;gap:12px">
             <label>Provider <select id="llm-provider"></select></label>
             <label>Model <select id="llm-model"></select></label>
+            <span id="llm-models-count" class="badge cyan">models: —</span>
             <label>Custom model ID <input id="llm-custom-model" type="text" placeholder="optional custom model ID" style="min-width:220px"></label>
             <label>Base URL <input id="llm-base-url" type="text" placeholder="https://..." style="min-width:260px"></label>
           </div>
@@ -311,6 +313,8 @@
             <label>API Key <input id="llm-api-key" type="password" autocomplete="off" placeholder="Paste key · leave blank to keep saved key" style="min-width:300px"></label>
             <button id="llm-save" class="btn primary">Save</button>
             <button id="llm-test" class="btn">Test Connection</button>
+            <button id="llm-refresh-models" class="btn">Refresh Live Models</button>
+            <button id="llm-verify-all" class="btn">Verify All Providers</button>
             <span id="llm-status" class="hint"></span>
           </div>
           <div id="llm-key-status" class="hint" style="margin-top:10px"></div>
@@ -321,17 +325,41 @@
             <label>Execution Mode
               <select id="ex-mode">
                 <option value="SHADOW_DRY_RUN">SHADOW_DRY_RUN (safe default)</option>
-                <option value="BINANCE_TESTNET">BINANCE_TESTNET</option>
+                <option value="BINANCE_TESTNET">BINANCE_TESTNET (testnet / demo)</option>
                 <option value="LIVE_ARMED">LIVE_ARMED (real money)</option>
+              </select>
+            </label>
+            <label>Primary Exchange
+              <select id="ex-venue">
+                <option value="delta_india">Delta Exchange India (Primary #1)</option>
+                <option value="binance">Binance</option>
+                <option value="bybit">Bybit</option>
+              </select>
+            </label>
+            <label>Risk Profile
+              <select id="risk-profile">
+                <option value="CONSERVATIVE">CONSERVATIVE (3x · R:R 2.0 · conf 0.72)</option>
+                <option value="BALANCED">BALANCED (5x · R:R 2.0 · conf 0.65)</option>
+                <option value="CHALLENGE_AGGRESSIVE">CHALLENGE_AGGRESSIVE (15x · R:R 2.5 · ATR trail)</option>
               </select>
             </label>
             <span id="ex-mode-status" class="hint"></span>
           </div>
           <div id="ex-live-warning" style="display:none;margin-top:10px;padding:10px;border:1px solid rgba(245,165,36,0.5);border-radius:8px">
-            <div class="hint" style="color:#f5a524"><strong>WARNING:</strong> LIVE_ARMED places real-money orders. It needs saved Binance Live keys and an inactive kill-switch. Type <span class="mono">ARM LIVE TRADING</span> to confirm.</div>
+            <div class="hint" style="color:#f5a524"><strong>WARNING:</strong> LIVE_ARMED places real-money orders. It needs saved Delta Exchange India Live (or Binance Live) keys and an inactive kill-switch. Type <span class="mono">ARM LIVE TRADING</span> to confirm.</div>
             <label style="margin-top:8px">Confirmation <input id="ex-confirm" type="text" autocomplete="off" placeholder="Type: ARM LIVE TRADING" style="min-width:260px"></label>
           </div>
-          <div class="card-h" style="margin-top:14px"><h2>Exchange API Keys</h2><span class="hint">password-masked · leave blank to keep saved key</span></div>
+          <div class="card-h" style="margin-top:14px"><h2>Delta Exchange India (Primary #1)</h2><span class="hint">official India API · keys stay local and masked</span></div>
+          <div class="hint" style="margin-bottom:8px;color:#e9c27a">Tip: whitelist your IPv4/IPv6 address in Delta Exchange India API key settings before live trading.</div>
+          <div class="toolbar" style="flex-wrap:wrap;gap:12px">
+            <label>Delta Testnet API Key <input id="ex-delta-testnet-key" type="password" autocomplete="off" placeholder="delta demo key" style="min-width:220px"></label>
+            <label>Delta Testnet Secret <input id="ex-delta-testnet-secret" type="password" autocomplete="off" placeholder="delta demo secret" style="min-width:220px"></label>
+          </div>
+          <div class="toolbar" style="flex-wrap:wrap;gap:12px;margin-top:8px">
+            <label>Delta Live API Key <input id="ex-delta-live-key" type="password" autocomplete="off" placeholder="delta live key" style="min-width:220px"></label>
+            <label>Delta Live Secret <input id="ex-delta-live-secret" type="password" autocomplete="off" placeholder="delta live secret" style="min-width:220px"></label>
+          </div>
+          <div class="card-h" style="margin-top:14px"><h2>Other Exchange API Keys</h2><span class="hint">optional · password-masked · leave blank to keep saved key</span></div>
           <div class="toolbar" style="flex-wrap:wrap;gap:12px">
             <label>Binance Testnet API Key <input id="ex-testnet-key" type="password" autocomplete="off" placeholder="testnet key" style="min-width:220px"></label>
             <label>Binance Testnet Secret <input id="ex-testnet-secret" type="password" autocomplete="off" placeholder="testnet secret" style="min-width:220px"></label>

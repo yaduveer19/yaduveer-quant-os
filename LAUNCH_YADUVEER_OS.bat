@@ -24,7 +24,8 @@ if exist ".venv\Scripts\python.exe" (
 )
 
 REM Start the backend server (headless = no browser auto-open from launcher.py)
-start "YQ Backend" /min "%PYTHON%" "desktop\launcher.py" --headless
+REM Phase 22: --autopilot auto-starts the Auto-Pilot loop in safe SHADOW_DRY_RUN mode.
+start "YQ Backend" /min "%PYTHON%" "desktop\launcher.py" --headless --autopilot
 
 REM Wait briefly for the server to bind
 timeout /t 3 /nobreak >nul

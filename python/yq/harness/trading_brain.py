@@ -9,6 +9,7 @@ Append every evaluation + scenario breakdown to data/harness_audit/decisions.jso
 from __future__ import annotations
 
 import json
+import logging
 import os
 import time
 import math
@@ -17,7 +18,9 @@ from typing import Any, Dict, List, Optional, TypedDict
 
 import httpx
 
-from ..core import now_ms, safe_float, log
+from ..core import now_ms, safe_float
+
+log = logging.getLogger(__name__)
 from ..data.world_data_hub import build_unified_snapshot
 from . import llm_providers
 
@@ -180,6 +183,136 @@ def _get_microstructure(snapshot: Dict[str, Any], symbol: str = "BTCUSDT") -> Di
     return micro if isinstance(micro, dict) else {}
 
 
+# ---------------------------------------------------------------------------
+# Phase 22 — Risk profile + Dual-Pass Adversarial Critic (Proposer + Skeptic)
+# ---------------------------------------------------------------------------
+
+_DEFAULT_PROFILE = {
+    "name": "BALANCED",
+    "min_rr": 2.0,
+    "min_confidence": 0.65,
+    "atr_trailing_stop": False,
+    "mandatory_exchange_sl_tp": True,
+}
+
+# Adversarial critic thresholds.
+MAX_SPREAD_BPS = 15.0
+MAX_VENUE_DIVERGENCE_BPS = 50.0
+MAX_ABS_FUNDING_RATE = 0.0015
+
+
+def load_active_risk_profile() -> Dict[str, Any]:
+    """Read the active selectable risk profile from exchange_settings."""
+    profile = dict(_DEFAULT_PROFILE)
+    try:
+        from ..execution import exchange_settings as _es
+        cfg = _es.load_exchange_config()
+        name = str(cfg.get("profile") or "BALANCED").upper()
+        p = (_es.RISK_PROFILES.get(name) or _es.RISK_PROFILES.get("BALANCED") or {})
+        profile.update({
+            "name": name if name in _es.RISK_PROFILES else "BALANCED",
+            "min_rr": float(p.get("min_rr", 2.0)),
+            "min_confidence": float(p.get("min_confidence", 0.65)),
+            "atr_trailing_stop": bool(p.get("atr_trailing_stop", False)),
+            "mandatory_exchange_sl_tp": bool(p.get("mandatory_exchange_sl_tp", True)),
+        })
+    except Exception:
+        pass
+    return profile
+
+
+def market_risk_context(snapshot: Dict[str, Any], symbol: str = "BTCUSDT") -> Dict[str, Any]:
+    """Extract spread, cross-venue divergence and funding context for the critic."""
+    sym_data = (snapshot.get("symbols") or {}).get(symbol) or {}
+    spreads = []
+    lasts = []
+    fundings = []
+    for venue in ("binance", "bybit", "hyperliquid", "delta_india"):
+        d = sym_data.get(venue)
+        if not isinstance(d, dict):
+            continue
+        sp = safe_float(d.get("bid_ask_spread_bps"))
+        if sp is not None and sp >= 0:
+            spreads.append(sp)
+        last = safe_float(d.get("last"))
+        if last is not None and last > 0:
+            lasts.append(last)
+        fr = safe_float(d.get("funding_rate"))
+        if fr is not None:
+            fundings.append(fr)
+    max_spread = max(spreads) if spreads else 0.0
+    divergence = 0.0
+    if len(lasts) >= 2:
+        avg = sum(lasts) / len(lasts)
+        if avg > 0:
+            divergence = (max(lasts) - min(lasts)) / avg * 10000.0
+    max_abs_funding = max((abs(f) for f in fundings), default=0.0)
+    return {
+        "max_spread_bps": round(max_spread, 4),
+        "venue_divergence_bps": round(divergence, 4),
+        "max_abs_funding_rate": round(max_abs_funding, 8),
+        "venues_seen": len(lasts),
+    }
+
+
+def run_adversarial_critic(
+    decision: Dict[str, Any],
+    snapshot: Dict[str, Any],
+    symbol: str = "BTCUSDT",
+    risk_profile: Optional[Dict[str, Any]] = None,
+) -> Dict[str, Any]:
+    """Deterministic Skeptic / Risk-Officer critic pass.
+
+    Actively checks failure modes: missing stop, weak reward-to-risk, low
+    confidence, wide spread, venue divergence and extreme funding trap.
+    """
+    profile = risk_profile or load_active_risk_profile()
+    min_rr = float(profile.get("min_rr", 2.0))
+    min_conf = float(profile.get("min_confidence", 0.65))
+    action = str(decision.get("action") or "FLAT").upper()
+    ctx = market_risk_context(snapshot, symbol)
+    if action not in ("LONG", "SHORT"):
+        return {
+            "approved": True,
+            "verdict": "APPROVED",
+            "reasons": [],
+            "engine": "quant_critic",
+            "checks": ctx,
+            "profile": profile.get("name", "BALANCED"),
+            "min_rr": min_rr,
+            "min_confidence": min_conf,
+        }
+    reasons: List[str] = []
+    sl_bps = safe_float(decision.get("stop_loss_bps"), 0.0) or 0.0
+    tp_bps = safe_float(decision.get("take_profit_bps"), 0.0) or 0.0
+    confidence = safe_float(decision.get("confidence"), 0.0) or 0.0
+    if sl_bps <= 0:
+        reasons.append("MISSING_STOP_LOSS")
+    else:
+        rr = tp_bps / sl_bps
+        if rr < min_rr - 1e-9:
+            reasons.append("WEAK_RR:%.2f<%.2f" % (rr, min_rr))
+    if confidence < min_conf - 1e-9:
+        reasons.append("LOW_CONFIDENCE:%.2f<%.2f" % (confidence, min_conf))
+    if ctx["max_spread_bps"] > MAX_SPREAD_BPS:
+        reasons.append("WIDE_SPREAD:%.1fbps" % ctx["max_spread_bps"])
+    if ctx["venue_divergence_bps"] > MAX_VENUE_DIVERGENCE_BPS:
+        reasons.append("VENUE_DIVERGENCE:%.1fbps" % ctx["venue_divergence_bps"])
+    if ctx["max_abs_funding_rate"] > MAX_ABS_FUNDING_RATE:
+        reasons.append("FUNDING_TRAP:%.5f" % ctx["max_abs_funding_rate"])
+    approved = len(reasons) == 0
+    return {
+        "approved": approved,
+        "verdict": "APPROVED" if approved else "VETO",
+        "reasons": reasons,
+        "engine": "quant_critic",
+        "checks": ctx,
+        "profile": profile.get("name", "BALANCED"),
+        "min_rr": min_rr,
+        "min_confidence": min_conf,
+    }
+
+
 def _apply_microstructure_scores(scores: List[Dict[str, Any]], micro: Dict[str, Any]) -> List[Dict[str, Any]]:
     """Tilt the 4 scenario scores with live L1/L2 Stoikov microprice + queue imbalance."""
     if not micro or not micro.get("available"):
@@ -233,15 +366,98 @@ class LLMBrainClient:
             "connected": self.connected,
             "has_key": bool(self.api_key),
             "key_masked": llm_providers.mask_api_key(self.api_key),
+            "risk_profile": load_active_risk_profile().get("name", "BALANCED"),
             "mode": "LLM_CONNECTED" if self.connected else "QUANT_SYNTH_FALLBACK",
         }
 
     def decide(self, snapshot, symbol, bars_1h, bars_4h):
         self.reload()
         if self.connected:
-            return self._llm_decide(snapshot, symbol, bars_1h, bars_4h)
+            proposal = self._llm_decide(snapshot, symbol, bars_1h, bars_4h)
         else:
-            return self._quant_synth_decide(snapshot, symbol, bars_1h, bars_4h)
+            proposal = self._quant_synth_decide(snapshot, symbol, bars_1h, bars_4h)
+        return self._apply_adversarial_critic(proposal, snapshot, symbol, bars_1h, bars_4h)
+
+    def _apply_adversarial_critic(self, proposal, snapshot, symbol, bars_1h, bars_4h):
+        """Pass 2: Skeptic / Risk-Officer Critic. Veto downgrades to FLAT."""
+        profile = load_active_risk_profile()
+        proposed_action = str(proposal.get("action") or "FLAT").upper()
+        critic = self.critic_review(proposal, snapshot, symbol, bars_1h, bars_4h, risk_profile=profile)
+        out = dict(proposal)
+        out["critic"] = critic
+        out["proposed_action"] = proposed_action
+        if not critic.get("approved", True) and proposed_action in ("LONG", "SHORT"):
+            reasons = ", ".join(critic.get("reasons") or [])
+            out["action"] = "FLAT"
+            out["rationale"] = str(proposal.get("rationale") or "") + " | CRITIC VETO: " + reasons
+        return out
+
+    def critic_review(self, decision, snapshot, symbol, bars_1h=None, bars_4h=None, risk_profile=None):
+        """Run the deterministic critic, then optional LLM skeptic pass."""
+        profile = risk_profile or load_active_risk_profile()
+        quant = run_adversarial_critic(decision, snapshot, symbol, risk_profile=profile)
+        if not quant.get("approved", True):
+            return quant
+        if not self.connected or not self.api_base:
+            return quant
+        action = str(decision.get("action") or "FLAT").upper()
+        if action not in ("LONG", "SHORT"):
+            return quant
+        llm_res = self._llm_critic(decision, snapshot, symbol, bars_1h or [], bars_4h or [], profile)
+        if llm_res is None:
+            return quant
+        reasons = list(quant.get("reasons") or []) + list(llm_res.get("reasons") or [])
+        approved = bool(llm_res.get("approved", True)) and len(reasons) == 0
+        out = dict(quant)
+        out["approved"] = approved
+        out["verdict"] = "APPROVED" if approved else "VETO"
+        out["reasons"] = reasons
+        out["engine"] = "dual_pass_llm+quant_critic"
+        return out
+
+    def _llm_critic(self, decision, snapshot, symbol, bars_1h, bars_4h, profile):
+        ctx = market_risk_context(snapshot, symbol)
+        prompt = (
+            "You are the SKEPTIC RISK-OFFICER CRITIC. Review this proposed trade and find failure modes: "
+            "wide spread, venue divergence, extreme funding trap, weak reward-to-risk, low confidence. "
+            "Return strict JSON with keys: approved (boolean), reasons (array of short strings), verdict. "
+            "Risk profile: %s min_rr=%.2f min_confidence=%.2f. "
+            "Market context: max_spread_bps=%.2f venue_divergence_bps=%.2f max_abs_funding_rate=%.6f venues=%d. "
+            "Proposal: %s"
+            % (
+                profile.get("name", "BALANCED"), float(profile.get("min_rr", 2.0)),
+                float(profile.get("min_confidence", 0.65)),
+                ctx["max_spread_bps"], ctx["venue_divergence_bps"],
+                ctx["max_abs_funding_rate"], ctx["venues_seen"],
+                json.dumps(decision)[:1200],
+            )
+        )
+        headers = {"Content-Type": "application/json"}
+        if self.api_key:
+            headers["Authorization"] = "Bearer " + self.api_key
+        payload = {
+            "model": self.model,
+            "messages": [{"role": "user", "content": prompt}],
+            "temperature": 0.0,
+            "response_format": {"type": "json_object"},
+        }
+        try:
+            r = httpx.post(self.api_base + "/chat/completions", headers=headers, json=payload, timeout=6.0)
+            if r.status_code != 200:
+                return None
+            raw = r.json().get("choices", [{}])[0].get("message", {}).get("content") or "{}"
+            obj = json.loads(raw) if isinstance(raw, str) else raw
+            if not isinstance(obj, dict):
+                return None
+            approved = bool(obj.get("approved", True))
+            reasons = obj.get("reasons") if isinstance(obj.get("reasons"), list) else []
+            reasons = [str(x)[:120] for x in reasons]
+            if not approved and not reasons:
+                reasons = ["LLM_CRITIC_VETO"]
+            return {"approved": approved, "reasons": reasons}
+        except Exception as exc:
+            log.warning("LLM critic pass failed: %s", exc)
+            return None
 
     def _llm_decide(self, snapshot, symbol, bars_1h, bars_4h):
         prompt = self._build_prompt(snapshot, symbol, bars_1h, bars_4h)
@@ -250,9 +466,9 @@ class LLMBrainClient:
             headers["Authorization"] = "Bearer " + self.api_key
         payload = {"model": self.model, "messages": [{"role": "user", "content": prompt}], "temperature": 0.0, "response_format": {"type": "json_object"}}
         try:
-            r = httpx.post(self.api_base + "/chat/completions", headers=headers, json=payload, timeout=15.0)
+            r = httpx.post(self.api_base + "/chat/completions", headers=headers, json=payload, timeout=8.0)
             if r.status_code == 200:
-                raw = r.json().get("choices", [{}])[0].get("message", {}).get("content", "{}")
+                raw = r.json().get("choices", [{}])[0].get("message", {}).get("content") or "{}"
                 return self._parse_llm_output(raw)
         except Exception as exc:
             log.warning("LLM decide failed: %s", exc)
@@ -270,16 +486,44 @@ class LLMBrainClient:
         return "You are a trading brain. Return strict JSON with keys: action, symbol, scenario, confidence, entry_type, stop_loss_bps, take_profit_bps, rationale." + micro_text
 
     @staticmethod
+    def _normalize_scenario(scenario, action="FLAT") -> str:
+        """Map free-text LLM scenario text to a known scenario id."""
+        raw = str(scenario or "").strip()
+        up = raw.upper()
+        if up in SCENARIOS:
+            return up
+        if up.startswith("SCENARIO_"):
+            candidate = "SCENARIO_" + up[len("SCENARIO_"):]
+            if candidate in SCENARIOS:
+                return candidate
+        low = raw.lower()
+        if "squeeze" in low or "crowded" in low:
+            return "SCENARIO_CROWDED_SQUEEZE"
+        if "reversion" in low or "mean" in low or "fade" in low:
+            return "SCENARIO_MEAN_REVERSION"
+        if "chop" in low or "risk" in low or "range" in low:
+            return "SCENARIO_RISK_OFF_CHOP"
+        if "trend" in low or "breakout" in low or "momentum" in low or "bull" in low:
+            return "SCENARIO_TREND_BREAKOUT"
+        if action == "LONG":
+            return "SCENARIO_TREND_BREAKOUT"
+        if action == "SHORT":
+            return "SCENARIO_MEAN_REVERSION"
+        return "SCENARIO_RISK_OFF_CHOP"
+
+    @staticmethod
     def _parse_llm_output(raw):
         try:
             obj = json.loads(raw)
+            if not isinstance(obj, dict):
+                raise TypeError("LLM output is not a JSON object")
         except (json.JSONDecodeError, TypeError):
-            return {"action": "FLAT", "symbol": "", "scenario": "parse_error", "confidence": 0.0, "entry_type": "MARKET", "stop_loss_bps": 0.0, "take_profit_bps": 0.0, "rationale": "LLM output parse failed"}
+            return {"action": "FLAT", "symbol": "", "scenario": "SCENARIO_RISK_OFF_CHOP", "confidence": 0.0, "entry_type": "MARKET", "stop_loss_bps": 0.0, "take_profit_bps": 0.0, "rationale": "LLM output parse failed"}
         action = obj.get("action", "FLAT")
         if action not in ("LONG", "SHORT", "FLAT"):
             action = "FLAT"
         symbol = obj.get("symbol", "")
-        scenario = obj.get("scenario", "unknown")
+        scenario = LLMBrainClient._normalize_scenario(obj.get("scenario", "unknown"), action)
         confidence = safe_float(obj.get("confidence"), 0.0)
         if confidence is None or confidence < 0.0 or confidence > 1.0:
             confidence = 0.0
@@ -356,7 +600,8 @@ class TradingHarnessBrain:
             "timestamp": now_ms(),
             "symbol": symbol,
             "scenarios": {s["scenario"]: {"score": s["score"], "rationale": s["rationale"]} for s in scores},
-            "llm_decision": {"action": decision["action"], "symbol": decision["symbol"], "scenario": decision["scenario"], "confidence": decision["confidence"], "entry_type": decision["entry_type"], "stop_loss_bps": decision["stop_loss_bps"], "take_profit_bps": decision["take_profit_bps"], "rationale": decision["rationale"]},
+            "llm_decision": {"action": decision["action"], "symbol": decision["symbol"], "scenario": decision["scenario"], "confidence": decision["confidence"], "entry_type": decision["entry_type"], "stop_loss_bps": decision["stop_loss_bps"], "take_profit_bps": decision["take_profit_bps"], "rationale": decision["rationale"], "proposed_action": decision.get("proposed_action", decision["action"]), "critic": decision.get("critic", {})},
+            "critic": decision.get("critic", {}),
             "microstructure": micro,
             "llm_status": self.llm.status(),
             "extreme_fear": snapshot.get("global", {}).get("fear_greed_index") is not None and snapshot["global"]["fear_greed_index"] <= 25,

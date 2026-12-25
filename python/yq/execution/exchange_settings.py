@@ -40,7 +40,14 @@ EXCHANGE_KEY_FIELDS = (
     "binance_live_api_secret",
     "bybit_api_key",
     "bybit_api_secret",
+    "delta_testnet_api_key",
+    "delta_testnet_api_secret",
+    "delta_live_api_key",
+    "delta_live_api_secret",
 )
+
+EXCHANGE_VENUES = ("delta_india", "binance", "bybit")
+DEFAULT_EXCHANGE = "delta_india"
 
 DEFAULT_RISK: Dict[str, Any] = {
     "max_order_notional_usd": 100.0,
@@ -48,6 +55,35 @@ DEFAULT_RISK: Dict[str, Any] = {
     "max_daily_loss_pct": 2.0,
     "max_open_positions": 3,
 }
+
+# Phase 22 — selectable Risk Profiles.
+RISK_PROFILES: Dict[str, Dict[str, Any]] = {
+    "CONSERVATIVE": {
+        "max_leverage": 3.0,
+        "min_rr": 2.0,
+        "min_confidence": 0.72,
+        "atr_trailing_stop": False,
+        "mandatory_exchange_sl_tp": True,
+        "description": "Low leverage, high conviction, strict R:R.",
+    },
+    "BALANCED": {
+        "max_leverage": 5.0,
+        "min_rr": 2.0,
+        "min_confidence": 0.65,
+        "atr_trailing_stop": False,
+        "mandatory_exchange_sl_tp": True,
+        "description": "Default profile: moderate leverage and R:R.",
+    },
+    "CHALLENGE_AGGRESSIVE": {
+        "max_leverage": 15.0,
+        "min_rr": 2.5,
+        "min_confidence": 0.60,
+        "atr_trailing_stop": True,
+        "mandatory_exchange_sl_tp": True,
+        "description": "Higher leverage, ATR trailing stop, mandatory exchange-native SL/TP.",
+    },
+}
+DEFAULT_PROFILE = "BALANCED"
 
 RISK_BOUNDS = {
     "max_order_notional_usd": (1.0, 100_000.0),
@@ -159,6 +195,15 @@ def load_exchange_config(path: Optional[Path | str] = None) -> Dict[str, Any]:
     if env_mode in VALID_MODES:
         mode = env_mode
 
+    active_exchange = str(stored_ex.get("active_exchange") or DEFAULT_EXCHANGE).lower().strip()
+    if active_exchange not in EXCHANGE_VENUES:
+        active_exchange = DEFAULT_EXCHANGE
+
+    raw_risk = raw.get("risk") if isinstance(raw.get("risk"), dict) else {}
+    profile = str(raw_risk.get("profile") or DEFAULT_PROFILE).upper().strip()
+    if profile not in RISK_PROFILES:
+        profile = DEFAULT_PROFILE
+
     keys: Dict[str, str] = {}
     for field in EXCHANGE_KEY_FIELDS:
         keys[field] = str(stored_ex.get(field) or "").strip()
@@ -170,24 +215,64 @@ def load_exchange_config(path: Optional[Path | str] = None) -> Dict[str, Any]:
         "binance_live_api_secret": "BINANCE_LIVE_API_SECRET",
         "bybit_api_key": "BYBIT_API_KEY",
         "bybit_api_secret": "BYBIT_API_SECRET",
+        "delta_testnet_api_key": "DELTA_TESTNET_API_KEY",
+        "delta_testnet_api_secret": "DELTA_TESTNET_API_SECRET",
+        "delta_live_api_key": "DELTA_LIVE_API_KEY",
+        "delta_live_api_secret": "DELTA_LIVE_API_SECRET",
     }
     for field, env_name in env_map.items():
         v = os.environ.get(env_name)
         if v and v.strip():
             keys[field] = v.strip()
 
-    return {"mode": mode, "risk": risk, "exchange": keys}
+    return {
+        "mode": mode,
+        "risk": risk,
+        "profile": profile,
+        "active_exchange": active_exchange,
+        "exchange": keys,
+    }
 
 
-def resolve_credentials(mode: str, path: Optional[Path | str] = None) -> Dict[str, str]:
-    """Return effective (api_key, api_secret) for the requested mode."""
+def _venue_creds(ex: Dict[str, str], mode: str, venue: str) -> Dict[str, str]:
+    """Raw saved key/secret pair for a venue and mode."""
+    if venue == "delta_india":
+        prefix = "delta_testnet" if mode == MODE_BINANCE_TESTNET else "delta_live"
+        return {"api_key": ex.get(prefix + "_api_key", ""), "api_secret": ex.get(prefix + "_api_secret", "")}
+    if venue == "bybit":
+        return {"api_key": ex.get("bybit_api_key", ""), "api_secret": ex.get("bybit_api_secret", "")}
+    prefix = "binance_testnet" if mode == MODE_BINANCE_TESTNET else "binance_live"
+    return {"api_key": ex.get(prefix + "_api_key", ""), "api_secret": ex.get(prefix + "_api_secret", "")}
+
+
+def effective_venue(mode: str, cfg: Optional[Dict[str, Any]] = None) -> str:
+    """Pick the active venue, falling back to any venue with saved keys."""
+    cfg = cfg or load_exchange_config()
+    ex = cfg["exchange"]
+    venue = cfg.get("active_exchange") or DEFAULT_EXCHANGE
+    if mode == MODE_SHADOW_DRY_RUN:
+        return venue
+    if mode not in (MODE_BINANCE_TESTNET, MODE_LIVE_ARMED):
+        return venue
+    order = [venue] + [v for v in EXCHANGE_VENUES if v != venue]
+    for v in order:
+        creds = _venue_creds(ex, mode, v)
+        if creds.get("api_key") and creds.get("api_secret"):
+            return v
+    return venue
+
+
+def resolve_credentials(mode: str, path: Optional[Path | str] = None, venue: Optional[str] = None) -> Dict[str, str]:
+    """Return effective (api_key, api_secret, venue) for the requested mode."""
     cfg = load_exchange_config(path)
     ex = cfg["exchange"]
-    if mode == MODE_BINANCE_TESTNET:
-        return {"api_key": ex.get("binance_testnet_api_key", ""), "api_secret": ex.get("binance_testnet_api_secret", "")}
-    if mode == MODE_LIVE_ARMED:
-        return {"api_key": ex.get("binance_live_api_key", ""), "api_secret": ex.get("binance_live_api_secret", "")}
-    return {"api_key": "", "api_secret": ""}
+    if mode == MODE_SHADOW_DRY_RUN:
+        return {"api_key": "", "api_secret": "", "venue": venue or cfg.get("active_exchange") or DEFAULT_EXCHANGE}
+    v = (venue or effective_venue(mode, cfg)).lower().strip()
+    if v not in EXCHANGE_VENUES:
+        v = DEFAULT_EXCHANGE
+    creds = _venue_creds(ex, mode, v)
+    return {"api_key": creds["api_key"], "api_secret": creds["api_secret"], "venue": v}
 
 
 def validate_risk_updates(updates: Optional[Dict[str, Any]]) -> Dict[str, Any]:
@@ -216,6 +301,8 @@ def save_exchange_settings(
     confirm_phrase: Optional[str] = None,
     kill_switch_active: bool = False,
     path: Optional[Path | str] = None,
+    risk_profile: Optional[str] = None,
+    active_exchange: Optional[str] = None,
 ) -> Dict[str, Any]:
     """Save keys/risk/mode atomically. Blank keys preserve existing values.
 
@@ -225,6 +312,10 @@ def save_exchange_settings(
     raw = _read_secrets_file(file_path)
     existing_ex = dict(raw.get("exchange") or {}) if isinstance(raw.get("exchange"), dict) else {}
     existing_risk = _parse_risk(raw.get("risk"))
+    raw_risk = raw.get("risk") if isinstance(raw.get("risk"), dict) else {}
+    current_profile = str(raw_risk.get("profile") or DEFAULT_PROFILE).upper().strip()
+    if current_profile not in RISK_PROFILES:
+        current_profile = DEFAULT_PROFILE
 
     # Merge non-empty keys only.
     new_keys = dict(existing_ex)
@@ -232,6 +323,25 @@ def save_exchange_settings(
         val = (exchange_keys or {}).get(field)
         if val is not None and str(val).strip():
             new_keys[field] = str(val).strip()
+
+    # Phase 22: venue selection (delta_india primary #1).
+    target_venue = str(existing_ex.get("active_exchange") or DEFAULT_EXCHANGE).lower().strip()
+    if active_exchange is not None and str(active_exchange).strip():
+        av = str(active_exchange).strip().lower()
+        if av not in EXCHANGE_VENUES:
+            raise ValueError(f"Unknown exchange venue: {active_exchange}. Allowed: {', '.join(EXCHANGE_VENUES)}.")
+        target_venue = av
+
+    # Phase 22: risk profile (supplies defaults when the profile changes).
+    profile = current_profile
+    if risk_profile is not None and str(risk_profile).strip():
+        rp = str(risk_profile).strip().upper()
+        if rp not in RISK_PROFILES:
+            raise ValueError(f"Unknown risk profile: {risk_profile}. Allowed: {', '.join(RISK_PROFILES)}.")
+        if rp != current_profile:
+            profile = rp
+            if "max_leverage" not in (risk or {}):
+                existing_risk["max_leverage"] = float(RISK_PROFILES[profile]["max_leverage"])
 
     # Validate explicit risk edits, then merge with existing values.
     validated = validate_risk_updates(risk)
@@ -246,11 +356,17 @@ def save_exchange_settings(
     if target_mode not in VALID_MODES:
         raise ValueError(f"Unknown execution mode: {mode}")
     if target_mode == MODE_LIVE_ARMED:
-        has_live = bool(new_keys.get("binance_live_api_key") and new_keys.get("binance_live_api_secret"))
+        has_live = any(
+            bool(new_keys.get(k) and new_keys.get(s))
+            for k, s in (
+                ("delta_live_api_key", "delta_live_api_secret"),
+                ("binance_live_api_key", "binance_live_api_secret"),
+            )
+        )
         if kill_switch_active:
             raise ValueError("LIVE_ARMED blocked: kill-switch is active. Reset the kill-switch first.")
         if not has_live:
-            raise ValueError("LIVE_ARMED requires saved Binance Live API key and secret.")
+            raise ValueError("LIVE_ARMED requires saved Live API key and secret (Delta Exchange India or Binance).")
         if (confirm_phrase or "").strip() != ARM_CONFIRM_PHRASE:
             raise ValueError('LIVE_ARMED requires confirmation phrase "ARM LIVE TRADING".')
 
@@ -261,8 +377,11 @@ def save_exchange_settings(
     payload = dict(raw)
     stored_ex = {k: v for k, v in new_keys.items() if k in EXCHANGE_KEY_FIELDS}
     stored_ex["mode"] = target_mode
+    stored_ex["active_exchange"] = target_venue
     payload["exchange"] = stored_ex
-    payload["risk"] = merged_risk
+    stored_risk = dict(merged_risk)
+    stored_risk["profile"] = profile
+    payload["risk"] = stored_risk
     if isinstance(raw.get("llm"), dict):
         payload["llm"] = raw["llm"]
 
@@ -279,7 +398,7 @@ def force_shadow_mode(path: Optional[Path | str] = None) -> Dict[str, Any]:
     payload = dict(raw)
     payload["exchange"] = existing_ex
     if not isinstance(payload.get("risk"), dict):
-        payload["risk"] = dict(DEFAULT_RISK)
+        payload["risk"] = dict(DEFAULT_RISK, profile=DEFAULT_PROFILE)
     _write_secrets_file(file_path, payload)
     return load_exchange_config(file_path)
 
@@ -298,8 +417,20 @@ def public_exchange_payload(path: Optional[Path | str] = None) -> Dict[str, Any]
         "default_mode": MODE_SHADOW_DRY_RUN,
         "risk": cfg["risk"],
         "limits": cfg["risk"],
+        "profile": cfg.get("profile", DEFAULT_PROFILE),
+        "active_profile": cfg.get("profile", DEFAULT_PROFILE),
+        "profiles": {k: dict(v) for k, v in RISK_PROFILES.items()},
+        "active_exchange": cfg.get("active_exchange", DEFAULT_EXCHANGE),
+        "default_exchange": DEFAULT_EXCHANGE,
+        "exchanges": list(EXCHANGE_VENUES),
         "has_testnet_keys": bool(ex.get("binance_testnet_api_key") and ex.get("binance_testnet_api_secret")),
-        "has_live_keys": bool(ex.get("binance_live_api_key") and ex.get("binance_live_api_secret")),
+        "has_live_keys": bool(
+            (ex.get("binance_live_api_key") and ex.get("binance_live_api_secret"))
+            or (ex.get("delta_live_api_key") and ex.get("delta_live_api_secret"))
+        ),
+        "has_binance_live_keys": bool(ex.get("binance_live_api_key") and ex.get("binance_live_api_secret")),
+        "has_delta_testnet_keys": bool(ex.get("delta_testnet_api_key") and ex.get("delta_testnet_api_secret")),
+        "has_delta_live_keys": bool(ex.get("delta_live_api_key") and ex.get("delta_live_api_secret")),
         "has_bybit_keys": bool(ex.get("bybit_api_key") and ex.get("bybit_api_secret")),
         "masked_keys": masked,
         "confirm_phrase_required": ARM_CONFIRM_PHRASE,
@@ -359,7 +490,33 @@ def _public_probe(timeout: float) -> Dict[str, Any]:
     except Exception as exc:
         summary["hyperliquid_public"] = False
         summary["hyperliquid_public_error"] = type(exc).__name__
+    try:
+        r = httpx.get("https://api.india.delta.exchange/v2/tickers/BTCUSD", timeout=timeout)
+        summary["delta_india_public"] = r.status_code == 200
+        if r.status_code == 200:
+            ok_any = True
+    except Exception as exc:
+        summary["delta_india_public"] = False
+        summary["delta_india_public_error"] = type(exc).__name__
     return {"ok": ok_any, "balance_summary": summary}
+
+
+def _delta_account_probe(testnet: bool, api_key: str, api_secret: str, timeout: float) -> Dict[str, Any]:
+    """Read-only Delta Exchange India wallet probe (never places an order)."""
+    from .delta_india import DeltaIndiaClient, DELTA_INDIA_TESTNET_BASE_URL, DELTA_INDIA_LIVE_BASE_URL
+    client = DeltaIndiaClient(
+        base_url=DELTA_INDIA_TESTNET_BASE_URL if testnet else DELTA_INDIA_LIVE_BASE_URL,
+        api_key=api_key,
+        api_secret=api_secret,
+        timeout=timeout,
+    )
+    try:
+        balances = client.get_wallet_balances()
+        return {"ok": True, "balance_summary": {"venue": "delta_india", "balances": balances if isinstance(balances, list) else []}}
+    except Exception as exc:
+        return {"ok": False, "error": f"{type(exc).__name__}: {exc}"[:200]}
+    finally:
+        client.close()
 
 
 def test_exchange_connection(
@@ -384,16 +541,38 @@ def test_exchange_connection(
         return out
 
     ex = cfg["exchange"]
-    if target == MODE_BINANCE_TESTNET:
-        key = ex.get("binance_testnet_api_key", "")
-        secret = ex.get("binance_testnet_api_secret", "")
+    venue = effective_venue(target, cfg)
+    is_testnet = target == MODE_BINANCE_TESTNET
+    if venue == "delta_india":
+        prefix = "delta_testnet" if is_testnet else "delta_live"
+        key = ex.get(prefix + "_api_key", "")
+        secret = ex.get(prefix + "_api_secret", "")
+        label = "Delta Exchange India " + ("Testnet" if is_testnet else "Live")
+        if not (key and secret):
+            return {"ok": False, "mode": target, "venue": venue, "latency_ms": 0,
+                    "error": f"{label} API key and secret are not configured."}
+        try:
+            res = _delta_account_probe(is_testnet, key, secret, timeout)
+        except Exception as exc:
+            res = {"ok": False, "error": f"{type(exc).__name__}: {exc}"[:200]}
+        latency_ms = int((time.perf_counter() - started) * 1000)
+        out = {"ok": bool(res.get("ok")), "mode": target, "venue": venue, "latency_ms": latency_ms}
+        if res.get("ok"):
+            out["balance_summary"] = res.get("balance_summary")
+        else:
+            out["error"] = res.get("error") or "Account probe failed."
+        return out
+
+    if is_testnet:
+        key = ex.get("bybit_api_key", "") if venue == "bybit" else ex.get("binance_testnet_api_key", "")
+        secret = ex.get("bybit_api_secret", "") if venue == "bybit" else ex.get("binance_testnet_api_secret", "")
         base = TESTNET_BASE_URL
         if not (key and secret):
             return {"ok": False, "mode": target, "latency_ms": 0,
                     "error": "Binance Testnet API key and secret are not configured."}
     else:
-        key = ex.get("binance_live_api_key", "")
-        secret = ex.get("binance_live_api_secret", "")
+        key = ex.get("bybit_api_key", "") if venue == "bybit" else ex.get("binance_live_api_key", "")
+        secret = ex.get("bybit_api_secret", "") if venue == "bybit" else ex.get("binance_live_api_secret", "")
         base = LIVE_BASE_URL
         if not (key and secret):
             return {"ok": False, "mode": target, "latency_ms": 0,
@@ -403,7 +582,7 @@ def test_exchange_connection(
     except Exception as exc:
         res = {"ok": False, "error": f"{type(exc).__name__}: {exc}"[:200]}
     latency_ms = int((time.perf_counter() - started) * 1000)
-    out = {"ok": bool(res.get("ok")), "mode": target, "latency_ms": latency_ms}
+    out = {"ok": bool(res.get("ok")), "mode": target, "venue": venue, "latency_ms": latency_ms}
     if res.get("ok"):
         out["balance_summary"] = res.get("balance_summary")
     else:

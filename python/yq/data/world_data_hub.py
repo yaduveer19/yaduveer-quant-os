@@ -537,6 +537,60 @@ def fetch_hyperliquid_data(symbols: list[str], timeout: float = 3.0) -> Dict[str
     return out
 
 
+def fetch_delta_india_data(symbols: List[str], timeout: float = 2.5) -> Dict[str, Dict[str, Any]]:
+    """Fetch public Delta Exchange India tickers (no API key) per symbol."""
+    empty = {
+        "available": False,
+        "last": None,
+        "bid": None,
+        "ask": None,
+        "bid_ask_spread_bps": None,
+        "volume_24h": None,
+        "funding_rate": None,
+        "source": "delta_india_public",
+    }
+    out: Dict[str, Dict[str, Any]] = {sym: dict(empty) for sym in symbols}
+    try:
+        from ..execution.delta_india import DeltaIndiaClient, DELTA_INDIA_LIVE_BASE_URL
+    except Exception:
+        return out
+
+    def _one(sym: str) -> Optional[Dict[str, Any]]:
+        try:
+            client = DeltaIndiaClient(base_url=DELTA_INDIA_LIVE_BASE_URL, timeout=timeout)
+            try:
+                t = client.get_ticker(sym)
+                return {
+                    "available": True,
+                    "last": t.get("last"),
+                    "bid": t.get("bid"),
+                    "ask": t.get("ask"),
+                    "bid_ask_spread_bps": t.get("bid_ask_spread_bps"),
+                    "volume_24h": t.get("volume_24h"),
+                    "funding_rate": t.get("funding_rate"),
+                    "source": "delta_india_public",
+                }
+            finally:
+                client.close()
+        except Exception:
+            return None
+
+    try:
+        with ThreadPoolExecutor(max_workers=min(6, len(symbols) or 1)) as pool:
+            futs = {pool.submit(_one, sym): sym for sym in symbols}
+            for fut in as_completed(futs):
+                sym = futs[fut]
+                try:
+                    val = fut.result(timeout=timeout + 1.0)
+                except Exception:
+                    val = None
+                if val is not None:
+                    out[sym] = val
+    except Exception:
+        pass
+    return out
+
+
 def _fetch_venue_symbol(ex_name: str, cls: Any, sym: str) -> Dict[str, Any]:
     """Fetch one exchange/symbol pair with short timeouts (safe for offline tests)."""
     empty = {"last": None, "bid_ask_spread_bps": None, "volume_24h": None, "funding_rate": None}
@@ -591,13 +645,18 @@ def build_unified_snapshot(symbols=None, use_cache=True):
         pass
 
     hyperliquid = fetch_hyperliquid_data(list(symbols), timeout=2.5)
+    delta_india = fetch_delta_india_data(list(symbols), timeout=2.5)
     snapshot = {"symbols": {}, "global": {}}
     empty_venue = {"last": None, "bid_ask_spread_bps": None, "volume_24h": None, "funding_rate": None}
+    empty_delta = {"available": False, "last": None, "bid": None, "ask": None,
+                   "bid_ask_spread_bps": None, "volume_24h": None, "funding_rate": None,
+                   "source": "delta_india_public"}
 
     for sym in symbols:
         snapshot["symbols"][sym] = {}
         for ex_name in ("binance", "bybit"):
             snapshot["symbols"][sym][ex_name] = venue_results.get((ex_name, sym)) or dict(empty_venue)
+        snapshot["symbols"][sym]["delta_india"] = delta_india.get(sym) or dict(empty_delta)
         hl = hyperliquid.get(sym) or {}
         snapshot["symbols"][sym]["hyperliquid"] = hl
         hl_micro = hl.get("microstructure") or {}
@@ -615,7 +674,7 @@ def build_unified_snapshot(symbols=None, use_cache=True):
                 "source": "unavailable",
             }
         basis = {}
-        ex_names = [n for n in ("binance", "bybit", "hyperliquid") if isinstance(snapshot["symbols"][sym].get(n), dict)]
+        ex_names = [n for n in ("binance", "bybit", "hyperliquid", "delta_india") if isinstance(snapshot["symbols"][sym].get(n), dict)]
         for i in range(len(ex_names)):
             for j in range(i + 1, len(ex_names)):
                 a, b = ex_names[i], ex_names[j]

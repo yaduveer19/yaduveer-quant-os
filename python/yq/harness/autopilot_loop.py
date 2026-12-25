@@ -12,13 +12,16 @@ Thread-safe background runner that continuously:
 from __future__ import annotations
 
 import json
+import logging
 import threading
 import time
 from collections import deque
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-from ..core import DATA_DIR, log, now_ms, safe_float
+from ..core import DATA_DIR, now_ms, safe_float
+
+log = logging.getLogger(__name__)
 from ..data.world_data_hub import (
     build_unified_snapshot,
     fetch_recent_ohlcv,
@@ -142,6 +145,9 @@ class HarnessAutopilotLoop:
                 "best_validated_strategy": self.best_validated_strategy,
                 "strategy_playbook": "trend_breakout_4h_1d (1d) + Live OFI/Microprice",
                 "mode": self.engine.mode,
+                "exchange": getattr(self.engine, "exchange_venue", "delta_india"),
+                "risk_profile": getattr(self.engine, "risk_profile", "BALANCED"),
+                "autopilot_started_by_launcher": getattr(self, "_started_by_launcher", False),
                 "cycle_count": self.cycle_count,
                 "last_tick_ts": self.last_tick_ts,
                 "open_positions": positions,
@@ -322,18 +328,30 @@ class HarnessAutopilotLoop:
             entry = pos["entry_price"]
             qty = pos["quantity"]
 
+            # Phase 22: ATR trailing stop for CHALLENGE_AGGRESSIVE profile.
+            trail_bps = self.trailing_stop_bps
+            try:
+                from .trading_brain import load_active_risk_profile
+                prof = load_active_risk_profile()
+                if prof.get("atr_trailing_stop"):
+                    atr_bps = safe_float(((features or {}).get(sym) or {}).get("atr_14_bps")) or 0.0
+                    if atr_bps > 0:
+                        trail_bps = max(trail_bps, atr_bps * 2.0)
+            except Exception:
+                pass
+
             # Update trailing extremes
             if side == "BUY":
                 if pos.get("highest_mark") is None or mark > pos["highest_mark"]:
                     pos["highest_mark"] = mark
                     # trailing stop: trail by trailing_stop_bps below highest
-                    new_trail = mark * (1.0 - self.trailing_stop_bps / 10000.0)
+                    new_trail = mark * (1.0 - trail_bps / 10000.0)
                     if pos.get("trailing_stop") is None or new_trail > pos["trailing_stop"]:
                         pos["trailing_stop"] = new_trail
             else:
                 if pos.get("lowest_mark") is None or mark < pos["lowest_mark"]:
                     pos["lowest_mark"] = mark
-                    new_trail = mark * (1.0 + self.trailing_stop_bps / 10000.0)
+                    new_trail = mark * (1.0 + trail_bps / 10000.0)
                     if pos.get("trailing_stop") is None or new_trail < pos["trailing_stop"]:
                         pos["trailing_stop"] = new_trail
 

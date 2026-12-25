@@ -16,6 +16,7 @@ from __future__ import annotations
 import hashlib
 import hmac
 import json
+import logging
 import os
 import time
 import urllib.parse
@@ -26,7 +27,9 @@ from typing import Any, Dict, List, Optional
 
 import httpx
 
-from ..core import DATA_DIR, log, now_ms, safe_float
+from ..core import DATA_DIR, now_ms, safe_float
+
+log = logging.getLogger(__name__)
 
 TESTNET_BASE_URL = "https://testnet.binancefuture.com"
 CANONICAL_SYMBOLS = {"BTCUSDT", "ETHUSDT", "SOLUSDT", "XRPUSDT", "BNBUSDT", "DOGEUSDT"}

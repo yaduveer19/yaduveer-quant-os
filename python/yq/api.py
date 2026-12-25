@@ -587,9 +587,47 @@ def settings_llm_test(req: LLMTestRequest = None):
             cfg["base_url"] = str(p.get("base_url") or "").strip()
         if req.api_key and req.api_key.strip():
             cfg["api_key"] = req.api_key.strip()
-        elif provider_id != old_provider:
-            cfg["api_key"] = ""
+        else:
+            # Phase 22: use the saved per-provider key (never overwrite other providers).
+            saved = llm_providers.get_saved_provider_key(provider_id)
+            cfg["api_key"] = saved
     return llm_providers.test_llm_connection(cfg, timeout=10.0)
+
+
+class LLMVerifyAllRequest(BaseModel):
+    timeout: float | None = None
+
+
+@app.get("/api/settings/llm/models")
+def settings_llm_models(provider: str = Query(default="nvidia")):
+    """Phase 22: live model discovery from the provider's /models endpoint (cached 10 min)."""
+    from .harness import llm_providers
+    pid = (provider or "nvidia").strip().lower()
+    if llm_providers.get_provider(pid) is None:
+        raise HTTPException(status_code=400, detail=f"Unknown LLM provider: {provider}")
+    return llm_providers.discover_provider_models(pid, timeout=10.0)
+
+
+@app.post("/api/settings/llm/verify-all")
+def settings_llm_verify_all(req: LLMVerifyAllRequest = None):
+    """Phase 22: verify every provider with a saved key and pick a working NVIDIA default if needed."""
+    from .harness import llm_providers
+    timeout = 8.0
+    if req is not None and req.timeout:
+        timeout = max(2.0, min(30.0, float(req.timeout)))
+    res = llm_providers.verify_all_configured_providers(timeout=timeout)
+    try:
+        if _harness_brain is not None:
+            _harness_brain.llm.reload()
+    except Exception:
+        pass
+    try:
+        from .harness.autopilot_loop import _autopilot_singleton
+        if _autopilot_singleton is not None and getattr(_autopilot_singleton, "brain", None) is not None:
+            _autopilot_singleton.brain.llm.reload()
+    except Exception:
+        pass
+    return res
 
 
 # ---------------------------------------------------------------------------
@@ -604,12 +642,18 @@ class ExchangeSettingsRequest(BaseModel):
     binance_live_api_secret: str | None = None
     bybit_api_key: str | None = None
     bybit_api_secret: str | None = None
+    delta_testnet_api_key: str | None = None
+    delta_testnet_api_secret: str | None = None
+    delta_live_api_key: str | None = None
+    delta_live_api_secret: str | None = None
     max_order_notional_usd: float | None = None
     max_leverage: float | None = None
     max_daily_loss_pct: float | None = None
     max_open_positions: int | None = None
     mode: str | None = None
     confirm_phrase: str | None = None
+    risk_profile: str | None = None
+    active_exchange: str | None = None
 
 
 class ExchangeTestRequest(BaseModel):
@@ -655,6 +699,10 @@ def settings_exchange_save(req: ExchangeSettingsRequest):
         "binance_live_api_secret": req.binance_live_api_secret,
         "bybit_api_key": req.bybit_api_key,
         "bybit_api_secret": req.bybit_api_secret,
+        "delta_testnet_api_key": req.delta_testnet_api_key,
+        "delta_testnet_api_secret": req.delta_testnet_api_secret,
+        "delta_live_api_key": req.delta_live_api_key,
+        "delta_live_api_secret": req.delta_live_api_secret,
     }
     risk = {
         "max_order_notional_usd": req.max_order_notional_usd,
@@ -669,6 +717,8 @@ def settings_exchange_save(req: ExchangeSettingsRequest):
             mode=req.mode,
             confirm_phrase=req.confirm_phrase,
             kill_switch_active=_kill_switch_active_for_settings(),
+            risk_profile=req.risk_profile,
+            active_exchange=req.active_exchange,
         )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))

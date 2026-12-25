@@ -36,6 +36,8 @@ No exchange keys were requested.
 | 13 | Live Trading Infrastructure | **Complete** | Exchange adapters, order manager, risk engine, account reconciliation, execution quality, strategy bridge, authorization gate, market data engine |
 | 13.1 | Real Exchange Connectivity & Testnet | **Complete** | Binance USD-M REST verified (7 endpoints, ~200-500ms). Testnet auth requires credentials. WebSocket verified (Phase 13.2). Desktop not wired. Reports: `reports/phase13_1/` |
 | 13.2 | Live Market Data Verification & Testnet Safety | **In Progress** | WebSocket verified (48,730 msgs, 0 gaps, 6/6 VALID). L2 sync verified. REST safety fixed. Testnet BLOCKED (no credentials). 2h/24h soak NOT_RUN. Reports: `reports/phase13_2/` |
+| 21 | Exchange/risk/mode settings UI, 2-step LIVE_ARMED guard, v1.0 verification | **Complete** | Report: `reports/phase21/PHASE21_REPORT.md` |
+| 22 | Final release: Delta Exchange India, live NVIDIA 25+ model hub, dual-pass critic brain, exchange-native safety, logo & Windows install | **Complete** | Report: `reports/phase22/PHASE22_REPORT.md` |
 
 Details: `docs/PHASE_STATUS.md`, `reports/phase13/`, `reports/phase13_1/`.
 
@@ -47,12 +49,37 @@ Details: `docs/PHASE_STATUS.md`, `docs/PHASE1_REPORT.md`, `docs/PHASE2_REPORT.md
 start_yaduveer.bat
 ```
 
-It starts the local backend on `127.0.0.1:8765` and opens a desktop window (pywebview, or an
-Edge/Chrome app window). For a server-only run:
+Or double-click the installed **YADUVEER QUANT OS** Desktop / Start Menu shortcut. The shortcut
+runs `LAUNCH_YADUVEER_OS.bat`, which starts the local backend on `127.0.0.1:8765` with
+`desktop/launcher.py --headless --autopilot` and opens the Desktop UI.
 
 ```bash
-.venv/Scripts/python.exe desktop/launcher.py --headless --port 8765
+.venv/Scripts/python.exe desktop/launcher.py --headless --port 8765 --autopilot
 ```
+
+### Phase 22 (final production release)
+- **Delta Exchange India (Primary #1)** adapter (`python/yq/execution/delta_india.py`): official
+  India API `https://api.india.delta.exchange` (Global `api.delta.exchange` is blocked), demo
+  `https://cdn-ind.testnet.deltaex.org`, HMAC-SHA256 signing, symbol mapping (`BTCUSDT` ->
+  `BTCUSD`), exchange-native `stop_market_order` / `take_profit_market` (`reduce_only=True`),
+  fail-safe rollback if the protective stop fails, and exchange-side Kill-Switch flatten with
+  `verified_flat`. `WorldDataHub` now includes a 4th venue (`delta_india`) next to Binance, Bybit
+  and Hyperliquid.
+- **Live multi-provider LLM hub**: per-provider saved keys (`llm.provider_keys`), live
+  `GET /api/settings/llm/models?provider=nvidia` model discovery (25+ NVIDIA chat models ranked
+  with MiniMax, Kimi, GLM, DeepSeek, Qwen, Llama, Mistral first, cached 10 minutes), and
+  `POST /api/settings/llm/verify-all` provider verification that switches to a working NVIDIA
+  model if the active one fails.
+- **Dual-Pass Adversarial Brain**: Proposer pass plus a Skeptic / Risk-Officer Critic pass that
+  vetoes weak R:R, low confidence, wide spread, venue divergence and extreme funding traps and
+  downgrades the decision to FLAT.
+- **Risk Profiles**: `CONSERVATIVE`, `BALANCED` (default), `CHALLENGE_AGGRESSIVE` (15x, ATR
+  trailing stop, mandatory exchange-native SL/TP).
+- **Brand logo & Windows install**: `desktop/assets/yaduveer_logo.svg` + multi-resolution
+  `yaduveer_logo.ico`, installed as Desktop and Start Menu `.lnk` shortcuts by
+  `scripts/install_windows_shortcut.ps1`.
+- **Auto-Pilot auto-start**: `desktop/launcher.py --autopilot` starts the Auto-Pilot loop in
+  safe `SHADOW_DRY_RUN` mode automatically.
 
 Screens: Command Center, Market Terminal, Agent Swarm, Backtest Lab, Paper Trading, Risk Center,
 Challenge Arena, Data & Settings. Default mode is **PAPER**; live trading is locked in config,

@@ -1,0 +1,177 @@
+{
+  "phase": "phase22",
+  "generated_at_utc": "2026-12-25T19:07:58.395969+00:00",
+  "all_checks_passed": true,
+  "elapsed_seconds": 91.65,
+  "peak_rss_mb": 162.06,
+  "checks": {
+    "live_llm": {
+      "ok": true,
+      "elapsed_s": 19.65,
+      "discovery": {
+        "provider": "nvidia",
+        "live": true,
+        "source": "live",
+        "models_count": 25,
+        "has_key": true,
+        "key_masked": "nvapi-****kI0F",
+        "top_models": [
+          "minimaxai/minimax-m3.1-flash",
+          "moonshotai/kimi-k3.1-pro",
+          "z-ai/glm-5.3-flash",
+          "qwen/qwen4-35b-a3b",
+          "nvidia/llama-3.1-nemoguard-8b-topic-control",
+          "nvidia/llama-3.1-nemotron-safety-guard-8b-v3",
+          "bigcode/starcoder2-15b",
+          "fastino/gliner2-pii",
+          "google/gemma-3-12b-it",
+          "google/gemma-3-4b-it"
+        ],
+        "error": null
+      },
+      "verify_all": {
+        "ok": true,
+        "active_provider": "nvidia",
+        "active_model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
+        "active_default_updated": false,
+        "providers": [
+          {
+            "provider": "nvidia",
+            "ok": true,
+            "has_key": true,
+            "key_masked": "nvapi-****kI0F",
+            "working_models_count": 25,
+            "verified_model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
+            "latency_ms": 959,
+            "error": null
+          },
+          {
+            "provider": "google",
+            "ok": true,
+            "has_key": true,
+            "key_masked": "AQ.A****nbTw",
+            "working_models_count": 60,
+            "verified_model": "models/gemma-4-26b-a4b-it",
+            "latency_ms": 1229,
+            "error": null
+          },
+          {
+            "provider": "agni",
+            "ok": false,
+            "has_key": true,
+            "key_masked": "sk-G****LhTq",
+            "working_models_count": 0,
+            "verified_model": null,
+            "latency_ms": 0,
+            "error": "Base URL is not configured."
+          }
+        ]
+      }
+    },
+    "live_market_data": {
+      "ok": true,
+      "elapsed_s": 14.27,
+      "delta_india_ticker": {
+        "ok": true,
+        "symbol": "BTCUSD",
+        "last": 49420.0,
+        "bid": 49419.5,
+        "ask": 49420.0,
+        "bid_ask_spread_bps": 0.10117412572908605,
+        "source": "delta_india_public"
+      },
+      "world_data_hub": {
+        "ok": true,
+        "venues": {
+          "binance": {
+            "last": null,
+            "reached": false
+          },
+          "bybit": {
+            "last": 49417.9,
+            "reached": true
+          },
+          "hyperliquid": {
+            "last": 49427.5,
+            "reached": true
+          },
+          "delta_india": {
+            "last": 49420.0,
+            "reached": true
+          }
+        },
+        "venues_reached": [
+          "bybit",
+          "hyperliquid",
+          "delta_india"
+        ],
+        "venues_total": 4
+      }
+    },
+    "dual_pass_critic": {
+      "ok": true,
+      "weak_rr_veto": {
+        "approved": false,
+        "reasons": [
+          "WEAK_RR:1.20<2.00",
+          "LOW_CONFIDENCE:0.55<0.65"
+        ]
+      },
+      "good_setup_approved": {
+        "approved": true,
+        "verdict": "APPROVED"
+      },
+      "live_decision": {
+        "action": null,
+        "proposed_action": null,
+        "confidence": null,
+        "critic": null,
+        "error": "AttributeError: 'function' object has no attribute 'warning'"
+      }
+    },
+    "mocked_exchange_native_safety": {
+      "ok": true,
+      "delta_india": {
+        "sl_tp_order_types": [
+          "market_order",
+          "stop_market_order",
+          "take_profit_market"
+        ],
+        "sl_tp_order_id": "SMOKE-2",
+        "rollback_order_types": [
+          "market_order",
+          "stop_market_order",
+          "market_order"
+        ],
+        "rollback_ok": true,
+        "kill_switch_verified_flat": true
+      },
+      "ccxt_binance": {
+        "order_types": [
+          "market",
+          "STOP_MARKET",
+          "TAKE_PROFIT_MARKET"
+        ],
+        "rollback_ok": true,
+        "kill_switch_verified_flat": true
+      }
+    },
+    "logo_and_shortcuts": {
+      "ok": true,
+      "svg_path": "C:\\Users\\nishant yadav\\yaduveer-quant-ai\\desktop\\assets\\yaduveer_logo.svg",
+      "svg_bytes": 1574,
+      "ico_path": "C:\\Users\\nishant yadav\\yaduveer-quant-ai\\desktop\\assets\\yaduveer_logo.ico",
+      "ico_bytes": 39352,
+      "desktop_shortcut": "C:\\Users\\nishant yadav\\OneDrive\\Desktop\\YADUVEER QUANT OS.lnk",
+      "desktop_shortcut_bytes": 2068,
+      "start_menu_shortcut": "C:\\Users\\nishant yadav\\AppData\\Roaming\\Microsoft\\Windows\\Start Menu\\Programs\\YADUVEER QUANT OS.lnk",
+      "start_menu_shortcut_bytes": 2092
+    },
+    "peak_rss_mb": 162.06
+  },
+  "safety": {
+    "default_mode": "SHADOW_DRY_RUN",
+    "mock_exchange_only": true,
+    "raw_keys_logged": false
+  }
+}

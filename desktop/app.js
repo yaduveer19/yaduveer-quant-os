@@ -82,6 +82,7 @@ const S = {
   leaderboards: null,
   validation365d: null,
   llmSettings: null,
+  llmModels: {},
   exchangeSettings: null,
   timers: [],
 };
@@ -1573,17 +1574,73 @@ function updateLLMModels(providerId, selectedModel) {
   const p = _llmProviderById(providerId);
   if (!sel || !p) return;
   const presets = p.preset_models || [];
+  const live = (S.llmModels && S.llmModels[providerId]) || null;
+  const liveModels = (live && Array.isArray(live.models) && live.models.length) ? live.models : null;
+  const models = liveModels || presets.map((m) => ({ id: m.id, label: m.label || m.id }));
   const want = selectedModel || "";
-  sel.innerHTML = presets.map((m) => `<option value="${esc(m.id)}">${esc(m.label || m.id)}</option>`).join("");
-  if (!presets.length) {
+  sel.innerHTML = models.map((m) => {
+    const id = m.id || m;
+    const label = m.label || id;
+    const tier = m.tier === "preferred" ? "★ " : "";
+    return `<option value="${esc(id)}">${esc(tier + label)}</option>`;
+  }).join("");
+  if (!models.length) {
     sel.innerHTML = '<option value="">Custom model ID</option>';
   }
-  if (want && !presets.some((m) => m.id === want)) {
+  if (want && !models.some((m) => (m.id || m) === want)) {
     sel.innerHTML += `<option value="${esc(want)}">${esc(want)} (custom)</option>`;
   }
   if (want) sel.value = want;
-  else if (presets.length) sel.value = presets[0].id;
-  if (baseEl) baseEl.value = p.base_url || "";
+  else if (models.length) sel.value = models[0].id || models[0];
+  if (baseEl && !baseEl.value) baseEl.value = p.base_url || "";
+  const countEl = $("#llm-models-count");
+  if (countEl) {
+    if (live) {
+      const label = (p.name || providerId).toUpperCase();
+      countEl.textContent = `${label}: ${live.count || 0} models ${live.live ? "live" : "preset"}${live.cached ? " (cached)" : ""}`;
+    } else {
+      countEl.textContent = `${(p.name || providerId).toUpperCase()}: ${presets.length} preset models`;
+    }
+  }
+}
+
+async function refreshLiveModels(providerId, selectedModel) {
+  const pid = providerId || (($("#llm-provider") || {}).value) || "nvidia";
+  const countEl = $("#llm-models-count");
+  if (countEl) countEl.textContent = "loading live models…";
+  try {
+    const r = await api(`/api/settings/llm/models?provider=${encodeURIComponent(pid)}`);
+    S.llmModels = S.llmModels || {};
+    S.llmModels[pid] = r;
+    const curProv = (($("#llm-provider") || {}).value) || pid;
+    if (curProv === pid) updateLLMModels(pid, selectedModel || (($("#llm-model") || {}).value) || "");
+    return r;
+  } catch (e) {
+    if (countEl) countEl.textContent = "model discovery failed: " + e.message;
+    return null;
+  }
+}
+
+async function verifyAllProviders() {
+  const statusEl = $("#llm-status");
+  if (statusEl) statusEl.textContent = "Verifying saved providers (live)…";
+  try {
+    const r = await api("/api/settings/llm/verify-all", { method: "POST", body: {} });
+    const parts = (r.providers || []).map((p) => {
+      if (p.ok) return `${p.provider}: OK (${p.verified_model}, ${p.working_models_count} models, ${p.latency_ms} ms)`;
+      return `${p.provider}: FAILED (${p.error || "unknown"})`;
+    });
+    if (statusEl) statusEl.textContent = parts.join(" · ") + (r.active_default_updated ? ` · active default updated to ${r.active_model}` : "");
+    showToast(r.ok ? "Provider verification complete" : "Provider verification found failures", r.ok ? "ok" : "err");
+    if (r.active_default_updated) {
+      await loadLLMSettings();
+    }
+    return r;
+  } catch (e) {
+    if (statusEl) statusEl.textContent = "Verify failed: " + e.message;
+    showToast("Verify all failed: " + e.message, "err");
+    return null;
+  }
 }
 
 function renderLLMSettings(cfg) {
@@ -1594,6 +1651,7 @@ function renderLLMSettings(cfg) {
   provEl.innerHTML = providers.map((p) => `<option value="${esc(p.id)}">${esc(p.label || p.name || p.id)}</option>`).join("");
   provEl.value = cfg.active_provider || (providers[0] && providers[0].id) || "nvidia";
   updateLLMModels(provEl.value, cfg.active_model || "");
+  refreshLiveModels(provEl.value, cfg.active_model || "");
   const baseEl = $("#llm-base-url");
   if (baseEl) baseEl.value = cfg.base_url || "";
   const customEl = $("#llm-custom-model");
@@ -1679,7 +1737,10 @@ function updateSystemBadge() {
   }
   const modeBadge = $("#badge-mode");
   if (modeBadge && S.exchangeSettings) {
-    modeBadge.textContent = `MODE: ${S.exchangeSettings.active_mode || S.exchangeSettings.mode || "SHADOW_DRY_RUN"}`;
+    const modeTxt = S.exchangeSettings.active_mode || S.exchangeSettings.mode || "SHADOW_DRY_RUN";
+    const venueTxt = S.exchangeSettings.active_exchange || S.exchangeSettings.default_exchange || "delta_india";
+    const profTxt = S.exchangeSettings.active_profile || S.exchangeSettings.profile || "BALANCED";
+    modeBadge.textContent = `MODE: ${modeTxt} · ${venueTxt} · ${profTxt}`;
     modeBadge.className = "badge " + ((S.exchangeSettings.mode === "LIVE_ARMED") ? "red" : (S.exchangeSettings.mode === "BINANCE_TESTNET" ? "amber" : "green"));
   }
   const playbookBadge = $("#badge-playbook");
@@ -1697,6 +1758,10 @@ function renderExchangeSettings(cfg) {
   if (!cfg) return;
   const modeEl = $("#ex-mode");
   if (modeEl) modeEl.value = cfg.active_mode || cfg.mode || "SHADOW_DRY_RUN";
+  const venueEl = $("#ex-venue");
+  if (venueEl) venueEl.value = cfg.active_exchange || cfg.default_exchange || "delta_india";
+  const profEl = $("#risk-profile");
+  if (profEl) profEl.value = cfg.active_profile || cfg.profile || "BALANCED";
   toggleLiveConfirm();
   const risk = cfg.risk || cfg.limits || {};
   const set = (sel, v) => { const el = $(sel); if (el && v !== null && v !== undefined) el.value = v; };
@@ -1704,15 +1769,17 @@ function renderExchangeSettings(cfg) {
   set("#risk-max-leverage", risk.max_leverage);
   set("#risk-max-daily-loss", risk.max_daily_loss_pct);
   set("#risk-max-open-positions", risk.max_open_positions);
-  ["#ex-testnet-key", "#ex-testnet-secret", "#ex-live-key", "#ex-live-secret", "#ex-bybit-key", "#ex-bybit-secret", "#ex-confirm"].forEach((s) => { const el = $(s); if (el) el.value = ""; });
+  ["#ex-testnet-key", "#ex-testnet-secret", "#ex-live-key", "#ex-live-secret", "#ex-bybit-key", "#ex-bybit-secret", "#ex-delta-testnet-key", "#ex-delta-testnet-secret", "#ex-delta-live-key", "#ex-delta-live-secret", "#ex-confirm"].forEach((s) => { const el = $(s); if (el) el.value = ""; });
   const modeStatus = $("#ex-mode-status");
-  if (modeStatus) modeStatus.textContent = (cfg.kill_switch_active ? "Kill-switch ACTIVE · " : "") + "Active mode: " + (cfg.active_mode || cfg.mode || "SHADOW_DRY_RUN");
+  if (modeStatus) modeStatus.textContent = (cfg.kill_switch_active ? "Kill-switch ACTIVE · " : "") + "Active mode: " + (cfg.active_mode || cfg.mode || "SHADOW_DRY_RUN") + " · Venue: " + (cfg.active_exchange || "delta_india") + " · Profile: " + (cfg.active_profile || "BALANCED");
   const ks = $("#ex-key-status");
   if (ks) {
     const m = cfg.masked_keys || {};
     ks.innerHTML =
-      `Binance Testnet keys: <strong>${cfg.has_testnet_keys ? "SAVED" : "NONE"}</strong>` + (m.binance_testnet_api_key_masked ? ` (<span class="mono">${esc(m.binance_testnet_api_key_masked)}</span>)` : "") +
-      ` · Binance Live keys: <strong>${cfg.has_live_keys ? "SAVED" : "NONE"}</strong>` + (m.binance_live_api_key_masked ? ` (<span class="mono">${esc(m.binance_live_api_key_masked)}</span>)` : "") +
+      `Delta Testnet keys: <strong>${cfg.has_delta_testnet_keys ? "SAVED" : "NONE"}</strong>` + (m.delta_testnet_api_key_masked ? ` (<span class="mono">${esc(m.delta_testnet_api_key_masked)}</span>)` : "") +
+      ` · Delta Live keys: <strong>${cfg.has_delta_live_keys ? "SAVED" : "NONE"}</strong>` + (m.delta_live_api_key_masked ? ` (<span class="mono">${esc(m.delta_live_api_key_masked)}</span>)` : "") +
+      ` · Binance Testnet keys: <strong>${cfg.has_testnet_keys ? "SAVED" : "NONE"}</strong>` + (m.binance_testnet_api_key_masked ? ` (<span class="mono">${esc(m.binance_testnet_api_key_masked)}</span>)` : "") +
+      ` · Binance Live keys: <strong>${cfg.has_binance_live_keys ? "SAVED" : "NONE"}</strong>` +
       ` · Bybit keys: <strong>${cfg.has_bybit_keys ? "SAVED" : "NONE"}</strong> · stored only in gitignored config/local_secrets.json`;
   }
   updateSystemBadge();
@@ -1738,6 +1805,10 @@ function _exchangeKeyBody() {
     binance_live_api_secret: "#ex-live-secret",
     bybit_api_key: "#ex-bybit-key",
     bybit_api_secret: "#ex-bybit-secret",
+    delta_testnet_api_key: "#ex-delta-testnet-key",
+    delta_testnet_api_secret: "#ex-delta-testnet-secret",
+    delta_live_api_key: "#ex-delta-live-key",
+    delta_live_api_secret: "#ex-delta-live-secret",
   };
   Object.keys(map).forEach((k) => {
     const v = (($(map[k]) || {}).value || "").trim();
@@ -1751,6 +1822,10 @@ async function saveExchangeSettings() {
   const mode = ($("#ex-mode") || {}).value || "SHADOW_DRY_RUN";
   const body = _exchangeKeyBody();
   body.mode = mode;
+  const venue = ($("#ex-venue") || {}).value;
+  if (venue) body.active_exchange = venue;
+  const prof = ($("#risk-profile") || {}).value;
+  if (prof) body.risk_profile = prof;
   if (mode === "LIVE_ARMED") {
     body.confirm_phrase = (($("#ex-confirm") || {}).value || "").trim();
   }
@@ -1778,6 +1853,8 @@ async function saveRiskLimits() {
     max_daily_loss_pct: num("#risk-max-daily-loss"),
     max_open_positions: num("#risk-max-open-positions"),
   };
+  const prof = ($("#risk-profile") || {}).value;
+  if (prof) body.risk_profile = prof;
   if (statusEl) statusEl.textContent = "Saving risk limits…";
   try {
     const r = await api("/api/settings/exchange", { method: "POST", body });
@@ -2107,9 +2184,17 @@ function bindEvents() {
   const llmProvider = $("#llm-provider");
   if (llmProvider) llmProvider.addEventListener("change", () => {
     updateLLMModels(llmProvider.value, "");
+    refreshLiveModels(llmProvider.value, "");
     const ks = $("#llm-key-status");
     if (ks) ks.textContent = "Provider changed. Save to keep this selection; paste a key if needed.";
   });
+  const llmRefresh = $("#llm-refresh-models");
+  if (llmRefresh) llmRefresh.addEventListener("click", async () => {
+    const r = await refreshLiveModels((($("#llm-provider") || {}).value) || "nvidia", (($("#llm-model") || {}).value) || "");
+    if (r) showToast(`Live models: ${r.count} from ${r.provider} (${r.source})`, r.ok ? "ok" : "err");
+  });
+  const llmVerifyAll = $("#llm-verify-all");
+  if (llmVerifyAll) llmVerifyAll.addEventListener("click", async () => { await verifyAllProviders(); });
   const llmModel = $("#llm-model");
   if (llmModel) llmModel.addEventListener("change", () => {
     const c = $("#llm-custom-model");

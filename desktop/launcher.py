@@ -9,6 +9,7 @@ Flags:
   --port 8765       local port (127.0.0.1 only)
   --headless        run the server only (no window)
   --browser         skip pywebview and open an Edge/Chrome app window or default browser
+  --autopilot       auto-start the Harness Auto-Pilot loop (safe SHADOW_DRY_RUN default)
 """
 from __future__ import annotations
 
@@ -78,12 +79,32 @@ def find_app_browser() -> list[str] | None:
     return None
 
 
+def start_autopilot(url: str, interval_seconds: int = 60, min_confidence: float = 0.65) -> dict | None:
+    """Auto-start the Auto-Pilot loop through the local API.
+
+    The engine reads exchange settings from config/local_secrets.json, so it
+    starts in the safe SHADOW_DRY_RUN default unless the user armed LIVE_ARMED.
+    """
+    body = json.dumps({"interval_seconds": int(interval_seconds), "min_confidence": float(min_confidence)}).encode("utf-8")
+    req = urllib.request.Request(url + "/api/autopilot/start", data=body, method="POST",
+                                 headers={"Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(req, timeout=10) as r:
+            data = json.loads(r.read().decode("utf-8") or "{}")
+            print(f"Auto-Pilot started: {data}", flush=True)
+            return data
+    except Exception as exc:
+        print(f"Auto-Pilot auto-start skipped ({type(exc).__name__}: {exc}).", flush=True)
+        return None
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--port", type=int, default=8765)
     ap.add_argument("--headless", action="store_true")
     ap.add_argument("--browser", action="store_true")
     ap.add_argument("--no-wait", action="store_true", help="with --headless: exit after health check")
+    ap.add_argument("--autopilot", action="store_true", help="auto-start the Auto-Pilot harness loop in safe mode")
     args = ap.parse_args()
 
     port = pick_port(args.port)
@@ -100,6 +121,9 @@ def main() -> None:
     if not wait_health(url, 40.0):
         print("Backend did not become healthy in time.", file=sys.stderr)
         sys.exit(1)
+
+    if args.autopilot:
+        start_autopilot(url)
 
     if args.headless:
         print(f"YADUVEER QUANT AI backend running at {url} (headless, live locked, paper only).", flush=True)
