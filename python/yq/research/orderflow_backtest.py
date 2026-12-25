@@ -351,6 +351,9 @@ def simulate_orderflow_signals(
                 if limit_price is None:
                     # derive a conservative limit from signal entry if provided
                     limit_price = sig.get("entry")
+                if limit_price is None:
+                    # fallback: use the bar's close as the limit price so maker orders can fill
+                    limit_price = bar.get("close")
                 if limit_price is not None:
                     pending_limit.append({**sig, "limit_price": float(limit_price), "received_bar": i})
                     limit_signal_count += 1

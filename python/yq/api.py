@@ -394,6 +394,24 @@ def research_leaderboards():
     return out
 
 
+@app.get("/api/research/validation_365d")
+def research_validation_365d():
+    v19 = _load_report("phase19/STRATEGY_VALIDATION_365D.json")
+    if not isinstance(v19, dict):
+        return {"live_authorized": "UNREACHABLE", "phase19": None}
+    return {
+        "live_authorized": "UNREACHABLE",
+        "phase19": {
+            "phase": v19.get("phase"),
+            "verdict": (v19.get("summary") or {}).get("verdict"),
+            "eligible_count": (v19.get("summary") or {}).get("eligible_count"),
+            "total_rows": (v19.get("summary") or {}).get("total_rows"),
+            "leaderboard": v19.get("leaderboard", []),
+            "elapsed_seconds": v19.get("elapsed_seconds"),
+        },
+    }
+
+
 class TestnetKillSwitchRequest(BaseModel):
     active: bool = True
 

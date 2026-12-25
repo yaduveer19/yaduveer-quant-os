@@ -66,6 +66,9 @@ class HarnessAutopilotLoop:
         self.risk_per_trade_usd = float(risk_per_trade_usd)
         self.quantity = float(quantity)
 
+        # Phase 19: register best validated strategy from 365d validation report
+        self.best_validated_strategy = self._load_best_validated_strategy()
+
         # State
         self._running = False
         self._thread: Optional[threading.Thread] = None
@@ -78,6 +81,30 @@ class HarnessAutopilotLoop:
         self._realized_pnl = 0.0
         self._events: deque = deque(maxlen=50)
         self._last_error: Optional[str] = None
+
+    @staticmethod
+    def _load_best_validated_strategy() -> Optional[str]:
+        """Load the best validated strategy id from the Phase 19 365d report (if present)."""
+        try:
+            import json
+            from ..core import DATA_DIR
+            # try reports dir relative to project root
+            candidates = [
+                Path("reports/phase19/STRATEGY_VALIDATION_365D.json"),
+                Path(__file__).resolve().parents[3] / "reports" / "phase19" / "STRATEGY_VALIDATION_365D.json",
+            ]
+            for p in candidates:
+                if p.exists():
+                    data = json.loads(p.read_text(encoding="utf-8"))
+                    lb = data.get("leaderboard") or []
+                    if not lb:
+                        return None
+                    # pick by holdout_net_return_pct desc, then holdout_trades desc
+                    ranked = sorted(lb, key=lambda r: (float(r.get("holdout_net_return_pct") or -1e9), int(r.get("holdout_trades") or 0)), reverse=True)
+                    return str(ranked[0].get("strategy_id")) if ranked else None
+        except Exception:
+            return None
+        return None
 
     # ---- public API ----
     def start(self):
@@ -111,6 +138,7 @@ class HarnessAutopilotLoop:
                 "running": self._running,
                 "interval_seconds": self.interval_seconds,
                 "min_confidence": self.min_confidence,
+                "best_validated_strategy": self.best_validated_strategy,
                 "mode": self.engine.mode,
                 "cycle_count": self.cycle_count,
                 "last_tick_ts": self.last_tick_ts,

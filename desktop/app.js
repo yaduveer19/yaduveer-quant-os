@@ -79,6 +79,8 @@ const S = {
   stream: null,
   streamSymbol: null,
   reliability: null,
+  leaderboards: null,
+  validation365d: null,
   timers: [],
 };
 
@@ -1335,6 +1337,17 @@ async function loadLeaderboards() {
   }
 }
 
+async function loadValidation365d() {
+  try {
+    const r = await api("/api/research/validation_365d");
+    S.validation365d = r;
+    return r;
+  } catch (e) {
+    S.validation365d = null;
+    return null;
+  }
+}
+
 async function loadTestnetStatus() {
   try {
     const r = await api("/api/execution/testnet/status");
@@ -1669,7 +1682,7 @@ function setView(view) {
   updateChrome();
   if (view === "dashboard" || view === "paper" || view === "risk" || view === "data") renderCurrent();
   if (view === "reliability") { if (S.reliability) renderReliability(S.reliability); loadReliability(); }
-  if (view === "governance") { if (S.governance) renderGovernance(S.governance); if (S.leaderboards) renderLeaderboards(S.leaderboards); if (S.testnet) renderTestnet(S.testnet); loadGovernance(); loadLeaderboards(); loadTestnetStatus(); }
+  if (view === "governance") { if (S.governance) renderGovernance(S.governance); if (S.leaderboards) renderLeaderboards(S.leaderboards); if (S.testnet) renderTestnet(S.testnet); loadGovernance(); loadLeaderboards(); loadValidation365d(); loadTestnetStatus(); }
   if (view === "world") { if (S.world) renderWorld(S.world); loadWorldSnapshot(); }
   if (view === "harness") { if (S.harnessResult) renderHarness(S.harnessResult); loadHarnessHistory(); }
   if (view === "autopilot") { if (S.autopilotStatus) renderAutopilot(S.autopilotStatus); loadAutopilotStatus(); startAutopilotPolling(); }

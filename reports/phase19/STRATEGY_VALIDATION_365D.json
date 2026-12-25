@@ -1,0 +1,6185 @@
+{
+  "phase": "phase19",
+  "engine_version": "phase19_365d_validation_v1",
+  "generated_at_utc": "2026-12-25T12:21:00.034181+00:00",
+  "live_authorized": "UNREACHABLE",
+  "research_only": true,
+  "order_execution": false,
+  "data_mode": "HISTORICAL_BINANCE_VISION",
+  "symbols": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "SOLUSDT",
+    "XRPUSDT",
+    "BNBUSDT",
+    "DOGEUSDT"
+  ],
+  "protocol": {
+    "timeframes": [
+      "4h",
+      "1d"
+    ],
+    "split": "chronological: first 70% walk-forward, final 30% untouched holdout",
+    "holdout_frac_requested": 0.3,
+    "walk_forward": {
+      "n_folds": 5,
+      "purge_bars": 6,
+      "embargo_bars": 6,
+      "expanding": true
+    },
+    "warmup_bars": 50,
+    "execution_models": [
+      "taker",
+      "maker_strict"
+    ],
+    "cost_grid": [
+      {
+        "label": "0.5x",
+        "maker_fee_bps": 1.0,
+        "taker_fee_bps": 2.5,
+        "spread_bps": 0.5,
+        "slippage_bps_per_side": 1.0
+      },
+      {
+        "label": "1.0x",
+        "maker_fee_bps": 2.0,
+        "taker_fee_bps": 5.0,
+        "spread_bps": 1.0,
+        "slippage_bps_per_side": 2.0
+      },
+      {
+        "label": "1.5x",
+        "maker_fee_bps": 3.0,
+        "taker_fee_bps": 7.5,
+        "spread_bps": 1.5,
+        "slippage_bps_per_side": 3.0
+      },
+      {
+        "label": "2.0x",
+        "maker_fee_bps": 4.0,
+        "taker_fee_bps": 10.0,
+        "spread_bps": 2.0,
+        "slippage_bps_per_side": 4.0
+      }
+    ],
+    "bootstrap_n": 1000,
+    "maker_strict": {
+      "entry_fill_rule": "touch",
+      "maker_penetration_bps": 0.0,
+      "maker_adverse_selection_bps": 0.0
+    }
+  },
+  "dataset": {
+    "vision_root": "C:\\Users\\nishant yadav\\yaduveer-quant-ai\\data\\vision_history",
+    "per_symbol": {
+      "BTCUSDT": {
+        "bars_4h": 2322,
+        "bars_1d": 387
+      },
+      "ETHUSDT": {
+        "bars_4h": 2322,
+        "bars_1d": 387
+      },
+      "SOLUSDT": {
+        "bars_4h": 2322,
+        "bars_1d": 387
+      },
+      "XRPUSDT": {
+        "bars_4h": 2322,
+        "bars_1d": 387
+      },
+      "BNBUSDT": {
+        "bars_4h": 2322,
+        "bars_1d": 387
+      },
+      "DOGEUSDT": {
+        "bars_4h": 2322,
+        "bars_1d": 387
+      }
+    }
+  },
+  "per_symbol": {
+    "BTCUSDT": {
+      "4h": {
+        "status": "EVALUATED",
+        "bars": 2322,
+        "walkforward_bars": 1625,
+        "holdout_bars": 697,
+        "split_idx": 1625,
+        "folds": 5,
+        "candidate_signals": 191
+      },
+      "1d": {
+        "status": "EVALUATED",
+        "bars": 387,
+        "walkforward_bars": 270,
+        "holdout_bars": 117,
+        "split_idx": 270,
+        "folds": 5,
+        "candidate_signals": 29
+      }
+    },
+    "ETHUSDT": {
+      "4h": {
+        "status": "EVALUATED",
+        "bars": 2322,
+        "walkforward_bars": 1625,
+        "holdout_bars": 697,
+        "split_idx": 1625,
+        "folds": 5,
+        "candidate_signals": 161
+      },
+      "1d": {
+        "status": "EVALUATED",
+        "bars": 387,
+        "walkforward_bars": 270,
+        "holdout_bars": 117,
+        "split_idx": 270,
+        "folds": 5,
+        "candidate_signals": 23
+      }
+    },
+    "SOLUSDT": {
+      "4h": {
+        "status": "EVALUATED",
+        "bars": 2322,
+        "walkforward_bars": 1625,
+        "holdout_bars": 697,
+        "split_idx": 1625,
+        "folds": 5,
+        "candidate_signals": 193
+      },
+      "1d": {
+        "status": "EVALUATED",
+        "bars": 387,
+        "walkforward_bars": 270,
+        "holdout_bars": 117,
+        "split_idx": 270,
+        "folds": 5,
+        "candidate_signals": 32
+      }
+    },
+    "XRPUSDT": {
+      "4h": {
+        "status": "EVALUATED",
+        "bars": 2322,
+        "walkforward_bars": 1625,
+        "holdout_bars": 697,
+        "split_idx": 1625,
+        "folds": 5,
+        "candidate_signals": 202
+      },
+      "1d": {
+        "status": "EVALUATED",
+        "bars": 387,
+        "walkforward_bars": 270,
+        "holdout_bars": 117,
+        "split_idx": 270,
+        "folds": 5,
+        "candidate_signals": 24
+      }
+    },
+    "BNBUSDT": {
+      "4h": {
+        "status": "EVALUATED",
+        "bars": 2322,
+        "walkforward_bars": 1625,
+        "holdout_bars": 697,
+        "split_idx": 1625,
+        "folds": 5,
+        "candidate_signals": 242
+      },
+      "1d": {
+        "status": "EVALUATED",
+        "bars": 387,
+        "walkforward_bars": 270,
+        "holdout_bars": 117,
+        "split_idx": 270,
+        "folds": 5,
+        "candidate_signals": 76
+      }
+    },
+    "DOGEUSDT": {
+      "4h": {
+        "status": "EVALUATED",
+        "bars": 2322,
+        "walkforward_bars": 1625,
+        "holdout_bars": 697,
+        "split_idx": 1625,
+        "folds": 5,
+        "candidate_signals": 142
+      },
+      "1d": {
+        "status": "EVALUATED",
+        "bars": 387,
+        "walkforward_bars": 270,
+        "holdout_bars": 117,
+        "split_idx": 270,
+        "folds": 5,
+        "candidate_signals": 18
+      }
+    }
+  },
+  "leaderboard": [
+    {
+      "timeframe": "1d",
+      "timeframe_minutes": 1440,
+      "execution": "maker_strict",
+      "strategy_id": "vol_squeeze_breakout_4h",
+      "candidate_signals": 17,
+      "status_counts": {},
+      "wf": {
+        "trades": 14,
+        "wins": 5,
+        "win_rate_pct": 35.71,
+        "gross_wins_usd": 12.1002,
+        "gross_losses_usd": 12.8589,
+        "profit_factor": 0.941,
+        "profit_factor_is_infinite": false,
+        "expectancy_net_usd": -0.0542,
+        "net_pnl_usd": -0.7587,
+        "max_drawdown_pct": 1.02
+      },
+      "holdout": {
+        "trades": 1,
+        "wins": 1,
+        "win_rate_pct": 100.0,
+        "gross_wins_usd": 3.5156,
+        "gross_losses_usd": 0,
+        "profit_factor": null,
+        "profit_factor_is_infinite": true,
+        "expectancy_net_usd": 3.5156,
+        "net_pnl_usd": 3.5156,
+        "max_drawdown_pct": 0.0
+      },
+      "wf_trades": 14,
+      "holdout_trades": 1,
+      "wf_profit_factor": 0.941,
+      "holdout_profit_factor": null,
+      "wf_net_return_pct": -0.1117,
+      "holdout_net_return_pct": 0.3516,
+      "max_drawdown_pct_wf": 1.02,
+      "max_drawdown_pct_holdout": 0.0,
+      "win_rate_wf_pct": 35.71,
+      "win_rate_holdout_pct": 100.0,
+      "wf_expectancy_net_usd": -0.0542,
+      "holdout_expectancy_net_usd": 3.5156,
+      "cost_grid_wf_avg": {
+        "0.5x": {
+          "symbols_with_trades": 6,
+          "avg_net_return_pct": -0.104
+        },
+        "1.0x": {
+          "symbols_with_trades": 6,
+          "avg_net_return_pct": -0.1117
+        },
+        "1.5x": {
+          "symbols_with_trades": 6,
+          "avg_net_return_pct": -0.1194
+        },
+        "2.0x": {
+          "symbols_with_trades": 6,
+          "avg_net_return_pct": -0.1271
+        }
+      },
+      "cost_grid_holdout_avg": {
+        "0.5x": {
+          "symbols_with_trades": 1,
+          "avg_net_return_pct": 0.3541
+        },
+        "1.0x": {
+          "symbols_with_trades": 1,
+          "avg_net_return_pct": 0.3516
+        },
+        "1.5x": {
+          "symbols_with_trades": 1,
+          "avg_net_return_pct": 0.349
+        },
+        "2.0x": {
+          "symbols_with_trades": 1,
+          "avg_net_return_pct": 0.3465
+        }
+      },
+      "cost_base_wf_avg_return_pct": -0.1117,
+      "cost_base_holdout_avg_return_pct": 0.3516,
+      "cost_stress_holdout_avg_return_pct": 0.3465,
+      "wf_bootstrap_ci": {
+        "ok": true,
+        "method": "moving_block_bootstrap",
+        "block_size": 5,
+        "n": 14,
+        "n_boot": 1000,
+        "seed": 42,
+        "point": -0.054194,
+        "ci_low": -0.848559,
+        "ci_high": 0.339463,
+        "alpha": 0.05,
+        "note": "Bootstrap uncertainty on observed trades; it does not remove selection bias."
+      },
+      "holdout_bootstrap_ci": {
+        "ok": false,
+        "reason": "INSUFFICIENT_SAMPLES",
+        "n": 1
+      },
+      "dsr": null,
+      "permutation_p_value": 1.0,
+      "symbols_positive_of_6": 1,
+      "fill_rate_pct": 100.0,
+      "per_symbol": {
+        "BTCUSDT": {
+          "wf_trades": 4,
+          "holdout_signals": 0,
+          "holdout_trades": 0,
+          "holdout_net_pnl_usd": 0,
+          "holdout_net_return_pct": 0.0,
+          "holdout_cost_grid": {
+            "0.5x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "1.0x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "1.5x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "2.0x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            }
+          },
+          "fill_rate_pct": null
+        },
+        "ETHUSDT": {
+          "wf_trades": 1,
+          "holdout_signals": 0,
+          "holdout_trades": 0,
+          "holdout_net_pnl_usd": 0,
+          "holdout_net_return_pct": 0.0,
+          "holdout_cost_grid": {
+            "0.5x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "1.0x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "1.5x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "2.0x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            }
+          },
+          "fill_rate_pct": null
+        },
+        "SOLUSDT": {
+          "wf_trades": 2,
+          "holdout_signals": 1,
+          "holdout_trades": 1,
+          "holdout_net_pnl_usd": 3.5156,
+          "holdout_net_return_pct": 0.3516,
+          "holdout_cost_grid": {
+            "0.5x": {
+              "trades": 1,
+              "net_return_pct": 0.3541,
+              "profit_factor_net": null,
+              "expectancy_net_usd": 3.540892,
+              "max_drawdown_pct": 0.0005
+            },
+            "1.0x": {
+              "trades": 1,
+              "net_return_pct": 0.3516,
+              "profit_factor_net": null,
+              "expectancy_net_usd": 3.515563,
+              "max_drawdown_pct": 0.001
+            },
+            "1.5x": {
+              "trades": 1,
+              "net_return_pct": 0.349,
+              "profit_factor_net": null,
+              "expectancy_net_usd": 3.490237,
+              "max_drawdown_pct": 0.0015
+            },
+            "2.0x": {
+              "trades": 1,
+              "net_return_pct": 0.3465,
+              "profit_factor_net": null,
+              "expectancy_net_usd": 3.464915,
+              "max_drawdown_pct": 0.002
+            }
+          },
+          "fill_rate_pct": 100.0
+        },
+        "XRPUSDT": {
+          "wf_trades": 2,
+          "holdout_signals": 0,
+          "holdout_trades": 0,
+          "holdout_net_pnl_usd": 0,
+          "holdout_net_return_pct": 0.0,
+          "holdout_cost_grid": {
+            "0.5x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "1.0x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "1.5x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "2.0x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            }
+          },
+          "fill_rate_pct": null
+        },
+        "BNBUSDT": {
+          "wf_trades": 3,
+          "holdout_signals": 0,
+          "holdout_trades": 0,
+          "holdout_net_pnl_usd": 0,
+          "holdout_net_return_pct": 0.0,
+          "holdout_cost_grid": {
+            "0.5x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "1.0x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "1.5x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "2.0x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            }
+          },
+          "fill_rate_pct": null
+        },
+        "DOGEUSDT": {
+          "wf_trades": 2,
+          "holdout_signals": 0,
+          "holdout_trades": 0,
+          "holdout_net_pnl_usd": 0,
+          "holdout_net_return_pct": 0.0,
+          "holdout_cost_grid": {
+            "0.5x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "1.0x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "1.5x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "2.0x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            }
+          },
+          "fill_rate_pct": null
+        }
+      },
+      "wf_fold_returns_pct": [
+        0.0,
+        0.0786,
+        -0.1099,
+        -0.0063,
+        -0.2611,
+        0.0,
+        0.4031,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        -0.2622,
+        0.2551,
+        0.0,
+        0.0,
+        -0.0043,
+        0.0,
+        -0.2695,
+        0.0,
+        0.0,
+        -0.006,
+        -0.02,
+        0.0,
+        0.0,
+        0.0175,
+        0.0,
+        -0.3465,
+        0.0,
+        0.0,
+        0.4558
+      ],
+      "paper_eligible": false,
+      "adjusted_p_value": null
+    },
+    {
+      "timeframe": "1d",
+      "timeframe_minutes": 1440,
+      "execution": "taker",
+      "strategy_id": "vol_squeeze_breakout_4h",
+      "candidate_signals": 17,
+      "status_counts": {},
+      "wf": {
+        "trades": 14,
+        "wins": 4,
+        "win_rate_pct": 28.57,
+        "gross_wins_usd": 19.5917,
+        "gross_losses_usd": 16.783,
+        "profit_factor": 1.167,
+        "profit_factor_is_infinite": false,
+        "expectancy_net_usd": 0.2006,
+        "net_pnl_usd": 2.8087,
+        "max_drawdown_pct": 1.19
+      },
+      "holdout": {
+        "trades": 1,
+        "wins": 1,
+        "win_rate_pct": 100.0,
+        "gross_wins_usd": 2.3508,
+        "gross_losses_usd": 0,
+        "profit_factor": null,
+        "profit_factor_is_infinite": true,
+        "expectancy_net_usd": 2.3508,
+        "net_pnl_usd": 2.3508,
+        "max_drawdown_pct": 0.0
+      },
+      "wf_trades": 14,
+      "holdout_trades": 1,
+      "wf_profit_factor": 1.167,
+      "holdout_profit_factor": null,
+      "wf_net_return_pct": -0.0622,
+      "holdout_net_return_pct": 0.2351,
+      "max_drawdown_pct_wf": 1.19,
+      "max_drawdown_pct_holdout": 0.0,
+      "win_rate_wf_pct": 28.57,
+      "win_rate_holdout_pct": 100.0,
+      "wf_expectancy_net_usd": 0.2006,
+      "holdout_expectancy_net_usd": 2.3508,
+      "cost_grid_wf_avg": {
+        "0.5x": {
+          "symbols_with_trades": 6,
+          "avg_net_return_pct": -0.0509
+        },
+        "1.0x": {
+          "symbols_with_trades": 6,
+          "avg_net_return_pct": -0.0622
+        },
+        "1.5x": {
+          "symbols_with_trades": 6,
+          "avg_net_return_pct": -0.0735
+        },
+        "2.0x": {
+          "symbols_with_trades": 6,
+          "avg_net_return_pct": -0.0847
+        }
+      },
+      "cost_grid_holdout_avg": {
+        "0.5x": {
+          "symbols_with_trades": 1,
+          "avg_net_return_pct": 0.2388
+        },
+        "1.0x": {
+          "symbols_with_trades": 1,
+          "avg_net_return_pct": 0.2351
+        },
+        "1.5x": {
+          "symbols_with_trades": 1,
+          "avg_net_return_pct": 0.2314
+        },
+        "2.0x": {
+          "symbols_with_trades": 1,
+          "avg_net_return_pct": 0.2277
+        }
+      },
+      "cost_base_wf_avg_return_pct": -0.0622,
+      "cost_base_holdout_avg_return_pct": 0.2351,
+      "cost_stress_holdout_avg_return_pct": 0.2277,
+      "wf_bootstrap_ci": {
+        "ok": true,
+        "method": "moving_block_bootstrap",
+        "block_size": 5,
+        "n": 14,
+        "n_boot": 1000,
+        "seed": 42,
+        "point": 0.20062,
+        "ci_low": -1.480348,
+        "ci_high": 0.393111,
+        "alpha": 0.05,
+        "note": "Bootstrap uncertainty on observed trades; it does not remove selection bias."
+      },
+      "holdout_bootstrap_ci": {
+        "ok": false,
+        "reason": "INSUFFICIENT_SAMPLES",
+        "n": 1
+      },
+      "dsr": null,
+      "permutation_p_value": 1.0,
+      "symbols_positive_of_6": 1,
+      "fill_rate_pct": null,
+      "per_symbol": {
+        "BTCUSDT": {
+          "wf_trades": 4,
+          "holdout_signals": 0,
+          "holdout_trades": 0,
+          "holdout_net_pnl_usd": 0,
+          "holdout_net_return_pct": 0.0,
+          "holdout_cost_grid": {
+            "0.5x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "1.0x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "1.5x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "2.0x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            }
+          },
+          "fill_rate_pct": null
+        },
+        "ETHUSDT": {
+          "wf_trades": 1,
+          "holdout_signals": 0,
+          "holdout_trades": 0,
+          "holdout_net_pnl_usd": 0,
+          "holdout_net_return_pct": 0.0,
+          "holdout_cost_grid": {
+            "0.5x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "1.0x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "1.5x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "2.0x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            }
+          },
+          "fill_rate_pct": null
+        },
+        "SOLUSDT": {
+          "wf_trades": 2,
+          "holdout_signals": 1,
+          "holdout_trades": 1,
+          "holdout_net_pnl_usd": 2.3508,
+          "holdout_net_return_pct": 0.2351,
+          "holdout_cost_grid": {
+            "0.5x": {
+              "trades": 1,
+              "net_return_pct": 0.2388,
+              "profit_factor_net": null,
+              "expectancy_net_usd": 2.38761,
+              "max_drawdown_pct": 0.0682
+            },
+            "1.0x": {
+              "trades": 1,
+              "net_return_pct": 0.2351,
+              "profit_factor_net": null,
+              "expectancy_net_usd": 2.350788,
+              "max_drawdown_pct": 0.0698
+            },
+            "1.5x": {
+              "trades": 1,
+              "net_return_pct": 0.2314,
+              "profit_factor_net": null,
+              "expectancy_net_usd": 2.314049,
+              "max_drawdown_pct": 0.0714
+            },
+            "2.0x": {
+              "trades": 1,
+              "net_return_pct": 0.2277,
+              "profit_factor_net": null,
+              "expectancy_net_usd": 2.277392,
+              "max_drawdown_pct": 0.073
+            }
+          },
+          "fill_rate_pct": null
+        },
+        "XRPUSDT": {
+          "wf_trades": 2,
+          "holdout_signals": 0,
+          "holdout_trades": 0,
+          "holdout_net_pnl_usd": 0,
+          "holdout_net_return_pct": 0.0,
+          "holdout_cost_grid": {
+            "0.5x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "1.0x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "1.5x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "2.0x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            }
+          },
+          "fill_rate_pct": null
+        },
+        "BNBUSDT": {
+          "wf_trades": 3,
+          "holdout_signals": 0,
+          "holdout_trades": 0,
+          "holdout_net_pnl_usd": 0,
+          "holdout_net_return_pct": 0.0,
+          "holdout_cost_grid": {
+            "0.5x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "1.0x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "1.5x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "2.0x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            }
+          },
+          "fill_rate_pct": null
+        },
+        "DOGEUSDT": {
+          "wf_trades": 2,
+          "holdout_signals": 0,
+          "holdout_trades": 0,
+          "holdout_net_pnl_usd": 0,
+          "holdout_net_return_pct": 0.0,
+          "holdout_cost_grid": {
+            "0.5x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "1.0x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "1.5x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "2.0x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            }
+          },
+          "fill_rate_pct": null
+        }
+      },
+      "wf_fold_returns_pct": [
+        0.0,
+        0.0487,
+        -0.0763,
+        -0.0374,
+        -0.2885,
+        0.0,
+        0.0664,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        -0.271,
+        0.3696,
+        0.0,
+        0.0,
+        -0.0698,
+        0.0,
+        -0.2626,
+        0.0,
+        0.0,
+        -0.0953,
+        -0.1586,
+        0.0,
+        0.0,
+        -0.0732,
+        0.0,
+        -0.3455,
+        0.0,
+        0.0,
+        1.4744
+      ],
+      "paper_eligible": false,
+      "adjusted_p_value": null
+    },
+    {
+      "timeframe": "1d",
+      "timeframe_minutes": 1440,
+      "execution": "taker",
+      "strategy_id": "trend_breakout_4h_1d",
+      "candidate_signals": 129,
+      "status_counts": {},
+      "wf": {
+        "trades": 49,
+        "wins": 25,
+        "win_rate_pct": 51.02,
+        "gross_wins_usd": 70.2027,
+        "gross_losses_usd": 31.3924,
+        "profit_factor": 2.236,
+        "profit_factor_is_infinite": false,
+        "expectancy_net_usd": 0.792,
+        "net_pnl_usd": 38.8103,
+        "max_drawdown_pct": 1.58
+      },
+      "holdout": {
+        "trades": 37,
+        "wins": 17,
+        "win_rate_pct": 45.95,
+        "gross_wins_usd": 31.9477,
+        "gross_losses_usd": 17.8426,
+        "profit_factor": 1.791,
+        "profit_factor_is_infinite": false,
+        "expectancy_net_usd": 0.3812,
+        "net_pnl_usd": 14.1051,
+        "max_drawdown_pct": 0.83
+      },
+      "wf_trades": 49,
+      "holdout_trades": 37,
+      "wf_profit_factor": 2.236,
+      "holdout_profit_factor": 1.791,
+      "wf_net_return_pct": 0.2961,
+      "holdout_net_return_pct": 0.2351,
+      "max_drawdown_pct_wf": 1.58,
+      "max_drawdown_pct_holdout": 0.83,
+      "win_rate_wf_pct": 51.02,
+      "win_rate_holdout_pct": 45.95,
+      "wf_expectancy_net_usd": 0.792,
+      "holdout_expectancy_net_usd": 0.3812,
+      "cost_grid_wf_avg": {
+        "0.5x": {
+          "symbols_with_trades": 6,
+          "avg_net_return_pct": 0.3282
+        },
+        "1.0x": {
+          "symbols_with_trades": 6,
+          "avg_net_return_pct": 0.2961
+        },
+        "1.5x": {
+          "symbols_with_trades": 6,
+          "avg_net_return_pct": 0.2642
+        },
+        "2.0x": {
+          "symbols_with_trades": 6,
+          "avg_net_return_pct": 0.2323
+        }
+      },
+      "cost_grid_holdout_avg": {
+        "0.5x": {
+          "symbols_with_trades": 6,
+          "avg_net_return_pct": 0.2512
+        },
+        "1.0x": {
+          "symbols_with_trades": 6,
+          "avg_net_return_pct": 0.2351
+        },
+        "1.5x": {
+          "symbols_with_trades": 6,
+          "avg_net_return_pct": 0.2191
+        },
+        "2.0x": {
+          "symbols_with_trades": 6,
+          "avg_net_return_pct": 0.2031
+        }
+      },
+      "cost_base_wf_avg_return_pct": 0.2961,
+      "cost_base_holdout_avg_return_pct": 0.2351,
+      "cost_stress_holdout_avg_return_pct": 0.2031,
+      "wf_bootstrap_ci": {
+        "ok": true,
+        "method": "moving_block_bootstrap",
+        "block_size": 5,
+        "n": 49,
+        "n_boot": 1000,
+        "seed": 42,
+        "point": 0.792048,
+        "ci_low": 0.235432,
+        "ci_high": 1.186937,
+        "alpha": 0.05,
+        "note": "Bootstrap uncertainty on observed trades; it does not remove selection bias."
+      },
+      "holdout_bootstrap_ci": {
+        "ok": true,
+        "method": "moving_block_bootstrap",
+        "block_size": 5,
+        "n": 37,
+        "n_boot": 1000,
+        "seed": 42,
+        "point": 0.381219,
+        "ci_low": 0.105891,
+        "ci_high": 0.842796,
+        "alpha": 0.05,
+        "note": "Bootstrap uncertainty on observed trades; it does not remove selection bias."
+      },
+      "dsr": {
+        "ok": true,
+        "observed_sharpe": 0.2344,
+        "expected_max_null_sharpe": 0.3001,
+        "dsr": 0.3487,
+        "n_trials": 16,
+        "n_obs": 37,
+        "significant_95": false
+      },
+      "permutation_p_value": 0.065934,
+      "symbols_positive_of_6": 3,
+      "fill_rate_pct": null,
+      "per_symbol": {
+        "BTCUSDT": {
+          "wf_trades": 11,
+          "holdout_signals": 9,
+          "holdout_trades": 5,
+          "holdout_net_pnl_usd": 3.8047,
+          "holdout_net_return_pct": 0.3805,
+          "holdout_cost_grid": {
+            "0.5x": {
+              "trades": 5,
+              "net_return_pct": 0.3985,
+              "profit_factor_net": 2.2241,
+              "expectancy_net_usd": 0.797067,
+              "max_drawdown_pct": 0.2199
+            },
+            "1.0x": {
+              "trades": 5,
+              "net_return_pct": 0.3805,
+              "profit_factor_net": 2.1287,
+              "expectancy_net_usd": 0.760935,
+              "max_drawdown_pct": 0.2241
+            },
+            "1.5x": {
+              "trades": 5,
+              "net_return_pct": 0.3634,
+              "profit_factor_net": 2.0434,
+              "expectancy_net_usd": 0.72675,
+              "max_drawdown_pct": 0.228
+            },
+            "2.0x": {
+              "trades": 5,
+              "net_return_pct": 0.3457,
+              "profit_factor_net": 1.9616,
+              "expectancy_net_usd": 0.691303,
+              "max_drawdown_pct": 0.2319
+            }
+          },
+          "fill_rate_pct": null
+        },
+        "ETHUSDT": {
+          "wf_trades": 8,
+          "holdout_signals": 7,
+          "holdout_trades": 6,
+          "holdout_net_pnl_usd": -0.7536,
+          "holdout_net_return_pct": -0.0754,
+          "holdout_cost_grid": {
+            "0.5x": {
+              "trades": 6,
+              "net_return_pct": -0.0608,
+              "profit_factor_net": 0.8283,
+              "expectancy_net_usd": -0.101365,
+              "max_drawdown_pct": 0.2587
+            },
+            "1.0x": {
+              "trades": 6,
+              "net_return_pct": -0.0754,
+              "profit_factor_net": 0.7926,
+              "expectancy_net_usd": -0.125601,
+              "max_drawdown_pct": 0.263
+            },
+            "1.5x": {
+              "trades": 6,
+              "net_return_pct": -0.0899,
+              "profit_factor_net": 0.7589,
+              "expectancy_net_usd": -0.149805,
+              "max_drawdown_pct": 0.2674
+            },
+            "2.0x": {
+              "trades": 6,
+              "net_return_pct": -0.1044,
+              "profit_factor_net": 0.7268,
+              "expectancy_net_usd": -0.173962,
+              "max_drawdown_pct": 0.2717
+            }
+          },
+          "fill_rate_pct": null
+        },
+        "SOLUSDT": {
+          "wf_trades": 8,
+          "holdout_signals": 11,
+          "holdout_trades": 9,
+          "holdout_net_pnl_usd": 5.8989,
+          "holdout_net_return_pct": 0.5899,
+          "holdout_cost_grid": {
+            "0.5x": {
+              "trades": 9,
+              "net_return_pct": 0.6128,
+              "profit_factor_net": 3.8956,
+              "expectancy_net_usd": 0.680911,
+              "max_drawdown_pct": 0.2679
+            },
+            "1.0x": {
+              "trades": 9,
+              "net_return_pct": 0.5899,
+              "profit_factor_net": 3.703,
+              "expectancy_net_usd": 0.655438,
+              "max_drawdown_pct": 0.2774
+            },
+            "1.5x": {
+              "trades": 9,
+              "net_return_pct": 0.567,
+              "profit_factor_net": 3.5219,
+              "expectancy_net_usd": 0.630013,
+              "max_drawdown_pct": 0.2868
+            },
+            "2.0x": {
+              "trades": 9,
+              "net_return_pct": 0.5442,
+              "profit_factor_net": 3.3515,
+              "expectancy_net_usd": 0.604637,
+              "max_drawdown_pct": 0.2962
+            }
+          },
+          "fill_rate_pct": null
+        },
+        "XRPUSDT": {
+          "wf_trades": 8,
+          "holdout_signals": 10,
+          "holdout_trades": 6,
+          "holdout_net_pnl_usd": 7.1083,
+          "holdout_net_return_pct": 0.7108,
+          "holdout_cost_grid": {
+            "0.5x": {
+              "trades": 6,
+              "net_return_pct": 0.7253,
+              "profit_factor_net": 14.7913,
+              "expectancy_net_usd": 1.208808,
+              "max_drawdown_pct": 0.1761
+            },
+            "1.0x": {
+              "trades": 6,
+              "net_return_pct": 0.7108,
+              "profit_factor_net": 13.3502,
+              "expectancy_net_usd": 1.184716,
+              "max_drawdown_pct": 0.176
+            },
+            "1.5x": {
+              "trades": 6,
+              "net_return_pct": 0.6964,
+              "profit_factor_net": 12.14,
+              "expectancy_net_usd": 1.160666,
+              "max_drawdown_pct": 0.1758
+            },
+            "2.0x": {
+              "trades": 6,
+              "net_return_pct": 0.682,
+              "profit_factor_net": 11.1092,
+              "expectancy_net_usd": 1.136657,
+              "max_drawdown_pct": 0.1757
+            }
+          },
+          "fill_rate_pct": null
+        },
+        "BNBUSDT": {
+          "wf_trades": 7,
+          "holdout_signals": 7,
+          "holdout_trades": 5,
+          "holdout_net_pnl_usd": -0.2213,
+          "holdout_net_return_pct": -0.0221,
+          "holdout_cost_grid": {
+            "0.5x": {
+              "trades": 5,
+              "net_return_pct": -0.0069,
+              "profit_factor_net": 0.9846,
+              "expectancy_net_usd": -0.013771,
+              "max_drawdown_pct": 0.3466
+            },
+            "1.0x": {
+              "trades": 5,
+              "net_return_pct": -0.0221,
+              "profit_factor_net": 0.9517,
+              "expectancy_net_usd": -0.044251,
+              "max_drawdown_pct": 0.3513
+            },
+            "1.5x": {
+              "trades": 5,
+              "net_return_pct": -0.0373,
+              "profit_factor_net": 0.9204,
+              "expectancy_net_usd": -0.074663,
+              "max_drawdown_pct": 0.356
+            },
+            "2.0x": {
+              "trades": 5,
+              "net_return_pct": -0.0525,
+              "profit_factor_net": 0.8907,
+              "expectancy_net_usd": -0.105006,
+              "max_drawdown_pct": 0.3606
+            }
+          },
+          "fill_rate_pct": null
+        },
+        "DOGEUSDT": {
+          "wf_trades": 7,
+          "holdout_signals": 6,
+          "holdout_trades": 6,
+          "holdout_net_pnl_usd": -1.7319,
+          "holdout_net_return_pct": -0.1732,
+          "holdout_cost_grid": {
+            "0.5x": {
+              "trades": 6,
+              "net_return_pct": -0.1617,
+              "profit_factor_net": 0.5301,
+              "expectancy_net_usd": -0.26948,
+              "max_drawdown_pct": 0.2547
+            },
+            "1.0x": {
+              "trades": 6,
+              "net_return_pct": -0.1732,
+              "profit_factor_net": 0.5054,
+              "expectancy_net_usd": -0.288654,
+              "max_drawdown_pct": 0.2583
+            },
+            "1.5x": {
+              "trades": 6,
+              "net_return_pct": -0.1847,
+              "profit_factor_net": 0.4815,
+              "expectancy_net_usd": -0.3078,
+              "max_drawdown_pct": 0.2619
+            },
+            "2.0x": {
+              "trades": 6,
+              "net_return_pct": -0.1962,
+              "profit_factor_net": 0.4586,
+              "expectancy_net_usd": -0.326917,
+              "max_drawdown_pct": 0.2655
+            }
+          },
+          "fill_rate_pct": null
+        }
+      },
+      "wf_fold_returns_pct": [
+        -0.061,
+        -0.0479,
+        0.6771,
+        -0.0319,
+        0.195,
+        -0.0547,
+        -0.1045,
+        0.6348,
+        0.0487,
+        0.4252,
+        -0.0573,
+        0.0028,
+        0.5115,
+        0.1552,
+        0.4097,
+        0.0,
+        -0.2002,
+        0.1405,
+        -0.0216,
+        0.0948,
+        -0.0923,
+        -0.2936,
+        0.069,
+        0.0,
+        0.7572,
+        0.0,
+        -0.3455,
+        0.2872,
+        0.0543,
+        0.7286
+      ],
+      "paper_eligible": false,
+      "adjusted_p_value": null
+    },
+    {
+      "timeframe": "1d",
+      "timeframe_minutes": 1440,
+      "execution": "maker_strict",
+      "strategy_id": "trend_breakout_4h_1d",
+      "candidate_signals": 129,
+      "status_counts": {},
+      "wf": {
+        "trades": 49,
+        "wins": 23,
+        "win_rate_pct": 46.94,
+        "gross_wins_usd": 35.2248,
+        "gross_losses_usd": 21.3025,
+        "profit_factor": 1.654,
+        "profit_factor_is_infinite": false,
+        "expectancy_net_usd": 0.2841,
+        "net_pnl_usd": 13.9223,
+        "max_drawdown_pct": 0.96
+      },
+      "holdout": {
+        "trades": 37,
+        "wins": 13,
+        "win_rate_pct": 35.14,
+        "gross_wins_usd": 18.7614,
+        "gross_losses_usd": 17.7195,
+        "profit_factor": 1.059,
+        "profit_factor_is_infinite": false,
+        "expectancy_net_usd": 0.0282,
+        "net_pnl_usd": 1.0419,
+        "max_drawdown_pct": 0.95
+      },
+      "wf_trades": 49,
+      "holdout_trades": 37,
+      "wf_profit_factor": 1.654,
+      "holdout_profit_factor": 1.059,
+      "wf_net_return_pct": -0.1351,
+      "holdout_net_return_pct": 0.0173,
+      "max_drawdown_pct_wf": 0.96,
+      "max_drawdown_pct_holdout": 0.95,
+      "win_rate_wf_pct": 46.94,
+      "win_rate_holdout_pct": 35.14,
+      "wf_expectancy_net_usd": 0.2841,
+      "holdout_expectancy_net_usd": 0.0282,
+      "cost_grid_wf_avg": {
+        "0.5x": {
+          "symbols_with_trades": 6,
+          "avg_net_return_pct": -0.1155
+        },
+        "1.0x": {
+          "symbols_with_trades": 6,
+          "avg_net_return_pct": -0.1351
+        },
+        "1.5x": {
+          "symbols_with_trades": 6,
+          "avg_net_return_pct": -0.1547
+        },
+        "2.0x": {
+          "symbols_with_trades": 6,
+          "avg_net_return_pct": -0.1743
+        }
+      },
+      "cost_grid_holdout_avg": {
+        "0.5x": {
+          "symbols_with_trades": 6,
+          "avg_net_return_pct": 0.0271
+        },
+        "1.0x": {
+          "symbols_with_trades": 6,
+          "avg_net_return_pct": 0.0173
+        },
+        "1.5x": {
+          "symbols_with_trades": 6,
+          "avg_net_return_pct": 0.0077
+        },
+        "2.0x": {
+          "symbols_with_trades": 6,
+          "avg_net_return_pct": -0.0021
+        }
+      },
+      "cost_base_wf_avg_return_pct": -0.1351,
+      "cost_base_holdout_avg_return_pct": 0.0173,
+      "cost_stress_holdout_avg_return_pct": -0.0021,
+      "wf_bootstrap_ci": {
+        "ok": true,
+        "method": "moving_block_bootstrap",
+        "block_size": 5,
+        "n": 49,
+        "n_boot": 1000,
+        "seed": 42,
+        "point": 0.28413,
+        "ci_low": -0.029332,
+        "ci_high": 0.580288,
+        "alpha": 0.05,
+        "note": "Bootstrap uncertainty on observed trades; it does not remove selection bias."
+      },
+      "holdout_bootstrap_ci": {
+        "ok": true,
+        "method": "moving_block_bootstrap",
+        "block_size": 5,
+        "n": 37,
+        "n_boot": 1000,
+        "seed": 42,
+        "point": 0.02816,
+        "ci_low": -0.148634,
+        "ci_high": 0.345559,
+        "alpha": 0.05,
+        "note": "Bootstrap uncertainty on observed trades; it does not remove selection bias."
+      },
+      "dsr": {
+        "ok": true,
+        "observed_sharpe": 0.0242,
+        "expected_max_null_sharpe": 0.3001,
+        "dsr": 0.049,
+        "n_trials": 16,
+        "n_obs": 37,
+        "significant_95": false
+      },
+      "permutation_p_value": 0.453546,
+      "symbols_positive_of_6": 3,
+      "fill_rate_pct": 74.0,
+      "per_symbol": {
+        "BTCUSDT": {
+          "wf_trades": 11,
+          "holdout_signals": 9,
+          "holdout_trades": 5,
+          "holdout_net_pnl_usd": -1.7931,
+          "holdout_net_return_pct": -0.1793,
+          "holdout_cost_grid": {
+            "0.5x": {
+              "trades": 5,
+              "net_return_pct": -0.1696,
+              "profit_factor_net": 0.4541,
+              "expectancy_net_usd": -0.339142,
+              "max_drawdown_pct": 0.2108
+            },
+            "1.0x": {
+              "trades": 5,
+              "net_return_pct": -0.1793,
+              "profit_factor_net": 0.4377,
+              "expectancy_net_usd": -0.358619,
+              "max_drawdown_pct": 0.2168
+            },
+            "1.5x": {
+              "trades": 5,
+              "net_return_pct": -0.1889,
+              "profit_factor_net": 0.4222,
+              "expectancy_net_usd": -0.377868,
+              "max_drawdown_pct": 0.2228
+            },
+            "2.0x": {
+              "trades": 5,
+              "net_return_pct": -0.1987,
+              "profit_factor_net": 0.4073,
+              "expectancy_net_usd": -0.397342,
+              "max_drawdown_pct": 0.2288
+            }
+          },
+          "fill_rate_pct": 55.56
+        },
+        "ETHUSDT": {
+          "wf_trades": 8,
+          "holdout_signals": 7,
+          "holdout_trades": 6,
+          "holdout_net_pnl_usd": -2.7748,
+          "holdout_net_return_pct": -0.2775,
+          "holdout_cost_grid": {
+            "0.5x": {
+              "trades": 6,
+              "net_return_pct": -0.2686,
+              "profit_factor_net": 0.3351,
+              "expectancy_net_usd": -0.447673,
+              "max_drawdown_pct": 0.2686
+            },
+            "1.0x": {
+              "trades": 6,
+              "net_return_pct": -0.2775,
+              "profit_factor_net": 0.3251,
+              "expectancy_net_usd": -0.462461,
+              "max_drawdown_pct": 0.2775
+            },
+            "1.5x": {
+              "trades": 6,
+              "net_return_pct": -0.2864,
+              "profit_factor_net": 0.3154,
+              "expectancy_net_usd": -0.477254,
+              "max_drawdown_pct": 0.2864
+            },
+            "2.0x": {
+              "trades": 6,
+              "net_return_pct": -0.2952,
+              "profit_factor_net": 0.306,
+              "expectancy_net_usd": -0.492045,
+              "max_drawdown_pct": 0.2952
+            }
+          },
+          "fill_rate_pct": 85.71
+        },
+        "SOLUSDT": {
+          "wf_trades": 8,
+          "holdout_signals": 11,
+          "holdout_trades": 9,
+          "holdout_net_pnl_usd": 5.4038,
+          "holdout_net_return_pct": 0.5404,
+          "holdout_cost_grid": {
+            "0.5x": {
+              "trades": 9,
+              "net_return_pct": 0.5546,
+              "profit_factor_net": 3.3367,
+              "expectancy_net_usd": 0.616278,
+              "max_drawdown_pct": 0.1756
+            },
+            "1.0x": {
+              "trades": 9,
+              "net_return_pct": 0.5404,
+              "profit_factor_net": 3.2282,
+              "expectancy_net_usd": 0.600418,
+              "max_drawdown_pct": 0.1815
+            },
+            "1.5x": {
+              "trades": 9,
+              "net_return_pct": 0.5261,
+              "profit_factor_net": 3.1242,
+              "expectancy_net_usd": 0.584561,
+              "max_drawdown_pct": 0.1873
+            },
+            "2.0x": {
+              "trades": 9,
+              "net_return_pct": 0.5118,
+              "profit_factor_net": 3.0244,
+              "expectancy_net_usd": 0.568704,
+              "max_drawdown_pct": 0.1932
+            }
+          },
+          "fill_rate_pct": 81.82
+        },
+        "XRPUSDT": {
+          "wf_trades": 8,
+          "holdout_signals": 10,
+          "holdout_trades": 6,
+          "holdout_net_pnl_usd": 0.8992,
+          "holdout_net_return_pct": 0.0899,
+          "holdout_cost_grid": {
+            "0.5x": {
+              "trades": 6,
+              "net_return_pct": 0.0975,
+              "profit_factor_net": 1.4716,
+              "expectancy_net_usd": 0.162477,
+              "max_drawdown_pct": 0.1417
+            },
+            "1.0x": {
+              "trades": 6,
+              "net_return_pct": 0.0899,
+              "profit_factor_net": 1.4294,
+              "expectancy_net_usd": 0.14987,
+              "max_drawdown_pct": 0.1432
+            },
+            "1.5x": {
+              "trades": 6,
+              "net_return_pct": 0.0824,
+              "profit_factor_net": 1.3883,
+              "expectancy_net_usd": 0.137262,
+              "max_drawdown_pct": 0.1447
+            },
+            "2.0x": {
+              "trades": 6,
+              "net_return_pct": 0.0748,
+              "profit_factor_net": 1.3482,
+              "expectancy_net_usd": 0.124654,
+              "max_drawdown_pct": 0.1462
+            }
+          },
+          "fill_rate_pct": 60.0
+        },
+        "BNBUSDT": {
+          "wf_trades": 7,
+          "holdout_signals": 7,
+          "holdout_trades": 5,
+          "holdout_net_pnl_usd": -1.0996,
+          "holdout_net_return_pct": -0.11,
+          "holdout_cost_grid": {
+            "0.5x": {
+              "trades": 5,
+              "net_return_pct": -0.1,
+              "profit_factor_net": 0.6394,
+              "expectancy_net_usd": -0.20005,
+              "max_drawdown_pct": 0.2916
+            },
+            "1.0x": {
+              "trades": 5,
+              "net_return_pct": -0.11,
+              "profit_factor_net": 0.6153,
+              "expectancy_net_usd": -0.219927,
+              "max_drawdown_pct": 0.2948
+            },
+            "1.5x": {
+              "trades": 5,
+              "net_return_pct": -0.1199,
+              "profit_factor_net": 0.5925,
+              "expectancy_net_usd": -0.239799,
+              "max_drawdown_pct": 0.298
+            },
+            "2.0x": {
+              "trades": 5,
+              "net_return_pct": -0.1298,
+              "profit_factor_net": 0.571,
+              "expectancy_net_usd": -0.259669,
+              "max_drawdown_pct": 0.3011
+            }
+          },
+          "fill_rate_pct": 71.43
+        },
+        "DOGEUSDT": {
+          "wf_trades": 7,
+          "holdout_signals": 6,
+          "holdout_trades": 6,
+          "holdout_net_pnl_usd": 0.4064,
+          "holdout_net_return_pct": 0.0406,
+          "holdout_cost_grid": {
+            "0.5x": {
+              "trades": 6,
+              "net_return_pct": 0.0486,
+              "profit_factor_net": 1.162,
+              "expectancy_net_usd": 0.080999,
+              "max_drawdown_pct": 0.2437
+            },
+            "1.0x": {
+              "trades": 6,
+              "net_return_pct": 0.0406,
+              "profit_factor_net": 1.1336,
+              "expectancy_net_usd": 0.067738,
+              "max_drawdown_pct": 0.2459
+            },
+            "1.5x": {
+              "trades": 6,
+              "net_return_pct": 0.0327,
+              "profit_factor_net": 1.106,
+              "expectancy_net_usd": 0.054476,
+              "max_drawdown_pct": 0.248
+            },
+            "2.0x": {
+              "trades": 6,
+              "net_return_pct": 0.0247,
+              "profit_factor_net": 1.0791,
+              "expectancy_net_usd": 0.041215,
+              "max_drawdown_pct": 0.2502
+            }
+          },
+          "fill_rate_pct": 100.0
+        }
+      },
+      "wf_fold_returns_pct": [
+        -0.0044,
+        0.0688,
+        -0.0294,
+        -0.0053,
+        -0.2642,
+        -0.0035,
+        0.2396,
+        0.4555,
+        -0.0035,
+        0.1729,
+        -0.0034,
+        0.0505,
+        0.3327,
+        0.0293,
+        0.2925,
+        0.0,
+        -0.2374,
+        0.1504,
+        -0.003,
+        0.0879,
+        -0.0058,
+        -0.1425,
+        0.1503,
+        0.0,
+        0.1946,
+        0.0,
+        -0.3465,
+        0.1975,
+        0.0114,
+        0.0071
+      ],
+      "paper_eligible": false,
+      "adjusted_p_value": null
+    },
+    {
+      "timeframe": "4h",
+      "timeframe_minutes": 240,
+      "execution": "taker",
+      "strategy_id": "trend_breakout_4h_1d",
+      "candidate_signals": 982,
+      "status_counts": {},
+      "wf": {
+        "trades": 285,
+        "wins": 92,
+        "win_rate_pct": 32.28,
+        "gross_wins_usd": 479.2056,
+        "gross_losses_usd": 629.6473,
+        "profit_factor": 0.761,
+        "profit_factor_is_infinite": false,
+        "expectancy_net_usd": -0.5279,
+        "net_pnl_usd": -150.4417,
+        "max_drawdown_pct": 31.74
+      },
+      "holdout": {
+        "trades": 156,
+        "wins": 47,
+        "win_rate_pct": 30.13,
+        "gross_wins_usd": 210.3655,
+        "gross_losses_usd": 341.1288,
+        "profit_factor": 0.617,
+        "profit_factor_is_infinite": false,
+        "expectancy_net_usd": -0.8382,
+        "net_pnl_usd": -130.7634,
+        "max_drawdown_pct": 15.12
+      },
+      "wf_trades": 285,
+      "holdout_trades": 156,
+      "wf_profit_factor": 0.761,
+      "holdout_profit_factor": 0.617,
+      "wf_net_return_pct": -2.4148,
+      "holdout_net_return_pct": -2.1794,
+      "max_drawdown_pct_wf": 31.74,
+      "max_drawdown_pct_holdout": 15.12,
+      "win_rate_wf_pct": 32.28,
+      "win_rate_holdout_pct": 30.13,
+      "wf_expectancy_net_usd": -0.5279,
+      "holdout_expectancy_net_usd": -0.8382,
+      "cost_grid_wf_avg": {
+        "0.5x": {
+          "symbols_with_trades": 6,
+          "avg_net_return_pct": -1.8374
+        },
+        "1.0x": {
+          "symbols_with_trades": 6,
+          "avg_net_return_pct": -2.4148
+        },
+        "1.5x": {
+          "symbols_with_trades": 6,
+          "avg_net_return_pct": -2.9811
+        },
+        "2.0x": {
+          "symbols_with_trades": 6,
+          "avg_net_return_pct": -3.5373
+        }
+      },
+      "cost_grid_holdout_avg": {
+        "0.5x": {
+          "symbols_with_trades": 6,
+          "avg_net_return_pct": -1.911
+        },
+        "1.0x": {
+          "symbols_with_trades": 6,
+          "avg_net_return_pct": -2.1794
+        },
+        "1.5x": {
+          "symbols_with_trades": 6,
+          "avg_net_return_pct": -2.4138
+        },
+        "2.0x": {
+          "symbols_with_trades": 6,
+          "avg_net_return_pct": -2.646
+        }
+      },
+      "cost_base_wf_avg_return_pct": -2.4148,
+      "cost_base_holdout_avg_return_pct": -2.1794,
+      "cost_stress_holdout_avg_return_pct": -2.646,
+      "wf_bootstrap_ci": {
+        "ok": true,
+        "method": "moving_block_bootstrap",
+        "block_size": 5,
+        "n": 285,
+        "n_boot": 1000,
+        "seed": 42,
+        "point": -0.527866,
+        "ci_low": -1.268681,
+        "ci_high": 0.247185,
+        "alpha": 0.05,
+        "note": "Bootstrap uncertainty on observed trades; it does not remove selection bias."
+      },
+      "holdout_bootstrap_ci": {
+        "ok": true,
+        "method": "moving_block_bootstrap",
+        "block_size": 5,
+        "n": 156,
+        "n_boot": 1000,
+        "seed": 42,
+        "point": -0.838227,
+        "ci_low": -1.438648,
+        "ci_high": -0.221183,
+        "alpha": 0.05,
+        "note": "Bootstrap uncertainty on observed trades; it does not remove selection bias."
+      },
+      "dsr": {
+        "ok": true,
+        "observed_sharpe": -0.1856,
+        "expected_max_null_sharpe": 0.1446,
+        "dsr": 0.0,
+        "n_trials": 16,
+        "n_obs": 156,
+        "significant_95": false
+      },
+      "permutation_p_value": 0.991009,
+      "symbols_positive_of_6": 1,
+      "fill_rate_pct": null,
+      "per_symbol": {
+        "BTCUSDT": {
+          "wf_trades": 54,
+          "holdout_signals": 44,
+          "holdout_trades": 26,
+          "holdout_net_pnl_usd": -37.5415,
+          "holdout_net_return_pct": -3.7541,
+          "holdout_cost_grid": {
+            "0.5x": {
+              "trades": 26,
+              "net_return_pct": -3.5126,
+              "profit_factor_net": 0.4835,
+              "expectancy_net_usd": -1.351007,
+              "max_drawdown_pct": 3.8991
+            },
+            "1.0x": {
+              "trades": 26,
+              "net_return_pct": -3.7541,
+              "profit_factor_net": 0.4619,
+              "expectancy_net_usd": -1.443904,
+              "max_drawdown_pct": 4.1161
+            },
+            "1.5x": {
+              "trades": 26,
+              "net_return_pct": -3.993,
+              "profit_factor_net": 0.4416,
+              "expectancy_net_usd": -1.535759,
+              "max_drawdown_pct": 4.3305
+            },
+            "2.0x": {
+              "trades": 26,
+              "net_return_pct": -4.229,
+              "profit_factor_net": 0.4225,
+              "expectancy_net_usd": -1.626542,
+              "max_drawdown_pct": 4.5424
+            }
+          },
+          "fill_rate_pct": null
+        },
+        "ETHUSDT": {
+          "wf_trades": 47,
+          "holdout_signals": 39,
+          "holdout_trades": 22,
+          "holdout_net_pnl_usd": -28.2891,
+          "holdout_net_return_pct": -2.8289,
+          "holdout_cost_grid": {
+            "0.5x": {
+              "trades": 22,
+              "net_return_pct": -2.6761,
+              "profit_factor_net": 0.4972,
+              "expectancy_net_usd": -1.216414,
+              "max_drawdown_pct": 2.7716
+            },
+            "1.0x": {
+              "trades": 22,
+              "net_return_pct": -2.8289,
+              "profit_factor_net": 0.4788,
+              "expectancy_net_usd": -1.285867,
+              "max_drawdown_pct": 2.9027
+            },
+            "1.5x": {
+              "trades": 22,
+              "net_return_pct": -2.9807,
+              "profit_factor_net": 0.4613,
+              "expectancy_net_usd": -1.354878,
+              "max_drawdown_pct": 3.0329
+            },
+            "2.0x": {
+              "trades": 22,
+              "net_return_pct": -3.1316,
+              "profit_factor_net": 0.4446,
+              "expectancy_net_usd": -1.42346,
+              "max_drawdown_pct": 3.1624
+            }
+          },
+          "fill_rate_pct": null
+        },
+        "SOLUSDT": {
+          "wf_trades": 48,
+          "holdout_signals": 48,
+          "holdout_trades": 25,
+          "holdout_net_pnl_usd": -4.5228,
+          "holdout_net_return_pct": -0.4523,
+          "holdout_cost_grid": {
+            "0.5x": {
+              "trades": 25,
+              "net_return_pct": -0.2846,
+              "profit_factor_net": 0.9383,
+              "expectancy_net_usd": -0.113829,
+              "max_drawdown_pct": 1.9974
+            },
+            "1.0x": {
+              "trades": 25,
+              "net_return_pct": -0.4523,
+              "profit_factor_net": 0.9038,
+              "expectancy_net_usd": -0.180913,
+              "max_drawdown_pct": 2.0398
+            },
+            "1.5x": {
+              "trades": 25,
+              "net_return_pct": -0.619,
+              "profit_factor_net": 0.8707,
+              "expectancy_net_usd": -0.247582,
+              "max_drawdown_pct": 2.1805
+            },
+            "2.0x": {
+              "trades": 25,
+              "net_return_pct": -0.7846,
+              "profit_factor_net": 0.839,
+              "expectancy_net_usd": -0.313838,
+              "max_drawdown_pct": 2.3203
+            }
+          },
+          "fill_rate_pct": null
+        },
+        "XRPUSDT": {
+          "wf_trades": 49,
+          "holdout_signals": 62,
+          "holdout_trades": 33,
+          "holdout_net_pnl_usd": -42.9079,
+          "holdout_net_return_pct": -4.2908,
+          "holdout_cost_grid": {
+            "0.5x": {
+              "trades": 33,
+              "net_return_pct": -4.0802,
+              "profit_factor_net": 0.4309,
+              "expectancy_net_usd": -1.236439,
+              "max_drawdown_pct": 4.1103
+            },
+            "1.0x": {
+              "trades": 33,
+              "net_return_pct": -4.2908,
+              "profit_factor_net": 0.4127,
+              "expectancy_net_usd": -1.300239,
+              "max_drawdown_pct": 4.3174
+            },
+            "1.5x": {
+              "trades": 33,
+              "net_return_pct": -4.4999,
+              "profit_factor_net": 0.3956,
+              "expectancy_net_usd": -1.363616,
+              "max_drawdown_pct": 4.5232
+            },
+            "2.0x": {
+              "trades": 33,
+              "net_return_pct": -4.7077,
+              "profit_factor_net": 0.3796,
+              "expectancy_net_usd": -1.426573,
+              "max_drawdown_pct": 4.7276
+            }
+          },
+          "fill_rate_pct": null
+        },
+        "BNBUSDT": {
+          "wf_trades": 49,
+          "holdout_signals": 48,
+          "holdout_trades": 25,
+          "holdout_net_pnl_usd": 6.6912,
+          "holdout_net_return_pct": 0.6691,
+          "holdout_cost_grid": {
+            "0.5x": {
+              "trades": 25,
+              "net_return_pct": 0.9313,
+              "profit_factor_net": 1.1857,
+              "expectancy_net_usd": 0.372526,
+              "max_drawdown_pct": 2.8314
+            },
+            "1.0x": {
+              "trades": 25,
+              "net_return_pct": 0.6691,
+              "profit_factor_net": 1.1293,
+              "expectancy_net_usd": 0.267647,
+              "max_drawdown_pct": 2.987
+            },
+            "1.5x": {
+              "trades": 25,
+              "net_return_pct": 0.4094,
+              "profit_factor_net": 1.0768,
+              "expectancy_net_usd": 0.163777,
+              "max_drawdown_pct": 3.1413
+            },
+            "2.0x": {
+              "trades": 25,
+              "net_return_pct": 0.1522,
+              "profit_factor_net": 1.0277,
+              "expectancy_net_usd": 0.060893,
+              "max_drawdown_pct": 3.2941
+            }
+          },
+          "fill_rate_pct": null
+        },
+        "DOGEUSDT": {
+          "wf_trades": 38,
+          "holdout_signals": 47,
+          "holdout_trades": 25,
+          "holdout_net_pnl_usd": -24.1933,
+          "holdout_net_return_pct": -2.4193,
+          "holdout_cost_grid": {
+            "0.5x": {
+              "trades": 24,
+              "net_return_pct": -1.8437,
+              "profit_factor_net": 0.5377,
+              "expectancy_net_usd": -0.76819,
+              "max_drawdown_pct": 4.0189
+            },
+            "1.0x": {
+              "trades": 25,
+              "net_return_pct": -2.4193,
+              "profit_factor_net": 0.4656,
+              "expectancy_net_usd": -0.967731,
+              "max_drawdown_pct": 4.1618
+            },
+            "1.5x": {
+              "trades": 25,
+              "net_return_pct": -2.7994,
+              "profit_factor_net": 0.4253,
+              "expectancy_net_usd": -1.119773,
+              "max_drawdown_pct": 4.3017
+            },
+            "2.0x": {
+              "trades": 25,
+              "net_return_pct": -3.1755,
+              "profit_factor_net": 0.3906,
+              "expectancy_net_usd": -1.270202,
+              "max_drawdown_pct": 4.5258
+            }
+          },
+          "fill_rate_pct": null
+        }
+      },
+      "wf_fold_returns_pct": [
+        -2.7667,
+        -1.5971,
+        -0.5933,
+        -1.5675,
+        2.4641,
+        -1.8384,
+        -2.3728,
+        0.3233,
+        0.5517,
+        1.8022,
+        -3.5393,
+        -2.6596,
+        1.4275,
+        0.8676,
+        2.0362,
+        -2.7238,
+        -1.123,
+        -1.0875,
+        -0.5859,
+        2.8672,
+        -2.3126,
+        -0.9305,
+        -0.1222,
+        -0.9071,
+        -0.8377,
+        -1.4694,
+        -1.9591,
+        0.5068,
+        5.2337,
+        -2.1309
+      ],
+      "paper_eligible": false,
+      "adjusted_p_value": null
+    },
+    {
+      "timeframe": "4h",
+      "timeframe_minutes": 240,
+      "execution": "maker_strict",
+      "strategy_id": "trend_breakout_4h_1d",
+      "candidate_signals": 982,
+      "status_counts": {},
+      "wf": {
+        "trades": 282,
+        "wins": 94,
+        "win_rate_pct": 33.33,
+        "gross_wins_usd": 490.183,
+        "gross_losses_usd": 609.6064,
+        "profit_factor": 0.804,
+        "profit_factor_is_infinite": false,
+        "expectancy_net_usd": -0.4235,
+        "net_pnl_usd": -119.4235,
+        "max_drawdown_pct": 29.78
+      },
+      "holdout": {
+        "trades": 157,
+        "wins": 47,
+        "win_rate_pct": 29.94,
+        "gross_wins_usd": 225.9133,
+        "gross_losses_usd": 364.8228,
+        "profit_factor": 0.619,
+        "profit_factor_is_infinite": false,
+        "expectancy_net_usd": -0.8848,
+        "net_pnl_usd": -138.9094,
+        "max_drawdown_pct": 15.41
+      },
+      "wf_trades": 282,
+      "holdout_trades": 157,
+      "wf_profit_factor": 0.804,
+      "holdout_profit_factor": 0.619,
+      "wf_net_return_pct": -1.8605,
+      "holdout_net_return_pct": -2.3152,
+      "max_drawdown_pct_wf": 29.78,
+      "max_drawdown_pct_holdout": 15.41,
+      "win_rate_wf_pct": 33.33,
+      "win_rate_holdout_pct": 29.94,
+      "wf_expectancy_net_usd": -0.4235,
+      "holdout_expectancy_net_usd": -0.8848,
+      "cost_grid_wf_avg": {
+        "0.5x": {
+          "symbols_with_trades": 6,
+          "avg_net_return_pct": -1.4665
+        },
+        "1.0x": {
+          "symbols_with_trades": 6,
+          "avg_net_return_pct": -1.8605
+        },
+        "1.5x": {
+          "symbols_with_trades": 6,
+          "avg_net_return_pct": -2.253
+        },
+        "2.0x": {
+          "symbols_with_trades": 6,
+          "avg_net_return_pct": -2.6437
+        }
+      },
+      "cost_grid_holdout_avg": {
+        "0.5x": {
+          "symbols_with_trades": 6,
+          "avg_net_return_pct": -2.0747
+        },
+        "1.0x": {
+          "symbols_with_trades": 6,
+          "avg_net_return_pct": -2.3152
+        },
+        "1.5x": {
+          "symbols_with_trades": 6,
+          "avg_net_return_pct": -2.5547
+        },
+        "2.0x": {
+          "symbols_with_trades": 6,
+          "avg_net_return_pct": -2.794
+        }
+      },
+      "cost_base_wf_avg_return_pct": -1.8605,
+      "cost_base_holdout_avg_return_pct": -2.3152,
+      "cost_stress_holdout_avg_return_pct": -2.794,
+      "wf_bootstrap_ci": {
+        "ok": true,
+        "method": "moving_block_bootstrap",
+        "block_size": 5,
+        "n": 282,
+        "n_boot": 1000,
+        "seed": 42,
+        "point": -0.423487,
+        "ci_low": -1.100206,
+        "ci_high": 0.433914,
+        "alpha": 0.05,
+        "note": "Bootstrap uncertainty on observed trades; it does not remove selection bias."
+      },
+      "holdout_bootstrap_ci": {
+        "ok": true,
+        "method": "moving_block_bootstrap",
+        "block_size": 5,
+        "n": 157,
+        "n_boot": 1000,
+        "seed": 42,
+        "point": -0.884774,
+        "ci_low": -1.578971,
+        "ci_high": -0.1286,
+        "alpha": 0.05,
+        "note": "Bootstrap uncertainty on observed trades; it does not remove selection bias."
+      },
+      "dsr": {
+        "ok": true,
+        "observed_sharpe": -0.1675,
+        "expected_max_null_sharpe": 0.1442,
+        "dsr": 0.0001,
+        "n_trials": 16,
+        "n_obs": 157,
+        "significant_95": false
+      },
+      "permutation_p_value": 0.99001,
+      "symbols_positive_of_6": 1,
+      "fill_rate_pct": 54.51,
+      "per_symbol": {
+        "BTCUSDT": {
+          "wf_trades": 54,
+          "holdout_signals": 44,
+          "holdout_trades": 26,
+          "holdout_net_pnl_usd": -46.8472,
+          "holdout_net_return_pct": -4.6847,
+          "holdout_cost_grid": {
+            "0.5x": {
+              "trades": 26,
+              "net_return_pct": -4.4386,
+              "profit_factor_net": 0.3301,
+              "expectancy_net_usd": -1.707167,
+              "max_drawdown_pct": 4.4896
+            },
+            "1.0x": {
+              "trades": 26,
+              "net_return_pct": -4.6847,
+              "profit_factor_net": 0.3142,
+              "expectancy_net_usd": -1.801816,
+              "max_drawdown_pct": 4.7332
+            },
+            "1.5x": {
+              "trades": 26,
+              "net_return_pct": -4.9285,
+              "profit_factor_net": 0.2995,
+              "expectancy_net_usd": -1.895584,
+              "max_drawdown_pct": 4.9746
+            },
+            "2.0x": {
+              "trades": 26,
+              "net_return_pct": -5.1738,
+              "profit_factor_net": 0.2854,
+              "expectancy_net_usd": -1.989905,
+              "max_drawdown_pct": 5.2175
+            }
+          },
+          "fill_rate_pct": 59.09
+        },
+        "ETHUSDT": {
+          "wf_trades": 47,
+          "holdout_signals": 39,
+          "holdout_trades": 22,
+          "holdout_net_pnl_usd": -32.1117,
+          "holdout_net_return_pct": -3.2112,
+          "holdout_cost_grid": {
+            "0.5x": {
+              "trades": 22,
+              "net_return_pct": -3.1025,
+              "profit_factor_net": 0.4353,
+              "expectancy_net_usd": -1.410216,
+              "max_drawdown_pct": 3.1025
+            },
+            "1.0x": {
+              "trades": 22,
+              "net_return_pct": -3.2112,
+              "profit_factor_net": 0.4239,
+              "expectancy_net_usd": -1.459624,
+              "max_drawdown_pct": 3.2112
+            },
+            "1.5x": {
+              "trades": 22,
+              "net_return_pct": -3.3198,
+              "profit_factor_net": 0.4128,
+              "expectancy_net_usd": -1.509003,
+              "max_drawdown_pct": 3.3198
+            },
+            "2.0x": {
+              "trades": 22,
+              "net_return_pct": -3.4283,
+              "profit_factor_net": 0.4021,
+              "expectancy_net_usd": -1.558329,
+              "max_drawdown_pct": 3.4283
+            }
+          },
+          "fill_rate_pct": 56.41
+        },
+        "SOLUSDT": {
+          "wf_trades": 47,
+          "holdout_signals": 48,
+          "holdout_trades": 25,
+          "holdout_net_pnl_usd": -8.1414,
+          "holdout_net_return_pct": -0.8141,
+          "holdout_cost_grid": {
+            "0.5x": {
+              "trades": 25,
+              "net_return_pct": -0.6851,
+              "profit_factor_net": 0.8553,
+              "expectancy_net_usd": -0.274051,
+              "max_drawdown_pct": 2.1088
+            },
+            "1.0x": {
+              "trades": 25,
+              "net_return_pct": -0.8141,
+              "profit_factor_net": 0.8308,
+              "expectancy_net_usd": -0.325655,
+              "max_drawdown_pct": 2.1292
+            },
+            "1.5x": {
+              "trades": 25,
+              "net_return_pct": -0.943,
+              "profit_factor_net": 0.8072,
+              "expectancy_net_usd": -0.377199,
+              "max_drawdown_pct": 2.1496
+            },
+            "2.0x": {
+              "trades": 25,
+              "net_return_pct": -1.0717,
+              "profit_factor_net": 0.7844,
+              "expectancy_net_usd": -0.428681,
+              "max_drawdown_pct": 2.1701
+            }
+          },
+          "fill_rate_pct": 52.08
+        },
+        "XRPUSDT": {
+          "wf_trades": 49,
+          "holdout_signals": 62,
+          "holdout_trades": 33,
+          "holdout_net_pnl_usd": -49.371,
+          "holdout_net_return_pct": -4.9371,
+          "holdout_cost_grid": {
+            "0.5x": {
+              "trades": 33,
+              "net_return_pct": -4.7511,
+              "profit_factor_net": 0.3342,
+              "expectancy_net_usd": -1.439728,
+              "max_drawdown_pct": 4.7661
+            },
+            "1.0x": {
+              "trades": 33,
+              "net_return_pct": -4.9371,
+              "profit_factor_net": 0.3221,
+              "expectancy_net_usd": -1.496091,
+              "max_drawdown_pct": 4.9512
+            },
+            "1.5x": {
+              "trades": 33,
+              "net_return_pct": -5.1228,
+              "profit_factor_net": 0.3105,
+              "expectancy_net_usd": -1.552353,
+              "max_drawdown_pct": 5.136
+            },
+            "2.0x": {
+              "trades": 33,
+              "net_return_pct": -5.3081,
+              "profit_factor_net": 0.2994,
+              "expectancy_net_usd": -1.608514,
+              "max_drawdown_pct": 5.3205
+            }
+          },
+          "fill_rate_pct": 53.23
+        },
+        "BNBUSDT": {
+          "wf_trades": 49,
+          "holdout_signals": 48,
+          "holdout_trades": 25,
+          "holdout_net_pnl_usd": 29.5606,
+          "holdout_net_return_pct": 2.9561,
+          "holdout_cost_grid": {
+            "0.5x": {
+              "trades": 25,
+              "net_return_pct": 3.2699,
+              "profit_factor_net": 1.6731,
+              "expectancy_net_usd": 1.307951,
+              "max_drawdown_pct": 2.2943
+            },
+            "1.0x": {
+              "trades": 25,
+              "net_return_pct": 2.9561,
+              "profit_factor_net": 1.5806,
+              "expectancy_net_usd": 1.182424,
+              "max_drawdown_pct": 2.4586
+            },
+            "1.5x": {
+              "trades": 25,
+              "net_return_pct": 2.643,
+              "profit_factor_net": 1.4964,
+              "expectancy_net_usd": 1.057208,
+              "max_drawdown_pct": 2.6233
+            },
+            "2.0x": {
+              "trades": 25,
+              "net_return_pct": 2.3307,
+              "profit_factor_net": 1.4195,
+              "expectancy_net_usd": 0.9323,
+              "max_drawdown_pct": 2.7879
+            }
+          },
+          "fill_rate_pct": 52.08
+        },
+        "DOGEUSDT": {
+          "wf_trades": 36,
+          "holdout_signals": 47,
+          "holdout_trades": 26,
+          "holdout_net_pnl_usd": -31.9987,
+          "holdout_net_return_pct": -3.1999,
+          "holdout_cost_grid": {
+            "0.5x": {
+              "trades": 26,
+              "net_return_pct": -2.7406,
+              "profit_factor_net": 0.5762,
+              "expectancy_net_usd": -1.054089,
+              "max_drawdown_pct": 4.0901
+            },
+            "1.0x": {
+              "trades": 26,
+              "net_return_pct": -3.1999,
+              "profit_factor_net": 0.5356,
+              "expectancy_net_usd": -1.230721,
+              "max_drawdown_pct": 4.4187
+            },
+            "1.5x": {
+              "trades": 26,
+              "net_return_pct": -3.6573,
+              "profit_factor_net": 0.4999,
+              "expectancy_net_usd": -1.406642,
+              "max_drawdown_pct": 4.7463
+            },
+            "2.0x": {
+              "trades": 26,
+              "net_return_pct": -4.1128,
+              "profit_factor_net": 0.4682,
+              "expectancy_net_usd": -1.581854,
+              "max_drawdown_pct": 5.0731
+            }
+          },
+          "fill_rate_pct": 55.32
+        }
+      },
+      "wf_fold_returns_pct": [
+        -2.6617,
+        -1.8558,
+        0.1633,
+        -1.4782,
+        2.7714,
+        -1.8503,
+        -2.3916,
+        3.0527,
+        0.3301,
+        1.9926,
+        -3.1587,
+        -2.0412,
+        3.468,
+        1.1105,
+        0.9978,
+        -2.5646,
+        -0.9168,
+        -0.5019,
+        -0.795,
+        1.819,
+        -1.6298,
+        0.0317,
+        0.6331,
+        -0.9073,
+        -0.5885,
+        -1.6734,
+        -1.0981,
+        -1.7602,
+        1.2502,
+        -1.6897
+      ],
+      "paper_eligible": false,
+      "adjusted_p_value": null
+    },
+    {
+      "timeframe": "4h",
+      "timeframe_minutes": 240,
+      "execution": "maker_strict",
+      "strategy_id": "vol_squeeze_breakout_4h",
+      "candidate_signals": 93,
+      "status_counts": {},
+      "wf": {
+        "trades": 47,
+        "wins": 13,
+        "win_rate_pct": 27.66,
+        "gross_wins_usd": 56.0507,
+        "gross_losses_usd": 155.6506,
+        "profit_factor": 0.36,
+        "profit_factor_is_infinite": false,
+        "expectancy_net_usd": -2.1191,
+        "net_pnl_usd": -99.5999,
+        "max_drawdown_pct": 10.05
+      },
+      "holdout": {
+        "trades": 15,
+        "wins": 2,
+        "win_rate_pct": 13.33,
+        "gross_wins_usd": 18.2344,
+        "gross_losses_usd": 60.0124,
+        "profit_factor": 0.304,
+        "profit_factor_is_infinite": false,
+        "expectancy_net_usd": -2.7852,
+        "net_pnl_usd": -41.7779,
+        "max_drawdown_pct": 4.18
+      },
+      "wf_trades": 47,
+      "holdout_trades": 15,
+      "wf_profit_factor": 0.36,
+      "holdout_profit_factor": 0.304,
+      "wf_net_return_pct": -1.6537,
+      "holdout_net_return_pct": -0.8355,
+      "max_drawdown_pct_wf": 10.05,
+      "max_drawdown_pct_holdout": 4.18,
+      "win_rate_wf_pct": 27.66,
+      "win_rate_holdout_pct": 13.33,
+      "wf_expectancy_net_usd": -2.1191,
+      "holdout_expectancy_net_usd": -2.7852,
+      "cost_grid_wf_avg": {
+        "0.5x": {
+          "symbols_with_trades": 6,
+          "avg_net_return_pct": -1.5515
+        },
+        "1.0x": {
+          "symbols_with_trades": 6,
+          "avg_net_return_pct": -1.6537
+        },
+        "1.5x": {
+          "symbols_with_trades": 6,
+          "avg_net_return_pct": -1.7558
+        },
+        "2.0x": {
+          "symbols_with_trades": 6,
+          "avg_net_return_pct": -1.8578
+        }
+      },
+      "cost_grid_holdout_avg": {
+        "0.5x": {
+          "symbols_with_trades": 5,
+          "avg_net_return_pct": -0.8015
+        },
+        "1.0x": {
+          "symbols_with_trades": 5,
+          "avg_net_return_pct": -0.8355
+        },
+        "1.5x": {
+          "symbols_with_trades": 5,
+          "avg_net_return_pct": -0.8696
+        },
+        "2.0x": {
+          "symbols_with_trades": 5,
+          "avg_net_return_pct": -0.9036
+        }
+      },
+      "cost_base_wf_avg_return_pct": -1.6537,
+      "cost_base_holdout_avg_return_pct": -0.8355,
+      "cost_stress_holdout_avg_return_pct": -0.9036,
+      "wf_bootstrap_ci": {
+        "ok": true,
+        "method": "moving_block_bootstrap",
+        "block_size": 5,
+        "n": 47,
+        "n_boot": 1000,
+        "seed": 42,
+        "point": -2.119147,
+        "ci_low": -3.142739,
+        "ci_high": -0.797971,
+        "alpha": 0.05,
+        "note": "Bootstrap uncertainty on observed trades; it does not remove selection bias."
+      },
+      "holdout_bootstrap_ci": {
+        "ok": true,
+        "method": "moving_block_bootstrap",
+        "block_size": 5,
+        "n": 15,
+        "n_boot": 1000,
+        "seed": 42,
+        "point": -2.785195,
+        "ci_low": -4.851798,
+        "ci_high": -2.100694,
+        "alpha": 0.05,
+        "note": "Bootstrap uncertainty on observed trades; it does not remove selection bias."
+      },
+      "dsr": {
+        "ok": true,
+        "observed_sharpe": -0.5448,
+        "expected_max_null_sharpe": 0.4812,
+        "dsr": 0.0002,
+        "n_trials": 16,
+        "n_obs": 15,
+        "significant_95": false
+      },
+      "permutation_p_value": 0.972028,
+      "symbols_positive_of_6": 1,
+      "fill_rate_pct": 71.43,
+      "per_symbol": {
+        "BTCUSDT": {
+          "wf_trades": 11,
+          "holdout_signals": 6,
+          "holdout_trades": 4,
+          "holdout_net_pnl_usd": -9.4047,
+          "holdout_net_return_pct": -0.9405,
+          "holdout_cost_grid": {
+            "0.5x": {
+              "trades": 4,
+              "net_return_pct": -0.8954,
+              "profit_factor_net": 0.4199,
+              "expectancy_net_usd": -2.238548,
+              "max_drawdown_pct": 1.0179
+            },
+            "1.0x": {
+              "trades": 4,
+              "net_return_pct": -0.9405,
+              "profit_factor_net": 0.4063,
+              "expectancy_net_usd": -2.351171,
+              "max_drawdown_pct": 1.0598
+            },
+            "1.5x": {
+              "trades": 4,
+              "net_return_pct": -0.9852,
+              "profit_factor_net": 0.3935,
+              "expectancy_net_usd": -2.463029,
+              "max_drawdown_pct": 1.1013
+            },
+            "2.0x": {
+              "trades": 4,
+              "net_return_pct": -1.0303,
+              "profit_factor_net": 0.3811,
+              "expectancy_net_usd": -2.575856,
+              "max_drawdown_pct": 1.1432
+            }
+          },
+          "fill_rate_pct": 66.67
+        },
+        "ETHUSDT": {
+          "wf_trades": 10,
+          "holdout_signals": 1,
+          "holdout_trades": 1,
+          "holdout_net_pnl_usd": -5.1615,
+          "holdout_net_return_pct": -0.5161,
+          "holdout_cost_grid": {
+            "0.5x": {
+              "trades": 1,
+              "net_return_pct": -0.5087,
+              "profit_factor_net": 0.0,
+              "expectancy_net_usd": -5.08652,
+              "max_drawdown_pct": 0.6311
+            },
+            "1.0x": {
+              "trades": 1,
+              "net_return_pct": -0.5161,
+              "profit_factor_net": 0.0,
+              "expectancy_net_usd": -5.161466,
+              "max_drawdown_pct": 0.6375
+            },
+            "1.5x": {
+              "trades": 1,
+              "net_return_pct": -0.5236,
+              "profit_factor_net": 0.0,
+              "expectancy_net_usd": -5.236387,
+              "max_drawdown_pct": 0.6439
+            },
+            "2.0x": {
+              "trades": 1,
+              "net_return_pct": -0.5311,
+              "profit_factor_net": 0.0,
+              "expectancy_net_usd": -5.311283,
+              "max_drawdown_pct": 0.6503
+            }
+          },
+          "fill_rate_pct": 100.0
+        },
+        "SOLUSDT": {
+          "wf_trades": 10,
+          "holdout_signals": 1,
+          "holdout_trades": 1,
+          "holdout_net_pnl_usd": -3.2243,
+          "holdout_net_return_pct": -0.3224,
+          "holdout_cost_grid": {
+            "0.5x": {
+              "trades": 1,
+              "net_return_pct": -0.3158,
+              "profit_factor_net": 0.0,
+              "expectancy_net_usd": -3.157745,
+              "max_drawdown_pct": 0.4909
+            },
+            "1.0x": {
+              "trades": 1,
+              "net_return_pct": -0.3224,
+              "profit_factor_net": 0.0,
+              "expectancy_net_usd": -3.224277,
+              "max_drawdown_pct": 0.4962
+            },
+            "1.5x": {
+              "trades": 1,
+              "net_return_pct": -0.3291,
+              "profit_factor_net": 0.0,
+              "expectancy_net_usd": -3.2908,
+              "max_drawdown_pct": 0.5014
+            },
+            "2.0x": {
+              "trades": 1,
+              "net_return_pct": -0.3357,
+              "profit_factor_net": 0.0,
+              "expectancy_net_usd": -3.357315,
+              "max_drawdown_pct": 0.5066
+            }
+          },
+          "fill_rate_pct": 100.0
+        },
+        "XRPUSDT": {
+          "wf_trades": 4,
+          "holdout_signals": 6,
+          "holdout_trades": 6,
+          "holdout_net_pnl_usd": -29.7663,
+          "holdout_net_return_pct": -2.9766,
+          "holdout_cost_grid": {
+            "0.5x": {
+              "trades": 6,
+              "net_return_pct": -2.9126,
+              "profit_factor_net": 0.0,
+              "expectancy_net_usd": -4.854291,
+              "max_drawdown_pct": 2.9368
+            },
+            "1.0x": {
+              "trades": 6,
+              "net_return_pct": -2.9766,
+              "profit_factor_net": 0.0,
+              "expectancy_net_usd": -4.961057,
+              "max_drawdown_pct": 2.9991
+            },
+            "1.5x": {
+              "trades": 6,
+              "net_return_pct": -3.0407,
+              "profit_factor_net": 0.0,
+              "expectancy_net_usd": -5.06775,
+              "max_drawdown_pct": 3.0614
+            },
+            "2.0x": {
+              "trades": 6,
+              "net_return_pct": -3.1046,
+              "profit_factor_net": 0.0,
+              "expectancy_net_usd": -5.174369,
+              "max_drawdown_pct": 3.1236
+            }
+          },
+          "fill_rate_pct": 100.0
+        },
+        "BNBUSDT": {
+          "wf_trades": 11,
+          "holdout_signals": 4,
+          "holdout_trades": 3,
+          "holdout_net_pnl_usd": 5.7788,
+          "holdout_net_return_pct": 0.5779,
+          "holdout_cost_grid": {
+            "0.5x": {
+              "trades": 3,
+              "net_return_pct": 0.6251,
+              "profit_factor_net": 2.1111,
+              "expectancy_net_usd": 2.083617,
+              "max_drawdown_pct": 1.3623
+            },
+            "1.0x": {
+              "trades": 3,
+              "net_return_pct": 0.5779,
+              "profit_factor_net": 1.9602,
+              "expectancy_net_usd": 1.926281,
+              "max_drawdown_pct": 1.3886
+            },
+            "1.5x": {
+              "trades": 3,
+              "net_return_pct": 0.5307,
+              "profit_factor_net": 1.8278,
+              "expectancy_net_usd": 1.769019,
+              "max_drawdown_pct": 1.4148
+            },
+            "2.0x": {
+              "trades": 3,
+              "net_return_pct": 0.4835,
+              "profit_factor_net": 1.7108,
+              "expectancy_net_usd": 1.611831,
+              "max_drawdown_pct": 1.441
+            }
+          },
+          "fill_rate_pct": 75.0
+        },
+        "DOGEUSDT": {
+          "wf_trades": 1,
+          "holdout_signals": 3,
+          "holdout_trades": 0,
+          "holdout_net_pnl_usd": 0,
+          "holdout_net_return_pct": 0.0,
+          "holdout_cost_grid": {
+            "0.5x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "1.0x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "1.5x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "2.0x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            }
+          },
+          "fill_rate_pct": 0.0
+        }
+      },
+      "wf_fold_returns_pct": [
+        -1.0547,
+        0.1378,
+        0.0,
+        0.1036,
+        -0.1541,
+        -0.5141,
+        -0.231,
+        -0.5233,
+        -0.8717,
+        0.2469,
+        -1.5496,
+        -1.0411,
+        -0.197,
+        1.0282,
+        -0.0888,
+        -0.2382,
+        -1.0429,
+        -0.3139,
+        0.0,
+        0.0,
+        -1.1476,
+        0.669,
+        -0.5193,
+        -1.0471,
+        -1.0767,
+        0.0,
+        0.0,
+        -0.5345,
+        0.0,
+        0.0
+      ],
+      "paper_eligible": false,
+      "adjusted_p_value": null
+    },
+    {
+      "timeframe": "4h",
+      "timeframe_minutes": 240,
+      "execution": "taker",
+      "strategy_id": "vol_squeeze_breakout_4h",
+      "candidate_signals": 93,
+      "status_counts": {},
+      "wf": {
+        "trades": 49,
+        "wins": 13,
+        "win_rate_pct": 26.53,
+        "gross_wins_usd": 57.315,
+        "gross_losses_usd": 169.1272,
+        "profit_factor": 0.339,
+        "profit_factor_is_infinite": false,
+        "expectancy_net_usd": -2.2819,
+        "net_pnl_usd": -111.8121,
+        "max_drawdown_pct": 11.21
+      },
+      "holdout": {
+        "trades": 15,
+        "wins": 2,
+        "win_rate_pct": 13.33,
+        "gross_wins_usd": 16.6063,
+        "gross_losses_usd": 60.7572,
+        "profit_factor": 0.273,
+        "profit_factor_is_infinite": false,
+        "expectancy_net_usd": -2.9434,
+        "net_pnl_usd": -44.1509,
+        "max_drawdown_pct": 4.42
+      },
+      "wf_trades": 49,
+      "holdout_trades": 15,
+      "wf_profit_factor": 0.339,
+      "holdout_profit_factor": 0.273,
+      "wf_net_return_pct": -1.8559,
+      "holdout_net_return_pct": -0.883,
+      "max_drawdown_pct_wf": 11.21,
+      "max_drawdown_pct_holdout": 4.42,
+      "win_rate_wf_pct": 26.53,
+      "win_rate_holdout_pct": 13.33,
+      "wf_expectancy_net_usd": -2.2819,
+      "holdout_expectancy_net_usd": -2.9434,
+      "cost_grid_wf_avg": {
+        "0.5x": {
+          "symbols_with_trades": 6,
+          "avg_net_return_pct": -1.7165
+        },
+        "1.0x": {
+          "symbols_with_trades": 6,
+          "avg_net_return_pct": -1.8559
+        },
+        "1.5x": {
+          "symbols_with_trades": 6,
+          "avg_net_return_pct": -1.9942
+        },
+        "2.0x": {
+          "symbols_with_trades": 6,
+          "avg_net_return_pct": -2.1312
+        }
+      },
+      "cost_grid_holdout_avg": {
+        "0.5x": {
+          "symbols_with_trades": 5,
+          "avg_net_return_pct": -0.8516
+        },
+        "1.0x": {
+          "symbols_with_trades": 5,
+          "avg_net_return_pct": -0.883
+        },
+        "1.5x": {
+          "symbols_with_trades": 5,
+          "avg_net_return_pct": -0.9142
+        },
+        "2.0x": {
+          "symbols_with_trades": 5,
+          "avg_net_return_pct": -0.9452
+        }
+      },
+      "cost_base_wf_avg_return_pct": -1.8559,
+      "cost_base_holdout_avg_return_pct": -0.883,
+      "cost_stress_holdout_avg_return_pct": -0.9452,
+      "wf_bootstrap_ci": {
+        "ok": true,
+        "method": "moving_block_bootstrap",
+        "block_size": 5,
+        "n": 49,
+        "n_boot": 1000,
+        "seed": 42,
+        "point": -2.281881,
+        "ci_low": -3.390663,
+        "ci_high": -0.814039,
+        "alpha": 0.05,
+        "note": "Bootstrap uncertainty on observed trades; it does not remove selection bias."
+      },
+      "holdout_bootstrap_ci": {
+        "ok": true,
+        "method": "moving_block_bootstrap",
+        "block_size": 5,
+        "n": 15,
+        "n_boot": 1000,
+        "seed": 42,
+        "point": -2.943392,
+        "ci_low": -4.892784,
+        "ci_high": -2.483126,
+        "alpha": 0.05,
+        "note": "Bootstrap uncertainty on observed trades; it does not remove selection bias."
+      },
+      "dsr": {
+        "ok": true,
+        "observed_sharpe": -0.6262,
+        "expected_max_null_sharpe": 0.4812,
+        "dsr": 0.0001,
+        "n_trials": 16,
+        "n_obs": 15,
+        "significant_95": false
+      },
+      "permutation_p_value": 0.981019,
+      "symbols_positive_of_6": 1,
+      "fill_rate_pct": null,
+      "per_symbol": {
+        "BTCUSDT": {
+          "wf_trades": 11,
+          "holdout_signals": 6,
+          "holdout_trades": 4,
+          "holdout_net_pnl_usd": -7.9218,
+          "holdout_net_return_pct": -0.7922,
+          "holdout_cost_grid": {
+            "0.5x": {
+              "trades": 4,
+              "net_return_pct": -0.7463,
+              "profit_factor_net": 0.5153,
+              "expectancy_net_usd": -1.865758,
+              "max_drawdown_pct": 1.012
+            },
+            "1.0x": {
+              "trades": 4,
+              "net_return_pct": -0.7922,
+              "profit_factor_net": 0.4971,
+              "expectancy_net_usd": -1.980449,
+              "max_drawdown_pct": 1.0258
+            },
+            "1.5x": {
+              "trades": 4,
+              "net_return_pct": -0.8378,
+              "profit_factor_net": 0.4799,
+              "expectancy_net_usd": -2.094389,
+              "max_drawdown_pct": 1.0396
+            },
+            "2.0x": {
+              "trades": 4,
+              "net_return_pct": -0.8833,
+              "profit_factor_net": 0.4632,
+              "expectancy_net_usd": -2.208262,
+              "max_drawdown_pct": 1.0532
+            }
+          },
+          "fill_rate_pct": null
+        },
+        "ETHUSDT": {
+          "wf_trades": 10,
+          "holdout_signals": 1,
+          "holdout_trades": 1,
+          "holdout_net_pnl_usd": -5.1298,
+          "holdout_net_return_pct": -0.513,
+          "holdout_cost_grid": {
+            "0.5x": {
+              "trades": 1,
+              "net_return_pct": -0.5069,
+              "profit_factor_net": 0.0,
+              "expectancy_net_usd": -5.0689,
+              "max_drawdown_pct": 0.5069
+            },
+            "1.0x": {
+              "trades": 1,
+              "net_return_pct": -0.513,
+              "profit_factor_net": 0.0,
+              "expectancy_net_usd": -5.129835,
+              "max_drawdown_pct": 0.513
+            },
+            "1.5x": {
+              "trades": 1,
+              "net_return_pct": -0.5191,
+              "profit_factor_net": 0.0,
+              "expectancy_net_usd": -5.190596,
+              "max_drawdown_pct": 0.5191
+            },
+            "2.0x": {
+              "trades": 1,
+              "net_return_pct": -0.5251,
+              "profit_factor_net": 0.0,
+              "expectancy_net_usd": -5.251079,
+              "max_drawdown_pct": 0.5251
+            }
+          },
+          "fill_rate_pct": null
+        },
+        "SOLUSDT": {
+          "wf_trades": 11,
+          "holdout_signals": 1,
+          "holdout_trades": 1,
+          "holdout_net_pnl_usd": -3.5623,
+          "holdout_net_return_pct": -0.3562,
+          "holdout_cost_grid": {
+            "0.5x": {
+              "trades": 1,
+              "net_return_pct": -0.3485,
+              "profit_factor_net": 0.0,
+              "expectancy_net_usd": -3.484607,
+              "max_drawdown_pct": 0.4091
+            },
+            "1.0x": {
+              "trades": 1,
+              "net_return_pct": -0.3562,
+              "profit_factor_net": 0.0,
+              "expectancy_net_usd": -3.562289,
+              "max_drawdown_pct": 0.4122
+            },
+            "1.5x": {
+              "trades": 1,
+              "net_return_pct": -0.364,
+              "profit_factor_net": 0.0,
+              "expectancy_net_usd": -3.639514,
+              "max_drawdown_pct": 0.4154
+            },
+            "2.0x": {
+              "trades": 1,
+              "net_return_pct": -0.3716,
+              "profit_factor_net": 0.0,
+              "expectancy_net_usd": -3.716282,
+              "max_drawdown_pct": 0.4185
+            }
+          },
+          "fill_rate_pct": null
+        },
+        "XRPUSDT": {
+          "wf_trades": 4,
+          "holdout_signals": 6,
+          "holdout_trades": 6,
+          "holdout_net_pnl_usd": -29.8525,
+          "holdout_net_return_pct": -2.9852,
+          "holdout_cost_grid": {
+            "0.5x": {
+              "trades": 6,
+              "net_return_pct": -2.9302,
+              "profit_factor_net": 0.0,
+              "expectancy_net_usd": -4.883703,
+              "max_drawdown_pct": 2.9302
+            },
+            "1.0x": {
+              "trades": 6,
+              "net_return_pct": -2.9852,
+              "profit_factor_net": 0.0,
+              "expectancy_net_usd": -4.97541,
+              "max_drawdown_pct": 2.9852
+            },
+            "1.5x": {
+              "trades": 6,
+              "net_return_pct": -3.0399,
+              "profit_factor_net": 0.0,
+              "expectancy_net_usd": -5.066444,
+              "max_drawdown_pct": 3.0399
+            },
+            "2.0x": {
+              "trades": 6,
+              "net_return_pct": -3.0941,
+              "profit_factor_net": 0.0,
+              "expectancy_net_usd": -5.156813,
+              "max_drawdown_pct": 3.0941
+            }
+          },
+          "fill_rate_pct": null
+        },
+        "BNBUSDT": {
+          "wf_trades": 11,
+          "holdout_signals": 4,
+          "holdout_trades": 3,
+          "holdout_net_pnl_usd": 2.3155,
+          "holdout_net_return_pct": 0.2316,
+          "holdout_cost_grid": {
+            "0.5x": {
+              "trades": 3,
+              "net_return_pct": 0.2737,
+              "profit_factor_net": 1.4436,
+              "expectancy_net_usd": 0.912373,
+              "max_drawdown_pct": 1.0668
+            },
+            "1.0x": {
+              "trades": 3,
+              "net_return_pct": 0.2316,
+              "profit_factor_net": 1.3585,
+              "expectancy_net_usd": 0.771835,
+              "max_drawdown_pct": 1.0921
+            },
+            "1.5x": {
+              "trades": 3,
+              "net_return_pct": 0.1898,
+              "profit_factor_net": 1.2813,
+              "expectancy_net_usd": 0.632533,
+              "max_drawdown_pct": 1.1171
+            },
+            "2.0x": {
+              "trades": 3,
+              "net_return_pct": 0.1483,
+              "profit_factor_net": 1.211,
+              "expectancy_net_usd": 0.494483,
+              "max_drawdown_pct": 1.142
+            }
+          },
+          "fill_rate_pct": null
+        },
+        "DOGEUSDT": {
+          "wf_trades": 2,
+          "holdout_signals": 3,
+          "holdout_trades": 0,
+          "holdout_net_pnl_usd": 0,
+          "holdout_net_return_pct": 0.0,
+          "holdout_cost_grid": {
+            "0.5x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "1.0x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "1.5x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "2.0x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            }
+          },
+          "fill_rate_pct": null
+        }
+      },
+      "wf_fold_returns_pct": [
+        -1.1336,
+        0.1298,
+        0.0,
+        -0.0279,
+        -0.2498,
+        -0.5153,
+        0.1559,
+        -0.5366,
+        -0.9825,
+        0.2201,
+        -1.541,
+        -1.5712,
+        -0.2725,
+        0.8779,
+        0.0556,
+        -0.1831,
+        -1.0557,
+        -0.0893,
+        0.0,
+        0.0,
+        -1.2258,
+        0.6169,
+        -0.4558,
+        -1.0625,
+        -1.0939,
+        0.0,
+        -0.7089,
+        -0.5322,
+        0.0,
+        0.0
+      ],
+      "paper_eligible": false,
+      "adjusted_p_value": null
+    },
+    {
+      "timeframe": "4h",
+      "timeframe_minutes": 240,
+      "execution": "taker",
+      "strategy_id": "trend_long_only_regime_1d",
+      "candidate_signals": 0,
+      "status_counts": {},
+      "wf": {
+        "trades": 0,
+        "wins": 0,
+        "win_rate_pct": null,
+        "gross_wins_usd": 0,
+        "gross_losses_usd": 0,
+        "profit_factor": 0.0,
+        "profit_factor_is_infinite": false,
+        "expectancy_net_usd": null,
+        "net_pnl_usd": 0,
+        "max_drawdown_pct": 0.0
+      },
+      "holdout": {
+        "trades": 0,
+        "wins": 0,
+        "win_rate_pct": null,
+        "gross_wins_usd": 0,
+        "gross_losses_usd": 0,
+        "profit_factor": 0.0,
+        "profit_factor_is_infinite": false,
+        "expectancy_net_usd": null,
+        "net_pnl_usd": 0,
+        "max_drawdown_pct": 0.0
+      },
+      "wf_trades": 0,
+      "holdout_trades": 0,
+      "wf_profit_factor": 0.0,
+      "holdout_profit_factor": 0.0,
+      "wf_net_return_pct": null,
+      "holdout_net_return_pct": null,
+      "max_drawdown_pct_wf": 0.0,
+      "max_drawdown_pct_holdout": 0.0,
+      "win_rate_wf_pct": null,
+      "win_rate_holdout_pct": null,
+      "wf_expectancy_net_usd": null,
+      "holdout_expectancy_net_usd": null,
+      "cost_grid_wf_avg": {
+        "0.5x": {
+          "symbols_with_trades": 0,
+          "avg_net_return_pct": null
+        },
+        "1.0x": {
+          "symbols_with_trades": 0,
+          "avg_net_return_pct": null
+        },
+        "1.5x": {
+          "symbols_with_trades": 0,
+          "avg_net_return_pct": null
+        },
+        "2.0x": {
+          "symbols_with_trades": 0,
+          "avg_net_return_pct": null
+        }
+      },
+      "cost_grid_holdout_avg": {
+        "0.5x": {
+          "symbols_with_trades": 0,
+          "avg_net_return_pct": null
+        },
+        "1.0x": {
+          "symbols_with_trades": 0,
+          "avg_net_return_pct": null
+        },
+        "1.5x": {
+          "symbols_with_trades": 0,
+          "avg_net_return_pct": null
+        },
+        "2.0x": {
+          "symbols_with_trades": 0,
+          "avg_net_return_pct": null
+        }
+      },
+      "cost_base_wf_avg_return_pct": null,
+      "cost_base_holdout_avg_return_pct": null,
+      "cost_stress_holdout_avg_return_pct": null,
+      "wf_bootstrap_ci": {
+        "ok": false,
+        "reason": "INSUFFICIENT_SAMPLES",
+        "n": 0
+      },
+      "holdout_bootstrap_ci": {
+        "ok": false,
+        "reason": "INSUFFICIENT_SAMPLES",
+        "n": 0
+      },
+      "dsr": null,
+      "permutation_p_value": 1.0,
+      "symbols_positive_of_6": 0,
+      "fill_rate_pct": null,
+      "per_symbol": {
+        "BTCUSDT": {
+          "wf_trades": 0,
+          "holdout_signals": 0,
+          "holdout_trades": 0,
+          "holdout_net_pnl_usd": 0,
+          "holdout_net_return_pct": 0.0,
+          "holdout_cost_grid": {
+            "0.5x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "1.0x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "1.5x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "2.0x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            }
+          },
+          "fill_rate_pct": null
+        },
+        "ETHUSDT": {
+          "wf_trades": 0,
+          "holdout_signals": 0,
+          "holdout_trades": 0,
+          "holdout_net_pnl_usd": 0,
+          "holdout_net_return_pct": 0.0,
+          "holdout_cost_grid": {
+            "0.5x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "1.0x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "1.5x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "2.0x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            }
+          },
+          "fill_rate_pct": null
+        },
+        "SOLUSDT": {
+          "wf_trades": 0,
+          "holdout_signals": 0,
+          "holdout_trades": 0,
+          "holdout_net_pnl_usd": 0,
+          "holdout_net_return_pct": 0.0,
+          "holdout_cost_grid": {
+            "0.5x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "1.0x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "1.5x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "2.0x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            }
+          },
+          "fill_rate_pct": null
+        },
+        "XRPUSDT": {
+          "wf_trades": 0,
+          "holdout_signals": 0,
+          "holdout_trades": 0,
+          "holdout_net_pnl_usd": 0,
+          "holdout_net_return_pct": 0.0,
+          "holdout_cost_grid": {
+            "0.5x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "1.0x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "1.5x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "2.0x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            }
+          },
+          "fill_rate_pct": null
+        },
+        "BNBUSDT": {
+          "wf_trades": 0,
+          "holdout_signals": 0,
+          "holdout_trades": 0,
+          "holdout_net_pnl_usd": 0,
+          "holdout_net_return_pct": 0.0,
+          "holdout_cost_grid": {
+            "0.5x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "1.0x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "1.5x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "2.0x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            }
+          },
+          "fill_rate_pct": null
+        },
+        "DOGEUSDT": {
+          "wf_trades": 0,
+          "holdout_signals": 0,
+          "holdout_trades": 0,
+          "holdout_net_pnl_usd": 0,
+          "holdout_net_return_pct": 0.0,
+          "holdout_cost_grid": {
+            "0.5x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "1.0x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "1.5x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "2.0x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            }
+          },
+          "fill_rate_pct": null
+        }
+      },
+      "wf_fold_returns_pct": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "paper_eligible": false,
+      "adjusted_p_value": null
+    },
+    {
+      "timeframe": "4h",
+      "timeframe_minutes": 240,
+      "execution": "taker",
+      "strategy_id": "funding_carry_harvest_8h",
+      "candidate_signals": 56,
+      "status_counts": {},
+      "wf": {
+        "trades": 5,
+        "wins": 0,
+        "win_rate_pct": 0.0,
+        "gross_wins_usd": 0,
+        "gross_losses_usd": 7.2404,
+        "profit_factor": 0.0,
+        "profit_factor_is_infinite": false,
+        "expectancy_net_usd": -1.4481,
+        "net_pnl_usd": -7.2404,
+        "max_drawdown_pct": 0.72
+      },
+      "holdout": {
+        "trades": 0,
+        "wins": 0,
+        "win_rate_pct": null,
+        "gross_wins_usd": 0,
+        "gross_losses_usd": 0,
+        "profit_factor": 0.0,
+        "profit_factor_is_infinite": false,
+        "expectancy_net_usd": null,
+        "net_pnl_usd": 0,
+        "max_drawdown_pct": 0.0
+      },
+      "wf_trades": 5,
+      "holdout_trades": 0,
+      "wf_profit_factor": 0.0,
+      "holdout_profit_factor": 0.0,
+      "wf_net_return_pct": -0.724,
+      "holdout_net_return_pct": null,
+      "max_drawdown_pct_wf": 0.72,
+      "max_drawdown_pct_holdout": 0.0,
+      "win_rate_wf_pct": 0.0,
+      "win_rate_holdout_pct": null,
+      "wf_expectancy_net_usd": -1.4481,
+      "holdout_expectancy_net_usd": null,
+      "cost_grid_wf_avg": {
+        "0.5x": {
+          "symbols_with_trades": 1,
+          "avg_net_return_pct": -0.6702
+        },
+        "1.0x": {
+          "symbols_with_trades": 1,
+          "avg_net_return_pct": -0.724
+        },
+        "1.5x": {
+          "symbols_with_trades": 1,
+          "avg_net_return_pct": -0.7775
+        },
+        "2.0x": {
+          "symbols_with_trades": 1,
+          "avg_net_return_pct": -0.8304
+        }
+      },
+      "cost_grid_holdout_avg": {
+        "0.5x": {
+          "symbols_with_trades": 0,
+          "avg_net_return_pct": null
+        },
+        "1.0x": {
+          "symbols_with_trades": 0,
+          "avg_net_return_pct": null
+        },
+        "1.5x": {
+          "symbols_with_trades": 0,
+          "avg_net_return_pct": null
+        },
+        "2.0x": {
+          "symbols_with_trades": 0,
+          "avg_net_return_pct": null
+        }
+      },
+      "cost_base_wf_avg_return_pct": -0.724,
+      "cost_base_holdout_avg_return_pct": null,
+      "cost_stress_holdout_avg_return_pct": null,
+      "wf_bootstrap_ci": {
+        "ok": true,
+        "method": "moving_block_bootstrap",
+        "block_size": 5,
+        "n": 5,
+        "n_boot": 1000,
+        "seed": 42,
+        "point": -1.448086,
+        "ci_low": -1.448086,
+        "ci_high": -1.448086,
+        "alpha": 0.05,
+        "note": "Bootstrap uncertainty on observed trades; it does not remove selection bias."
+      },
+      "holdout_bootstrap_ci": {
+        "ok": false,
+        "reason": "INSUFFICIENT_SAMPLES",
+        "n": 0
+      },
+      "dsr": null,
+      "permutation_p_value": 1.0,
+      "symbols_positive_of_6": 0,
+      "fill_rate_pct": null,
+      "per_symbol": {
+        "BTCUSDT": {
+          "wf_trades": 0,
+          "holdout_signals": 0,
+          "holdout_trades": 0,
+          "holdout_net_pnl_usd": 0,
+          "holdout_net_return_pct": 0.0,
+          "holdout_cost_grid": {
+            "0.5x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "1.0x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "1.5x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "2.0x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            }
+          },
+          "fill_rate_pct": null
+        },
+        "ETHUSDT": {
+          "wf_trades": 0,
+          "holdout_signals": 0,
+          "holdout_trades": 0,
+          "holdout_net_pnl_usd": 0,
+          "holdout_net_return_pct": 0.0,
+          "holdout_cost_grid": {
+            "0.5x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "1.0x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "1.5x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "2.0x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            }
+          },
+          "fill_rate_pct": null
+        },
+        "SOLUSDT": {
+          "wf_trades": 0,
+          "holdout_signals": 0,
+          "holdout_trades": 0,
+          "holdout_net_pnl_usd": 0,
+          "holdout_net_return_pct": 0.0,
+          "holdout_cost_grid": {
+            "0.5x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "1.0x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "1.5x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "2.0x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            }
+          },
+          "fill_rate_pct": null
+        },
+        "XRPUSDT": {
+          "wf_trades": 0,
+          "holdout_signals": 0,
+          "holdout_trades": 0,
+          "holdout_net_pnl_usd": 0,
+          "holdout_net_return_pct": 0.0,
+          "holdout_cost_grid": {
+            "0.5x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "1.0x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "1.5x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "2.0x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            }
+          },
+          "fill_rate_pct": null
+        },
+        "BNBUSDT": {
+          "wf_trades": 5,
+          "holdout_signals": 0,
+          "holdout_trades": 0,
+          "holdout_net_pnl_usd": 0,
+          "holdout_net_return_pct": 0.0,
+          "holdout_cost_grid": {
+            "0.5x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "1.0x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "1.5x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "2.0x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            }
+          },
+          "fill_rate_pct": null
+        },
+        "DOGEUSDT": {
+          "wf_trades": 0,
+          "holdout_signals": 0,
+          "holdout_trades": 0,
+          "holdout_net_pnl_usd": 0,
+          "holdout_net_return_pct": 0.0,
+          "holdout_cost_grid": {
+            "0.5x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "1.0x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "1.5x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "2.0x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            }
+          },
+          "fill_rate_pct": null
+        }
+      },
+      "wf_fold_returns_pct": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        -0.724,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "paper_eligible": false,
+      "adjusted_p_value": null
+    },
+    {
+      "timeframe": "4h",
+      "timeframe_minutes": 240,
+      "execution": "maker_strict",
+      "strategy_id": "trend_long_only_regime_1d",
+      "candidate_signals": 0,
+      "status_counts": {},
+      "wf": {
+        "trades": 0,
+        "wins": 0,
+        "win_rate_pct": null,
+        "gross_wins_usd": 0,
+        "gross_losses_usd": 0,
+        "profit_factor": 0.0,
+        "profit_factor_is_infinite": false,
+        "expectancy_net_usd": null,
+        "net_pnl_usd": 0,
+        "max_drawdown_pct": 0.0
+      },
+      "holdout": {
+        "trades": 0,
+        "wins": 0,
+        "win_rate_pct": null,
+        "gross_wins_usd": 0,
+        "gross_losses_usd": 0,
+        "profit_factor": 0.0,
+        "profit_factor_is_infinite": false,
+        "expectancy_net_usd": null,
+        "net_pnl_usd": 0,
+        "max_drawdown_pct": 0.0
+      },
+      "wf_trades": 0,
+      "holdout_trades": 0,
+      "wf_profit_factor": 0.0,
+      "holdout_profit_factor": 0.0,
+      "wf_net_return_pct": null,
+      "holdout_net_return_pct": null,
+      "max_drawdown_pct_wf": 0.0,
+      "max_drawdown_pct_holdout": 0.0,
+      "win_rate_wf_pct": null,
+      "win_rate_holdout_pct": null,
+      "wf_expectancy_net_usd": null,
+      "holdout_expectancy_net_usd": null,
+      "cost_grid_wf_avg": {
+        "0.5x": {
+          "symbols_with_trades": 0,
+          "avg_net_return_pct": null
+        },
+        "1.0x": {
+          "symbols_with_trades": 0,
+          "avg_net_return_pct": null
+        },
+        "1.5x": {
+          "symbols_with_trades": 0,
+          "avg_net_return_pct": null
+        },
+        "2.0x": {
+          "symbols_with_trades": 0,
+          "avg_net_return_pct": null
+        }
+      },
+      "cost_grid_holdout_avg": {
+        "0.5x": {
+          "symbols_with_trades": 0,
+          "avg_net_return_pct": null
+        },
+        "1.0x": {
+          "symbols_with_trades": 0,
+          "avg_net_return_pct": null
+        },
+        "1.5x": {
+          "symbols_with_trades": 0,
+          "avg_net_return_pct": null
+        },
+        "2.0x": {
+          "symbols_with_trades": 0,
+          "avg_net_return_pct": null
+        }
+      },
+      "cost_base_wf_avg_return_pct": null,
+      "cost_base_holdout_avg_return_pct": null,
+      "cost_stress_holdout_avg_return_pct": null,
+      "wf_bootstrap_ci": {
+        "ok": false,
+        "reason": "INSUFFICIENT_SAMPLES",
+        "n": 0
+      },
+      "holdout_bootstrap_ci": {
+        "ok": false,
+        "reason": "INSUFFICIENT_SAMPLES",
+        "n": 0
+      },
+      "dsr": null,
+      "permutation_p_value": 1.0,
+      "symbols_positive_of_6": 0,
+      "fill_rate_pct": null,
+      "per_symbol": {
+        "BTCUSDT": {
+          "wf_trades": 0,
+          "holdout_signals": 0,
+          "holdout_trades": 0,
+          "holdout_net_pnl_usd": 0,
+          "holdout_net_return_pct": 0.0,
+          "holdout_cost_grid": {
+            "0.5x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "1.0x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "1.5x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "2.0x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            }
+          },
+          "fill_rate_pct": null
+        },
+        "ETHUSDT": {
+          "wf_trades": 0,
+          "holdout_signals": 0,
+          "holdout_trades": 0,
+          "holdout_net_pnl_usd": 0,
+          "holdout_net_return_pct": 0.0,
+          "holdout_cost_grid": {
+            "0.5x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "1.0x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "1.5x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "2.0x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            }
+          },
+          "fill_rate_pct": null
+        },
+        "SOLUSDT": {
+          "wf_trades": 0,
+          "holdout_signals": 0,
+          "holdout_trades": 0,
+          "holdout_net_pnl_usd": 0,
+          "holdout_net_return_pct": 0.0,
+          "holdout_cost_grid": {
+            "0.5x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "1.0x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "1.5x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "2.0x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            }
+          },
+          "fill_rate_pct": null
+        },
+        "XRPUSDT": {
+          "wf_trades": 0,
+          "holdout_signals": 0,
+          "holdout_trades": 0,
+          "holdout_net_pnl_usd": 0,
+          "holdout_net_return_pct": 0.0,
+          "holdout_cost_grid": {
+            "0.5x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "1.0x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "1.5x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "2.0x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            }
+          },
+          "fill_rate_pct": null
+        },
+        "BNBUSDT": {
+          "wf_trades": 0,
+          "holdout_signals": 0,
+          "holdout_trades": 0,
+          "holdout_net_pnl_usd": 0,
+          "holdout_net_return_pct": 0.0,
+          "holdout_cost_grid": {
+            "0.5x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "1.0x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "1.5x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "2.0x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            }
+          },
+          "fill_rate_pct": null
+        },
+        "DOGEUSDT": {
+          "wf_trades": 0,
+          "holdout_signals": 0,
+          "holdout_trades": 0,
+          "holdout_net_pnl_usd": 0,
+          "holdout_net_return_pct": 0.0,
+          "holdout_cost_grid": {
+            "0.5x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "1.0x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "1.5x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "2.0x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            }
+          },
+          "fill_rate_pct": null
+        }
+      },
+      "wf_fold_returns_pct": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "paper_eligible": false,
+      "adjusted_p_value": null
+    },
+    {
+      "timeframe": "4h",
+      "timeframe_minutes": 240,
+      "execution": "maker_strict",
+      "strategy_id": "funding_carry_harvest_8h",
+      "candidate_signals": 56,
+      "status_counts": {},
+      "wf": {
+        "trades": 5,
+        "wins": 2,
+        "win_rate_pct": 40.0,
+        "gross_wins_usd": 2.4263,
+        "gross_losses_usd": 6.9019,
+        "profit_factor": 0.352,
+        "profit_factor_is_infinite": false,
+        "expectancy_net_usd": -0.8951,
+        "net_pnl_usd": -4.4756,
+        "max_drawdown_pct": 0.6
+      },
+      "holdout": {
+        "trades": 0,
+        "wins": 0,
+        "win_rate_pct": null,
+        "gross_wins_usd": 0,
+        "gross_losses_usd": 0,
+        "profit_factor": 0.0,
+        "profit_factor_is_infinite": false,
+        "expectancy_net_usd": null,
+        "net_pnl_usd": 0,
+        "max_drawdown_pct": 0.0
+      },
+      "wf_trades": 5,
+      "holdout_trades": 0,
+      "wf_profit_factor": 0.352,
+      "holdout_profit_factor": 0.0,
+      "wf_net_return_pct": -0.4476,
+      "holdout_net_return_pct": null,
+      "max_drawdown_pct_wf": 0.6,
+      "max_drawdown_pct_holdout": 0.0,
+      "win_rate_wf_pct": 40.0,
+      "win_rate_holdout_pct": null,
+      "wf_expectancy_net_usd": -0.8951,
+      "holdout_expectancy_net_usd": null,
+      "cost_grid_wf_avg": {
+        "0.5x": {
+          "symbols_with_trades": 1,
+          "avg_net_return_pct": -0.4086
+        },
+        "1.0x": {
+          "symbols_with_trades": 1,
+          "avg_net_return_pct": -0.4476
+        },
+        "1.5x": {
+          "symbols_with_trades": 1,
+          "avg_net_return_pct": -0.4866
+        },
+        "2.0x": {
+          "symbols_with_trades": 1,
+          "avg_net_return_pct": -0.5255
+        }
+      },
+      "cost_grid_holdout_avg": {
+        "0.5x": {
+          "symbols_with_trades": 0,
+          "avg_net_return_pct": null
+        },
+        "1.0x": {
+          "symbols_with_trades": 0,
+          "avg_net_return_pct": null
+        },
+        "1.5x": {
+          "symbols_with_trades": 0,
+          "avg_net_return_pct": null
+        },
+        "2.0x": {
+          "symbols_with_trades": 0,
+          "avg_net_return_pct": null
+        }
+      },
+      "cost_base_wf_avg_return_pct": -0.4476,
+      "cost_base_holdout_avg_return_pct": null,
+      "cost_stress_holdout_avg_return_pct": null,
+      "wf_bootstrap_ci": {
+        "ok": true,
+        "method": "moving_block_bootstrap",
+        "block_size": 5,
+        "n": 5,
+        "n_boot": 1000,
+        "seed": 42,
+        "point": -0.895114,
+        "ci_low": -0.895114,
+        "ci_high": -0.895114,
+        "alpha": 0.05,
+        "note": "Bootstrap uncertainty on observed trades; it does not remove selection bias."
+      },
+      "holdout_bootstrap_ci": {
+        "ok": false,
+        "reason": "INSUFFICIENT_SAMPLES",
+        "n": 0
+      },
+      "dsr": null,
+      "permutation_p_value": 1.0,
+      "symbols_positive_of_6": 0,
+      "fill_rate_pct": null,
+      "per_symbol": {
+        "BTCUSDT": {
+          "wf_trades": 0,
+          "holdout_signals": 0,
+          "holdout_trades": 0,
+          "holdout_net_pnl_usd": 0,
+          "holdout_net_return_pct": 0.0,
+          "holdout_cost_grid": {
+            "0.5x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "1.0x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "1.5x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "2.0x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            }
+          },
+          "fill_rate_pct": null
+        },
+        "ETHUSDT": {
+          "wf_trades": 0,
+          "holdout_signals": 0,
+          "holdout_trades": 0,
+          "holdout_net_pnl_usd": 0,
+          "holdout_net_return_pct": 0.0,
+          "holdout_cost_grid": {
+            "0.5x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "1.0x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "1.5x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "2.0x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            }
+          },
+          "fill_rate_pct": null
+        },
+        "SOLUSDT": {
+          "wf_trades": 0,
+          "holdout_signals": 0,
+          "holdout_trades": 0,
+          "holdout_net_pnl_usd": 0,
+          "holdout_net_return_pct": 0.0,
+          "holdout_cost_grid": {
+            "0.5x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "1.0x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "1.5x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "2.0x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            }
+          },
+          "fill_rate_pct": null
+        },
+        "XRPUSDT": {
+          "wf_trades": 0,
+          "holdout_signals": 0,
+          "holdout_trades": 0,
+          "holdout_net_pnl_usd": 0,
+          "holdout_net_return_pct": 0.0,
+          "holdout_cost_grid": {
+            "0.5x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "1.0x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "1.5x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "2.0x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            }
+          },
+          "fill_rate_pct": null
+        },
+        "BNBUSDT": {
+          "wf_trades": 5,
+          "holdout_signals": 0,
+          "holdout_trades": 0,
+          "holdout_net_pnl_usd": 0,
+          "holdout_net_return_pct": 0.0,
+          "holdout_cost_grid": {
+            "0.5x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "1.0x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "1.5x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "2.0x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            }
+          },
+          "fill_rate_pct": null
+        },
+        "DOGEUSDT": {
+          "wf_trades": 0,
+          "holdout_signals": 0,
+          "holdout_trades": 0,
+          "holdout_net_pnl_usd": 0,
+          "holdout_net_return_pct": 0.0,
+          "holdout_cost_grid": {
+            "0.5x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "1.0x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "1.5x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "2.0x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            }
+          },
+          "fill_rate_pct": null
+        }
+      },
+      "wf_fold_returns_pct": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        -0.4476,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "paper_eligible": false,
+      "adjusted_p_value": null
+    },
+    {
+      "timeframe": "1d",
+      "timeframe_minutes": 1440,
+      "execution": "taker",
+      "strategy_id": "trend_long_only_regime_1d",
+      "candidate_signals": 0,
+      "status_counts": {},
+      "wf": {
+        "trades": 0,
+        "wins": 0,
+        "win_rate_pct": null,
+        "gross_wins_usd": 0,
+        "gross_losses_usd": 0,
+        "profit_factor": 0.0,
+        "profit_factor_is_infinite": false,
+        "expectancy_net_usd": null,
+        "net_pnl_usd": 0,
+        "max_drawdown_pct": 0.0
+      },
+      "holdout": {
+        "trades": 0,
+        "wins": 0,
+        "win_rate_pct": null,
+        "gross_wins_usd": 0,
+        "gross_losses_usd": 0,
+        "profit_factor": 0.0,
+        "profit_factor_is_infinite": false,
+        "expectancy_net_usd": null,
+        "net_pnl_usd": 0,
+        "max_drawdown_pct": 0.0
+      },
+      "wf_trades": 0,
+      "holdout_trades": 0,
+      "wf_profit_factor": 0.0,
+      "holdout_profit_factor": 0.0,
+      "wf_net_return_pct": null,
+      "holdout_net_return_pct": null,
+      "max_drawdown_pct_wf": 0.0,
+      "max_drawdown_pct_holdout": 0.0,
+      "win_rate_wf_pct": null,
+      "win_rate_holdout_pct": null,
+      "wf_expectancy_net_usd": null,
+      "holdout_expectancy_net_usd": null,
+      "cost_grid_wf_avg": {
+        "0.5x": {
+          "symbols_with_trades": 0,
+          "avg_net_return_pct": null
+        },
+        "1.0x": {
+          "symbols_with_trades": 0,
+          "avg_net_return_pct": null
+        },
+        "1.5x": {
+          "symbols_with_trades": 0,
+          "avg_net_return_pct": null
+        },
+        "2.0x": {
+          "symbols_with_trades": 0,
+          "avg_net_return_pct": null
+        }
+      },
+      "cost_grid_holdout_avg": {
+        "0.5x": {
+          "symbols_with_trades": 0,
+          "avg_net_return_pct": null
+        },
+        "1.0x": {
+          "symbols_with_trades": 0,
+          "avg_net_return_pct": null
+        },
+        "1.5x": {
+          "symbols_with_trades": 0,
+          "avg_net_return_pct": null
+        },
+        "2.0x": {
+          "symbols_with_trades": 0,
+          "avg_net_return_pct": null
+        }
+      },
+      "cost_base_wf_avg_return_pct": null,
+      "cost_base_holdout_avg_return_pct": null,
+      "cost_stress_holdout_avg_return_pct": null,
+      "wf_bootstrap_ci": {
+        "ok": false,
+        "reason": "INSUFFICIENT_SAMPLES",
+        "n": 0
+      },
+      "holdout_bootstrap_ci": {
+        "ok": false,
+        "reason": "INSUFFICIENT_SAMPLES",
+        "n": 0
+      },
+      "dsr": null,
+      "permutation_p_value": 1.0,
+      "symbols_positive_of_6": 0,
+      "fill_rate_pct": null,
+      "per_symbol": {
+        "BTCUSDT": {
+          "wf_trades": 0,
+          "holdout_signals": 0,
+          "holdout_trades": 0,
+          "holdout_net_pnl_usd": 0,
+          "holdout_net_return_pct": 0.0,
+          "holdout_cost_grid": {
+            "0.5x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "1.0x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "1.5x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "2.0x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            }
+          },
+          "fill_rate_pct": null
+        },
+        "ETHUSDT": {
+          "wf_trades": 0,
+          "holdout_signals": 0,
+          "holdout_trades": 0,
+          "holdout_net_pnl_usd": 0,
+          "holdout_net_return_pct": 0.0,
+          "holdout_cost_grid": {
+            "0.5x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "1.0x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "1.5x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "2.0x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            }
+          },
+          "fill_rate_pct": null
+        },
+        "SOLUSDT": {
+          "wf_trades": 0,
+          "holdout_signals": 0,
+          "holdout_trades": 0,
+          "holdout_net_pnl_usd": 0,
+          "holdout_net_return_pct": 0.0,
+          "holdout_cost_grid": {
+            "0.5x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "1.0x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "1.5x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "2.0x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            }
+          },
+          "fill_rate_pct": null
+        },
+        "XRPUSDT": {
+          "wf_trades": 0,
+          "holdout_signals": 0,
+          "holdout_trades": 0,
+          "holdout_net_pnl_usd": 0,
+          "holdout_net_return_pct": 0.0,
+          "holdout_cost_grid": {
+            "0.5x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "1.0x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "1.5x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "2.0x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            }
+          },
+          "fill_rate_pct": null
+        },
+        "BNBUSDT": {
+          "wf_trades": 0,
+          "holdout_signals": 0,
+          "holdout_trades": 0,
+          "holdout_net_pnl_usd": 0,
+          "holdout_net_return_pct": 0.0,
+          "holdout_cost_grid": {
+            "0.5x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "1.0x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "1.5x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "2.0x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            }
+          },
+          "fill_rate_pct": null
+        },
+        "DOGEUSDT": {
+          "wf_trades": 0,
+          "holdout_signals": 0,
+          "holdout_trades": 0,
+          "holdout_net_pnl_usd": 0,
+          "holdout_net_return_pct": 0.0,
+          "holdout_cost_grid": {
+            "0.5x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "1.0x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "1.5x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "2.0x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            }
+          },
+          "fill_rate_pct": null
+        }
+      },
+      "wf_fold_returns_pct": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "paper_eligible": false,
+      "adjusted_p_value": null
+    },
+    {
+      "timeframe": "1d",
+      "timeframe_minutes": 1440,
+      "execution": "taker",
+      "strategy_id": "funding_carry_harvest_8h",
+      "candidate_signals": 56,
+      "status_counts": {},
+      "wf": {
+        "trades": 2,
+        "wins": 0,
+        "win_rate_pct": 0.0,
+        "gross_wins_usd": 0,
+        "gross_losses_usd": 2.9558,
+        "profit_factor": 0.0,
+        "profit_factor_is_infinite": false,
+        "expectancy_net_usd": -1.4779,
+        "net_pnl_usd": -2.9558,
+        "max_drawdown_pct": 0.3
+      },
+      "holdout": {
+        "trades": 0,
+        "wins": 0,
+        "win_rate_pct": null,
+        "gross_wins_usd": 0,
+        "gross_losses_usd": 0,
+        "profit_factor": 0.0,
+        "profit_factor_is_infinite": false,
+        "expectancy_net_usd": null,
+        "net_pnl_usd": 0,
+        "max_drawdown_pct": 0.0
+      },
+      "wf_trades": 2,
+      "holdout_trades": 0,
+      "wf_profit_factor": 0.0,
+      "holdout_profit_factor": 0.0,
+      "wf_net_return_pct": -0.2956,
+      "holdout_net_return_pct": null,
+      "max_drawdown_pct_wf": 0.3,
+      "max_drawdown_pct_holdout": 0.0,
+      "win_rate_wf_pct": 0.0,
+      "win_rate_holdout_pct": null,
+      "wf_expectancy_net_usd": -1.4779,
+      "holdout_expectancy_net_usd": null,
+      "cost_grid_wf_avg": {
+        "0.5x": {
+          "symbols_with_trades": 1,
+          "avg_net_return_pct": -0.2716
+        },
+        "1.0x": {
+          "symbols_with_trades": 1,
+          "avg_net_return_pct": -0.2956
+        },
+        "1.5x": {
+          "symbols_with_trades": 1,
+          "avg_net_return_pct": -0.3193
+        },
+        "2.0x": {
+          "symbols_with_trades": 1,
+          "avg_net_return_pct": -0.3429
+        }
+      },
+      "cost_grid_holdout_avg": {
+        "0.5x": {
+          "symbols_with_trades": 0,
+          "avg_net_return_pct": null
+        },
+        "1.0x": {
+          "symbols_with_trades": 0,
+          "avg_net_return_pct": null
+        },
+        "1.5x": {
+          "symbols_with_trades": 0,
+          "avg_net_return_pct": null
+        },
+        "2.0x": {
+          "symbols_with_trades": 0,
+          "avg_net_return_pct": null
+        }
+      },
+      "cost_base_wf_avg_return_pct": -0.2956,
+      "cost_base_holdout_avg_return_pct": null,
+      "cost_stress_holdout_avg_return_pct": null,
+      "wf_bootstrap_ci": {
+        "ok": false,
+        "reason": "INSUFFICIENT_SAMPLES",
+        "n": 2
+      },
+      "holdout_bootstrap_ci": {
+        "ok": false,
+        "reason": "INSUFFICIENT_SAMPLES",
+        "n": 0
+      },
+      "dsr": null,
+      "permutation_p_value": 1.0,
+      "symbols_positive_of_6": 0,
+      "fill_rate_pct": null,
+      "per_symbol": {
+        "BTCUSDT": {
+          "wf_trades": 0,
+          "holdout_signals": 0,
+          "holdout_trades": 0,
+          "holdout_net_pnl_usd": 0,
+          "holdout_net_return_pct": 0.0,
+          "holdout_cost_grid": {
+            "0.5x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "1.0x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "1.5x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "2.0x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            }
+          },
+          "fill_rate_pct": null
+        },
+        "ETHUSDT": {
+          "wf_trades": 0,
+          "holdout_signals": 0,
+          "holdout_trades": 0,
+          "holdout_net_pnl_usd": 0,
+          "holdout_net_return_pct": 0.0,
+          "holdout_cost_grid": {
+            "0.5x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "1.0x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "1.5x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "2.0x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            }
+          },
+          "fill_rate_pct": null
+        },
+        "SOLUSDT": {
+          "wf_trades": 0,
+          "holdout_signals": 0,
+          "holdout_trades": 0,
+          "holdout_net_pnl_usd": 0,
+          "holdout_net_return_pct": 0.0,
+          "holdout_cost_grid": {
+            "0.5x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "1.0x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "1.5x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "2.0x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            }
+          },
+          "fill_rate_pct": null
+        },
+        "XRPUSDT": {
+          "wf_trades": 0,
+          "holdout_signals": 0,
+          "holdout_trades": 0,
+          "holdout_net_pnl_usd": 0,
+          "holdout_net_return_pct": 0.0,
+          "holdout_cost_grid": {
+            "0.5x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "1.0x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "1.5x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "2.0x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            }
+          },
+          "fill_rate_pct": null
+        },
+        "BNBUSDT": {
+          "wf_trades": 2,
+          "holdout_signals": 0,
+          "holdout_trades": 0,
+          "holdout_net_pnl_usd": 0,
+          "holdout_net_return_pct": 0.0,
+          "holdout_cost_grid": {
+            "0.5x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "1.0x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "1.5x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "2.0x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            }
+          },
+          "fill_rate_pct": null
+        },
+        "DOGEUSDT": {
+          "wf_trades": 0,
+          "holdout_signals": 0,
+          "holdout_trades": 0,
+          "holdout_net_pnl_usd": 0,
+          "holdout_net_return_pct": 0.0,
+          "holdout_cost_grid": {
+            "0.5x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "1.0x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "1.5x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "2.0x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            }
+          },
+          "fill_rate_pct": null
+        }
+      },
+      "wf_fold_returns_pct": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        -0.2956,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "paper_eligible": false,
+      "adjusted_p_value": null
+    },
+    {
+      "timeframe": "1d",
+      "timeframe_minutes": 1440,
+      "execution": "maker_strict",
+      "strategy_id": "trend_long_only_regime_1d",
+      "candidate_signals": 0,
+      "status_counts": {},
+      "wf": {
+        "trades": 0,
+        "wins": 0,
+        "win_rate_pct": null,
+        "gross_wins_usd": 0,
+        "gross_losses_usd": 0,
+        "profit_factor": 0.0,
+        "profit_factor_is_infinite": false,
+        "expectancy_net_usd": null,
+        "net_pnl_usd": 0,
+        "max_drawdown_pct": 0.0
+      },
+      "holdout": {
+        "trades": 0,
+        "wins": 0,
+        "win_rate_pct": null,
+        "gross_wins_usd": 0,
+        "gross_losses_usd": 0,
+        "profit_factor": 0.0,
+        "profit_factor_is_infinite": false,
+        "expectancy_net_usd": null,
+        "net_pnl_usd": 0,
+        "max_drawdown_pct": 0.0
+      },
+      "wf_trades": 0,
+      "holdout_trades": 0,
+      "wf_profit_factor": 0.0,
+      "holdout_profit_factor": 0.0,
+      "wf_net_return_pct": null,
+      "holdout_net_return_pct": null,
+      "max_drawdown_pct_wf": 0.0,
+      "max_drawdown_pct_holdout": 0.0,
+      "win_rate_wf_pct": null,
+      "win_rate_holdout_pct": null,
+      "wf_expectancy_net_usd": null,
+      "holdout_expectancy_net_usd": null,
+      "cost_grid_wf_avg": {
+        "0.5x": {
+          "symbols_with_trades": 0,
+          "avg_net_return_pct": null
+        },
+        "1.0x": {
+          "symbols_with_trades": 0,
+          "avg_net_return_pct": null
+        },
+        "1.5x": {
+          "symbols_with_trades": 0,
+          "avg_net_return_pct": null
+        },
+        "2.0x": {
+          "symbols_with_trades": 0,
+          "avg_net_return_pct": null
+        }
+      },
+      "cost_grid_holdout_avg": {
+        "0.5x": {
+          "symbols_with_trades": 0,
+          "avg_net_return_pct": null
+        },
+        "1.0x": {
+          "symbols_with_trades": 0,
+          "avg_net_return_pct": null
+        },
+        "1.5x": {
+          "symbols_with_trades": 0,
+          "avg_net_return_pct": null
+        },
+        "2.0x": {
+          "symbols_with_trades": 0,
+          "avg_net_return_pct": null
+        }
+      },
+      "cost_base_wf_avg_return_pct": null,
+      "cost_base_holdout_avg_return_pct": null,
+      "cost_stress_holdout_avg_return_pct": null,
+      "wf_bootstrap_ci": {
+        "ok": false,
+        "reason": "INSUFFICIENT_SAMPLES",
+        "n": 0
+      },
+      "holdout_bootstrap_ci": {
+        "ok": false,
+        "reason": "INSUFFICIENT_SAMPLES",
+        "n": 0
+      },
+      "dsr": null,
+      "permutation_p_value": 1.0,
+      "symbols_positive_of_6": 0,
+      "fill_rate_pct": null,
+      "per_symbol": {
+        "BTCUSDT": {
+          "wf_trades": 0,
+          "holdout_signals": 0,
+          "holdout_trades": 0,
+          "holdout_net_pnl_usd": 0,
+          "holdout_net_return_pct": 0.0,
+          "holdout_cost_grid": {
+            "0.5x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "1.0x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "1.5x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "2.0x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            }
+          },
+          "fill_rate_pct": null
+        },
+        "ETHUSDT": {
+          "wf_trades": 0,
+          "holdout_signals": 0,
+          "holdout_trades": 0,
+          "holdout_net_pnl_usd": 0,
+          "holdout_net_return_pct": 0.0,
+          "holdout_cost_grid": {
+            "0.5x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "1.0x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "1.5x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "2.0x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            }
+          },
+          "fill_rate_pct": null
+        },
+        "SOLUSDT": {
+          "wf_trades": 0,
+          "holdout_signals": 0,
+          "holdout_trades": 0,
+          "holdout_net_pnl_usd": 0,
+          "holdout_net_return_pct": 0.0,
+          "holdout_cost_grid": {
+            "0.5x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "1.0x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "1.5x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "2.0x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            }
+          },
+          "fill_rate_pct": null
+        },
+        "XRPUSDT": {
+          "wf_trades": 0,
+          "holdout_signals": 0,
+          "holdout_trades": 0,
+          "holdout_net_pnl_usd": 0,
+          "holdout_net_return_pct": 0.0,
+          "holdout_cost_grid": {
+            "0.5x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "1.0x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "1.5x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "2.0x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            }
+          },
+          "fill_rate_pct": null
+        },
+        "BNBUSDT": {
+          "wf_trades": 0,
+          "holdout_signals": 0,
+          "holdout_trades": 0,
+          "holdout_net_pnl_usd": 0,
+          "holdout_net_return_pct": 0.0,
+          "holdout_cost_grid": {
+            "0.5x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "1.0x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "1.5x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "2.0x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            }
+          },
+          "fill_rate_pct": null
+        },
+        "DOGEUSDT": {
+          "wf_trades": 0,
+          "holdout_signals": 0,
+          "holdout_trades": 0,
+          "holdout_net_pnl_usd": 0,
+          "holdout_net_return_pct": 0.0,
+          "holdout_cost_grid": {
+            "0.5x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "1.0x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "1.5x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "2.0x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            }
+          },
+          "fill_rate_pct": null
+        }
+      },
+      "wf_fold_returns_pct": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "paper_eligible": false,
+      "adjusted_p_value": null
+    },
+    {
+      "timeframe": "1d",
+      "timeframe_minutes": 1440,
+      "execution": "maker_strict",
+      "strategy_id": "funding_carry_harvest_8h",
+      "candidate_signals": 56,
+      "status_counts": {},
+      "wf": {
+        "trades": 2,
+        "wins": 0,
+        "win_rate_pct": 0.0,
+        "gross_wins_usd": 0,
+        "gross_losses_usd": 3.2215,
+        "profit_factor": 0.0,
+        "profit_factor_is_infinite": false,
+        "expectancy_net_usd": -1.6107,
+        "net_pnl_usd": -3.2215,
+        "max_drawdown_pct": 0.32
+      },
+      "holdout": {
+        "trades": 0,
+        "wins": 0,
+        "win_rate_pct": null,
+        "gross_wins_usd": 0,
+        "gross_losses_usd": 0,
+        "profit_factor": 0.0,
+        "profit_factor_is_infinite": false,
+        "expectancy_net_usd": null,
+        "net_pnl_usd": 0,
+        "max_drawdown_pct": 0.0
+      },
+      "wf_trades": 2,
+      "holdout_trades": 0,
+      "wf_profit_factor": 0.0,
+      "holdout_profit_factor": 0.0,
+      "wf_net_return_pct": -0.3221,
+      "holdout_net_return_pct": null,
+      "max_drawdown_pct_wf": 0.32,
+      "max_drawdown_pct_holdout": 0.0,
+      "win_rate_wf_pct": 0.0,
+      "win_rate_holdout_pct": null,
+      "wf_expectancy_net_usd": -1.6107,
+      "holdout_expectancy_net_usd": null,
+      "cost_grid_wf_avg": {
+        "0.5x": {
+          "symbols_with_trades": 1,
+          "avg_net_return_pct": -0.3088
+        },
+        "1.0x": {
+          "symbols_with_trades": 1,
+          "avg_net_return_pct": -0.3221
+        },
+        "1.5x": {
+          "symbols_with_trades": 1,
+          "avg_net_return_pct": -0.3355
+        },
+        "2.0x": {
+          "symbols_with_trades": 1,
+          "avg_net_return_pct": -0.3489
+        }
+      },
+      "cost_grid_holdout_avg": {
+        "0.5x": {
+          "symbols_with_trades": 0,
+          "avg_net_return_pct": null
+        },
+        "1.0x": {
+          "symbols_with_trades": 0,
+          "avg_net_return_pct": null
+        },
+        "1.5x": {
+          "symbols_with_trades": 0,
+          "avg_net_return_pct": null
+        },
+        "2.0x": {
+          "symbols_with_trades": 0,
+          "avg_net_return_pct": null
+        }
+      },
+      "cost_base_wf_avg_return_pct": -0.3221,
+      "cost_base_holdout_avg_return_pct": null,
+      "cost_stress_holdout_avg_return_pct": null,
+      "wf_bootstrap_ci": {
+        "ok": false,
+        "reason": "INSUFFICIENT_SAMPLES",
+        "n": 2
+      },
+      "holdout_bootstrap_ci": {
+        "ok": false,
+        "reason": "INSUFFICIENT_SAMPLES",
+        "n": 0
+      },
+      "dsr": null,
+      "permutation_p_value": 1.0,
+      "symbols_positive_of_6": 0,
+      "fill_rate_pct": null,
+      "per_symbol": {
+        "BTCUSDT": {
+          "wf_trades": 0,
+          "holdout_signals": 0,
+          "holdout_trades": 0,
+          "holdout_net_pnl_usd": 0,
+          "holdout_net_return_pct": 0.0,
+          "holdout_cost_grid": {
+            "0.5x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "1.0x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "1.5x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "2.0x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            }
+          },
+          "fill_rate_pct": null
+        },
+        "ETHUSDT": {
+          "wf_trades": 0,
+          "holdout_signals": 0,
+          "holdout_trades": 0,
+          "holdout_net_pnl_usd": 0,
+          "holdout_net_return_pct": 0.0,
+          "holdout_cost_grid": {
+            "0.5x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "1.0x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "1.5x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "2.0x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            }
+          },
+          "fill_rate_pct": null
+        },
+        "SOLUSDT": {
+          "wf_trades": 0,
+          "holdout_signals": 0,
+          "holdout_trades": 0,
+          "holdout_net_pnl_usd": 0,
+          "holdout_net_return_pct": 0.0,
+          "holdout_cost_grid": {
+            "0.5x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "1.0x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "1.5x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "2.0x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            }
+          },
+          "fill_rate_pct": null
+        },
+        "XRPUSDT": {
+          "wf_trades": 0,
+          "holdout_signals": 0,
+          "holdout_trades": 0,
+          "holdout_net_pnl_usd": 0,
+          "holdout_net_return_pct": 0.0,
+          "holdout_cost_grid": {
+            "0.5x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "1.0x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "1.5x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "2.0x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            }
+          },
+          "fill_rate_pct": null
+        },
+        "BNBUSDT": {
+          "wf_trades": 2,
+          "holdout_signals": 0,
+          "holdout_trades": 0,
+          "holdout_net_pnl_usd": 0,
+          "holdout_net_return_pct": 0.0,
+          "holdout_cost_grid": {
+            "0.5x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "1.0x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "1.5x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "2.0x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            }
+          },
+          "fill_rate_pct": null
+        },
+        "DOGEUSDT": {
+          "wf_trades": 0,
+          "holdout_signals": 0,
+          "holdout_trades": 0,
+          "holdout_net_pnl_usd": 0,
+          "holdout_net_return_pct": 0.0,
+          "holdout_cost_grid": {
+            "0.5x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "1.0x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "1.5x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            },
+            "2.0x": {
+              "trades": 0,
+              "net_return_pct": 0.0,
+              "profit_factor_net": null,
+              "expectancy_net_usd": null,
+              "max_drawdown_pct": 0.0
+            }
+          },
+          "fill_rate_pct": null
+        }
+      },
+      "wf_fold_returns_pct": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        -0.3221,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "paper_eligible": false,
+      "adjusted_p_value": null
+    }
+  ],
+  "eligible_rows": [],
+  "summary": {
+    "total_rows": 16,
+    "eligible_count": 0,
+    "verdict": "NO_PAPER_ELIGIBLE_STRATEGY",
+    "live_authorized": "UNREACHABLE"
+  },
+  "elapsed_seconds": 16.84
+}

@@ -94,6 +94,16 @@ def _load_vision_bars_1h(symbol: str, root: Path | None = None) -> list[dict[str
         return []
 
 
+def _load_vision_bars_5m(symbol: str, root: Path | None = None) -> list[dict[str, Any]]:
+    """Load 5m OHLCV bars from local Binance Vision parquet cache."""
+    try:
+        from . import binance_vision
+        bars = binance_vision.load_vision_bars(symbol, kind="klines_5m", root=root)
+        return bars
+    except Exception:
+        return []
+
+
 def _load_vision_bars_4h(symbol: str, root: Path | None = None) -> list[dict[str, Any]]:
     """Load 4h OHLCV bars from local Binance Vision parquet cache."""
     try:
@@ -143,18 +153,17 @@ def fetch_recent_ohlcv(
     2. Fallback to local cached Vision parquet bars if offline or unreachable.
     Returns list of dicts: [{ts, open, high, low, close, volume}, ...] chronological oldest-first.
     """
-    # Normalize symbol for ccxt
-    ccxt_sym = symbol.replace("USDT", "/USDT")
-    if not ccxt_sym.startswith("/"):
-        ccxt_sym = "/" + ccxt_sym
+    # Normalize symbol for ccxt (e.g. BTCUSDT -> BTC/USDT:USDT)
+    ccxt_sym = symbol.replace("USDT", "/USDT:USDT")
 
     # Try ccxt public fetch
     try:
         ex = ccxt.binanceusdm({"enableRateLimit": True, "timeout": 10000})
         bars = ex.fetch_ohlcv(ccxt_sym, timeframe=timeframe, limit=limit)
         # Convert ccxt [[ts, o, h, l, c, v], ...] to dicts oldest-first
+        # ccxt already returns chronological oldest-first; sort by ts to be sure
         result = []
-        for b in reversed(bars):
+        for b in bars:
             result.append(
                 {
                     "ts": b[0],
@@ -165,18 +174,22 @@ def fetch_recent_ohlcv(
                     "volume": safe_float(b[5]),
                 }
             )
+        result.sort(key=lambda x: x["ts"])
         if result:
-            return result
+            return result[-limit:]
     except Exception:
         pass  # fall through to Vision fallback
 
     # Fallback to local Vision parquet cache
     if use_vision_fallback:
         try:
+            # Try klines_1h first, then klines_5m
             bars = _load_vision_bars_1h(symbol)
+            if not bars:
+                bars = _load_vision_bars_5m(symbol)
             if bars:
-                # If not enough, try 4h then subset to 1h logic, but for now return what we have
-                return bars[:limit]
+                # Return the most recent bars (bars[-limit:])
+                return bars[-limit:]
         except Exception:
             pass
 
@@ -200,17 +213,33 @@ def _compute_1h_momentum_bps(bars_1h: list[dict]) -> float:
 
 
 def _compute_4h_trend_direction(bars_4h: list[dict]) -> str:
-    """Compute 4h trend direction: 'up', 'down', or 'sideways'."""
+    """Compute 4h trend direction: 'up', 'down', or 'sideways'.
 
-    if not bars_4h or len(bars_4h) < 20:
+    Uses EMA(8) vs EMA(21) spread. Threshold: > +0.25% -> 'up', < -0.25% -> 'down', else 'sideways'.
+    """
+    if not bars_4h or len(bars_4h) < 21:
         return "sideways"
-    closes = [_safe_get_last_close(b) for b in bars_4h[-20:]]
-    # Check if monotonically increasing
-    increasing = all(closes[i] <= closes[i + 1] for i in range(len(closes) - 1))
-    decreasing = all(closes[i] >= closes[i + 1] for i in range(len(closes) - 1))
-    if increasing:
+    closes = [_safe_get_last_close(b) for b in bars_4h]
+    if not closes or len(closes) < 21:
+        return "sideways"
+    # EMA(8) and EMA(21)
+    def _ema(vals, span):
+        alpha = 2.0 / (span + 1)
+        out = [float(vals[0])]
+        for v in vals[1:]:
+            out.append(alpha * float(v) + (1 - alpha) * out[-1])
+        return out
+    ema8 = _ema(closes, 8)
+    ema21 = _ema(closes, 21)
+    last8 = ema8[-1]
+    last21 = ema21[-1]
+    if last21 and last21 > 0:
+        spread_pct = (last8 - last21) / last21 * 100.0
+    else:
+        return "sideways"
+    if spread_pct > 0.25:
         return "up"
-    if decreasing:
+    if spread_pct < -0.25:
         return "down"
     return "sideways"
 
@@ -224,21 +253,33 @@ def _compute_14bar_atr_bps(bars_1h: list[dict]) -> float:
     """
     if not bars_1h or len(bars_1h) < 15:
         return 0.0
+    # Use most recent 14 bars (need 15 bars total for prev close)
+    recent = bars_1h[-15:]
     tr_values = []
-    # Need prev close for each bar
-    prev_close = safe_float(bars_1h[0].get("close")) if isinstance(bars_1h[0], dict) else None
-    for i in range(1, min(15, len(bars_1h))):
-        bar = bars_1h[i]
-        cur_close = safe_float(bar.get("close")) if isinstance(bar, dict) else None
-        if prev_close is not None and cur_close is not None:
-            tr = max(
-                safe_float(bar.get("high")) or 0,
-                safe_float(bar.get("low")) or 0,
-                abs(safe_float(bar.get("high")) or 0 - prev_close),
-                abs(safe_float(bar.get("low")) or 0 - prev_close),
-            )
+    prev_close = None
+    for idx, bar in enumerate(recent):
+        if not isinstance(bar, dict):
+            continue
+        high = safe_float(bar.get("high"))
+        low = safe_float(bar.get("low"))
+        if high is None or low is None:
+            continue
+        if idx == 0:
+            # first bar of window: use high-low as TR (no prev close)
+            tr = high - low
+            prev_close = safe_float(bar.get("close"))
             tr_values.append(tr)
-        prev_close = cur_close
+            continue
+        cur_close = safe_float(bar.get("close"))
+        if prev_close is None:
+            tr = high - low
+        else:
+            tr = max(high - low, abs(high - prev_close), abs(low - prev_close))
+        tr_values.append(tr)
+        prev_close = cur_close if cur_close is not None else prev_close
+    # Use last 14 TR values
+    if len(tr_values) > 14:
+        tr_values = tr_values[-14:]
     if not tr_values:
         return 0.0
     avg_tr = sum(tr_values) / len(tr_values)

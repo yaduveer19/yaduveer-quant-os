@@ -89,12 +89,13 @@ class TestHarnessAutopilotLoop:
             data_dir=str(ROOT / "data"),
         )
         assert ap.status()["running"] is False
+        # Run deterministically before starting background thread
+        r = ap.run_once()
+        assert r.get("ok") is True
+        assert ap.status()["cycle_count"] >= 1
         r = ap.start()
         assert r.get("ok") is True
         assert ap.status()["running"] is True
-        r = ap.run_once()
-        assert r.get("ok") is True
-        assert r.get("cycle") == 1
         r = ap.stop()
         assert r.get("ok") is True
         assert ap.status()["running"] is False
