@@ -1,0 +1,315 @@
+{
+  "schema_version": "1.0",
+  "description": "Top 15 major liquid crypto pairs with public read-only L1/L2_AGGREGATED venue symbol hints. No API keys required. No L3 order-by-order feeds are claimed or provided.",
+  "symbols_are_hints": true,
+  "l3_available": false,
+  "default_enabled_count": 6,
+  "default_symbols": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "SOLUSDT",
+    "XRPUSDT",
+    "BNBUSDT",
+    "DOGEUSDT"
+  ],
+  "venues": {
+    "binance": {
+      "name": "Binance USD-M Futures",
+      "role": "core",
+      "market_type": "PERP",
+      "data_level": "L1",
+      "requires_key": false,
+      "endpoint": "ccxt.binance public ticker/funding"
+    },
+    "bybit": {
+      "name": "Bybit Linear Perps",
+      "role": "core",
+      "market_type": "PERP",
+      "data_level": "L1",
+      "requires_key": false,
+      "endpoint": "ccxt.bybit public ticker/funding"
+    },
+    "delta_india": {
+      "name": "Delta Exchange India",
+      "role": "primary_execution_venue",
+      "market_type": "PERP",
+      "data_level": "L1",
+      "requires_key": false,
+      "endpoint": "https://api.india.delta.exchange/v2/tickers"
+    },
+    "hyperliquid": {
+      "name": "Hyperliquid Perps",
+      "role": "core_microstructure",
+      "market_type": "PERP",
+      "data_level": "L2_AGGREGATED",
+      "requires_key": false,
+      "endpoint": "https://api.hyperliquid.xyz/info"
+    },
+    "coinbase": {
+      "name": "Coinbase Exchange (Spot Reference)",
+      "role": "reference",
+      "market_type": "SPOT_REFERENCE",
+      "data_level": "L2_AGGREGATED",
+      "requires_key": false,
+      "endpoint": "https://api.exchange.coinbase.com/products/{pair}/book?level=2"
+    },
+    "deribit": {
+      "name": "Deribit Perpetuals (Reference)",
+      "role": "reference",
+      "market_type": "PERP",
+      "data_level": "L2_AGGREGATED",
+      "requires_key": false,
+      "endpoint": "https://www.deribit.com/api/v2/public/get_order_book"
+    },
+    "kraken_futures": {
+      "name": "Kraken Futures (Reference)",
+      "role": "reference",
+      "market_type": "PERP",
+      "data_level": "L2_AGGREGATED",
+      "requires_key": false,
+      "endpoint": "https://futures.kraken.com/derivatives/api/v3/orderbook"
+    }
+  },
+  "pairs": [
+    {
+      "symbol": "BTCUSDT",
+      "base": "BTC",
+      "quote": "USDT",
+      "default_enabled": true,
+      "tier": 1,
+      "venues": {
+        "binance": "BTC/USDT:USDT",
+        "bybit": "BTC/USDT:USDT",
+        "hyperliquid": "BTC",
+        "delta_india": "BTCUSD",
+        "deribit": "BTC-PERPETUAL",
+        "coinbase": "BTC-USD",
+        "kraken_futures": "PF_XBTUSD"
+      }
+    },
+    {
+      "symbol": "ETHUSDT",
+      "base": "ETH",
+      "quote": "USDT",
+      "default_enabled": true,
+      "tier": 1,
+      "venues": {
+        "binance": "ETH/USDT:USDT",
+        "bybit": "ETH/USDT:USDT",
+        "hyperliquid": "ETH",
+        "delta_india": "ETHUSD",
+        "deribit": "ETH-PERPETUAL",
+        "coinbase": "ETH-USD",
+        "kraken_futures": "PF_ETHUSD"
+      }
+    },
+    {
+      "symbol": "SOLUSDT",
+      "base": "SOL",
+      "quote": "USDT",
+      "default_enabled": true,
+      "tier": 1,
+      "venues": {
+        "binance": "SOL/USDT:USDT",
+        "bybit": "SOL/USDT:USDT",
+        "hyperliquid": "SOL",
+        "delta_india": "SOLUSD",
+        "deribit": "SOL_USDC-PERPETUAL",
+        "coinbase": "SOL-USD",
+        "kraken_futures": "PF_SOLUSD"
+      }
+    },
+    {
+      "symbol": "XRPUSDT",
+      "base": "XRP",
+      "quote": "USDT",
+      "default_enabled": true,
+      "tier": 1,
+      "venues": {
+        "binance": "XRP/USDT:USDT",
+        "bybit": "XRP/USDT:USDT",
+        "hyperliquid": "XRP",
+        "delta_india": "XRPUSD",
+        "deribit": "XRP_USDC-PERPETUAL",
+        "coinbase": "XRP-USD",
+        "kraken_futures": "PF_XRPUSD"
+      }
+    },
+    {
+      "symbol": "BNBUSDT",
+      "base": "BNB",
+      "quote": "USDT",
+      "default_enabled": true,
+      "tier": 1,
+      "venues": {
+        "binance": "BNB/USDT:USDT",
+        "bybit": "BNB/USDT:USDT",
+        "hyperliquid": "BNB",
+        "delta_india": "BNBUSD",
+        "deribit": "BNB_USDC-PERPETUAL",
+        "coinbase": null,
+        "kraken_futures": "PF_BNBUSD"
+      }
+    },
+    {
+      "symbol": "DOGEUSDT",
+      "base": "DOGE",
+      "quote": "USDT",
+      "default_enabled": true,
+      "tier": 1,
+      "venues": {
+        "binance": "DOGE/USDT:USDT",
+        "bybit": "DOGE/USDT:USDT",
+        "hyperliquid": "DOGE",
+        "delta_india": "DOGEUSD",
+        "deribit": "DOGE_USDC-PERPETUAL",
+        "coinbase": "DOGE-USD",
+        "kraken_futures": "PF_DOGEUSD"
+      }
+    },
+    {
+      "symbol": "ADAUSDT",
+      "base": "ADA",
+      "quote": "USDT",
+      "default_enabled": false,
+      "tier": 2,
+      "venues": {
+        "binance": "ADA/USDT:USDT",
+        "bybit": "ADA/USDT:USDT",
+        "hyperliquid": "ADA",
+        "delta_india": "ADAUSD",
+        "deribit": "ADA_USDC-PERPETUAL",
+        "coinbase": "ADA-USD",
+        "kraken_futures": "PF_ADAUSD"
+      }
+    },
+    {
+      "symbol": "AVAXUSDT",
+      "base": "AVAX",
+      "quote": "USDT",
+      "default_enabled": false,
+      "tier": 2,
+      "venues": {
+        "binance": "AVAX/USDT:USDT",
+        "bybit": "AVAX/USDT:USDT",
+        "hyperliquid": "AVAX",
+        "delta_india": "AVAXUSD",
+        "deribit": "AVAX_USDC-PERPETUAL",
+        "coinbase": "AVAX-USD",
+        "kraken_futures": "PF_AVAXUSD"
+      }
+    },
+    {
+      "symbol": "LINKUSDT",
+      "base": "LINK",
+      "quote": "USDT",
+      "default_enabled": false,
+      "tier": 2,
+      "venues": {
+        "binance": "LINK/USDT:USDT",
+        "bybit": "LINK/USDT:USDT",
+        "hyperliquid": "LINK",
+        "delta_india": "LINKUSD",
+        "deribit": "LINK_USDC-PERPETUAL",
+        "coinbase": "LINK-USD",
+        "kraken_futures": "PF_LINKUSD"
+      }
+    },
+    {
+      "symbol": "SUIUSDT",
+      "base": "SUI",
+      "quote": "USDT",
+      "default_enabled": false,
+      "tier": 2,
+      "venues": {
+        "binance": "SUI/USDT:USDT",
+        "bybit": "SUI/USDT:USDT",
+        "hyperliquid": "SUI",
+        "delta_india": "SUIUSD",
+        "deribit": "SUI_USDC-PERPETUAL",
+        "coinbase": "SUI-USD",
+        "kraken_futures": "PF_SUIUSD"
+      }
+    },
+    {
+      "symbol": "LTCUSDT",
+      "base": "LTC",
+      "quote": "USDT",
+      "default_enabled": false,
+      "tier": 2,
+      "venues": {
+        "binance": "LTC/USDT:USDT",
+        "bybit": "LTC/USDT:USDT",
+        "hyperliquid": "LTC",
+        "delta_india": "LTCUSD",
+        "deribit": "LTC_USDC-PERPETUAL",
+        "coinbase": "LTC-USD",
+        "kraken_futures": "PF_LTCUSD"
+      }
+    },
+    {
+      "symbol": "BCHUSDT",
+      "base": "BCH",
+      "quote": "USDT",
+      "default_enabled": false,
+      "tier": 2,
+      "venues": {
+        "binance": "BCH/USDT:USDT",
+        "bybit": "BCH/USDT:USDT",
+        "hyperliquid": "BCH",
+        "delta_india": "BCHUSD",
+        "deribit": "BCH_USDC-PERPETUAL",
+        "coinbase": "BCH-USD",
+        "kraken_futures": "PF_BCHUSD"
+      }
+    },
+    {
+      "symbol": "DOTUSDT",
+      "base": "DOT",
+      "quote": "USDT",
+      "default_enabled": false,
+      "tier": 2,
+      "venues": {
+        "binance": "DOT/USDT:USDT",
+        "bybit": "DOT/USDT:USDT",
+        "hyperliquid": "DOT",
+        "delta_india": "DOTUSD",
+        "deribit": "DOT_USDC-PERPETUAL",
+        "coinbase": "DOT-USD",
+        "kraken_futures": "PF_DOTUSD"
+      }
+    },
+    {
+      "symbol": "UNIUSDT",
+      "base": "UNI",
+      "quote": "USDT",
+      "default_enabled": false,
+      "tier": 2,
+      "venues": {
+        "binance": "UNI/USDT:USDT",
+        "bybit": "UNI/USDT:USDT",
+        "hyperliquid": "UNI",
+        "delta_india": "UNIUSD",
+        "deribit": "UNI_USDC-PERPETUAL",
+        "coinbase": "UNI-USD",
+        "kraken_futures": "PF_UNIUSD"
+      }
+    },
+    {
+      "symbol": "AAVEUSDT",
+      "base": "AAVE",
+      "quote": "USDT",
+      "default_enabled": false,
+      "tier": 2,
+      "venues": {
+        "binance": "AAVE/USDT:USDT",
+        "bybit": "AAVE/USDT:USDT",
+        "hyperliquid": "AAVE",
+        "delta_india": "AAVEUSD",
+        "deribit": "AAVE_USDC-PERPETUAL",
+        "coinbase": "AAVE-USD",
+        "kraken_futures": "PF_AAVEUSD"
+      }
+    }
+  ]
+}

@@ -221,6 +221,44 @@
 
       <!-- ================= ARENA ================= -->
       <section id="view-arena" class="view">
+        <div class="card" id="challenge-lab-card">
+          <div class="card-h">
+            <h2>Challenge Math Lab · Risk of Ruin</h2>
+            <span class="hint">exact closed-form math + seeded Monte Carlo · no profit promises</span>
+          </div>
+          <div class="toolbar" style="flex-wrap:wrap;gap:8px;margin-bottom:10px">
+            <button type="button" class="btn small" id="ch-preset-1k">₹1k → $1M @40x (100t)</button>
+            <button type="button" class="btn small" id="ch-preset-5k">$5k → $10k (10d)</button>
+            <button type="button" class="btn small" id="ch-preset-50k">50,000% (5d @40x)</button>
+            <span class="hint" id="ch-lab-status"></span>
+          </div>
+          <div class="toolbar" style="flex-wrap:wrap;gap:10px">
+            <label>Start INR <input id="ch-start-inr" type="number" min="1" step="100" value="1000" style="width:96px"></label>
+            <label>Start USD <input id="ch-start-usd" type="number" min="0.01" step="1" placeholder="optional" style="width:96px"></label>
+            <label>USD/INR <input id="ch-usd-inr" type="number" min="1" step="0.5" value="90" style="width:76px"></label>
+            <label>Target USD <input id="ch-target-usd" type="number" min="1" step="100" value="1000000" style="width:112px"></label>
+            <label>Trades <input id="ch-trades" type="number" min="1" max="5000" step="1" value="100" style="width:78px"></label>
+            <label>Days <input id="ch-days" type="number" min="0.5" max="3650" step="0.5" value="5" style="width:72px"></label>
+            <label>Leverage × <input id="ch-leverage" type="number" min="1" max="200" step="1" value="40" style="width:78px"></label>
+            <label>Maint. Margin <input id="ch-mmr" type="number" min="0" max="0.5" step="0.0025" value="0.0125" style="width:86px"></label>
+            <label>Win Rate % <input id="ch-wr" type="number" min="0" max="100" step="1" value="75" style="width:76px"></label>
+            <label>Risk Frac % <input id="ch-risk-frac" type="number" min="1" max="100" step="1" value="100" style="width:78px"></label>
+            <label>R:R <input id="ch-rr" type="number" min="0.05" max="100" step="0.1" value="1.5" style="width:72px"></label>
+            <label>Taker bps <input id="ch-taker-bps" type="number" min="0" max="500" step="0.5" value="4.5" style="width:76px"></label>
+            <label>Maker bps <input id="ch-maker-bps" type="number" min="0" max="500" step="0.5" value="1.5" style="width:76px"></label>
+            <label>Slip bps <input id="ch-slip-bps" type="number" min="0" max="500" step="0.5" value="1" style="width:72px"></label>
+            <label>Exec Mode
+              <select id="ch-exec-mode">
+                <option value="taker_taker" selected>taker_taker</option>
+                <option value="maker_taker">maker_taker</option>
+                <option value="maker_maker">maker_maker</option>
+              </select>
+            </label>
+            <label>MC Runs <input id="ch-mc-runs" type="number" min="100" max="20000" step="500" value="2000" style="width:84px"></label>
+            <button type="button" class="btn primary" id="ch-analyze-btn">Analyze Challenge</button>
+          </div>
+          <div id="ch-lab-out" style="margin-top:12px"><div class="empty">Select a preset or set parameters and click Analyze Challenge to inspect Target Hit %, Ruin/Liquidation %, Fee Drag %, and Liquidation Buffer %.</div></div>
+        </div>
         <div id="arena-out"><div class="empty">Loading challenge tracker...</div></div>
       </section>
 
@@ -280,6 +318,27 @@
         <div class="grid-2">
           <div class="card"><div class="card-h"><h2>Fear &amp; Greed Index</h2><span id="world-fg" class="kpi"></span></div><div class="card-h" style="margin-top:16px"><h2>BTC Dominance</h2><span id="world-btc-dom" class="kpi"></span></div></div>
           <div class="card"><div class="card-h"><h2>Cross-Exchange Divergence (bps)</h2><span id="world-basis" class="kpi"></span></div><div class="card-h" style="margin-top:16px"><h2>24h Volume (USDT)</h2><span id="world-volume" class="kpi"></span></div></div>
+        </div>
+        <div class="card" id="world-top15-card">
+          <div class="card-h">
+            <h2>Top 15 Multi-Venue L1/L2 Matrix</h2>
+            <span class="badge amber">L1 / L2_AGGREGATED ONLY · NO L3</span>
+          </div>
+          <div class="toolbar" style="flex-wrap:wrap;gap:10px;margin-bottom:10px">
+            <button type="button" class="btn small" id="world-top15-load">Load Universe</button>
+            <button type="button" class="btn small primary" id="world-top15-probe">Probe Live L1/L2 Venues</button>
+            <span class="hint" id="world-top15-status">Public no-key reference venues: Binance, Bybit, Hyperliquid, Delta India, Coinbase, Deribit, Kraken Futures.</span>
+          </div>
+          <div id="world-top15-venues" class="chips" style="margin-bottom:10px"></div>
+          <div id="world-top15-table" class="table-wrap small"><div class="empty">Loading Top 15 universe…</div></div>
+        </div>
+        <div class="card" id="signals-v2-card">
+          <div class="card-h">
+            <h2>Microstructure Signal Engine v2 Catalog (Rank #1–#4)</h2>
+            <span class="badge cyan">RESEARCH ONLY · LIVE LOCKED</span>
+          </div>
+          <div id="signals-v2-meta" class="hint" style="margin-bottom:8px"></div>
+          <div id="signals-v2-table" class="table-wrap small"><div class="empty">Loading signal catalog…</div></div>
         </div>
       </section>
 
@@ -386,6 +445,24 @@
             <span id="ex-status" class="hint"></span>
           </div>
           <div id="ex-key-status" class="hint" style="margin-top:10px"></div>
+        </div>
+        <div class="card" id="harness-tools-card">
+          <div class="card-h">
+            <h2>Clean-Room Agent Tools (Read-Only Inspector)</h2>
+            <span class="badge green">READ-ONLY SANDBOX · NO SHELL</span>
+          </div>
+          <div class="hint" style="margin-bottom:8px">Strictly allowlisted repo inspector. Blocks <span class="mono">config/local_secrets.json</span>, <span class="mono">.env</span>, <span class="mono">.git</span>, path traversal (<span class="mono">..</span>), and arbitrary shell execution.</div>
+          <div class="toolbar" style="flex-wrap:wrap;gap:10px">
+            <label>Tool <select id="htool-select" style="min-width:200px"></select></label>
+            <label id="htool-arg-subdir-wrap">Subdir <input id="htool-subdir" type="text" placeholder="e.g. python/yq" style="min-width:160px"></label>
+            <label id="htool-arg-limit-wrap">Limit <input id="htool-limit" type="number" min="1" max="500" value="50" style="width:76px"></label>
+            <label id="htool-arg-path-wrap" style="display:none">Rel Path <input id="htool-path" type="text" placeholder="e.g. python/yq/core.py" style="min-width:220px"></label>
+            <label id="htool-arg-start-wrap" style="display:none">Start Line <input id="htool-start" type="number" min="1" value="1" style="width:80px"></label>
+            <label id="htool-arg-end-wrap" style="display:none">End Line <input id="htool-end" type="number" min="1" value="80" style="width:80px"></label>
+            <button type="button" class="btn primary" id="htool-run">Run Tool</button>
+            <span class="hint" id="htool-status"></span>
+          </div>
+          <pre id="htool-output" class="narrative mono" style="margin-top:10px;max-height:280px;overflow:auto">Select a read-only tool and click Run Tool.</pre>
         </div>
       </section>
 

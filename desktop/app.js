@@ -2025,8 +2025,8 @@ function setView(view) {
   if (view === "dashboard" || view === "paper" || view === "risk" || view === "data") renderCurrent();
   if (view === "reliability") { if (S.reliability) renderReliability(S.reliability); loadReliability(); }
   if (view === "governance") { if (S.governance) renderGovernance(S.governance); if (S.leaderboards) renderLeaderboards(S.leaderboards); if (S.testnet) renderTestnet(S.testnet); loadGovernance(); loadLeaderboards(); loadValidation365d(); loadTestnetStatus(); }
-  if (view === "world") { if (S.world) renderWorld(S.world); loadWorldSnapshot(); }
-  if (view === "harness") { if (S.harnessResult) renderHarness(S.harnessResult); loadHarnessHistory(); loadLLMSettings(); loadExchangeSettings(); }
+  if (view === "world") { if (S.world) renderWorld(S.world); loadWorldSnapshot(); loadWorldTop15(false); loadSignalsV2Catalog(); }
+  if (view === "harness") { if (S.harnessResult) renderHarness(S.harnessResult); loadHarnessHistory(); loadLLMSettings(); loadExchangeSettings(); loadHarnessTools(); }
   if (view === "autopilot") { if (S.autopilotStatus) renderAutopilot(S.autopilotStatus); loadAutopilotStatus(); startAutopilotPolling(); }
   if (view === "terminal") { loadMarket(false); loadStream(); }
   if (view === "swarm") loadCached();
@@ -2228,6 +2228,24 @@ function bindEvents() {
     await autopilotTick();
   });
 
+  // Phase 24 — Challenge Math Lab, Top 15 L1/L2 Matrix, Clean-Room Tools
+  const chBtn = $("#ch-analyze-btn");
+  if (chBtn) chBtn.addEventListener("click", () => analyzeChallengeLab());
+  const chP1k = $("#ch-preset-1k");
+  if (chP1k) chP1k.addEventListener("click", () => applyChallengePreset("1k_40x"));
+  const chP5k = $("#ch-preset-5k");
+  if (chP5k) chP5k.addEventListener("click", () => applyChallengePreset("5k_10d"));
+  const chP50k = $("#ch-preset-50k");
+  if (chP50k) chP50k.addEventListener("click", () => applyChallengePreset("50000pct_5d"));
+  const top15Load = $("#world-top15-load");
+  if (top15Load) top15Load.addEventListener("click", () => loadWorldTop15(false));
+  const top15Probe = $("#world-top15-probe");
+  if (top15Probe) top15Probe.addEventListener("click", () => loadWorldTop15(true));
+  const htoolSel = $("#htool-select");
+  if (htoolSel) htoolSel.addEventListener("change", updateHarnessToolArgsUI);
+  const htoolRun = $("#htool-run");
+  if (htoolRun) htoolRun.addEventListener("click", () => runHarnessTool());
+
   const p16Kill = $("#p16-kill");
   if (p16Kill) p16Kill.addEventListener("click", async () => {
     if (!confirm("Activate EMERGENCY KILL-SWITCH? All testnet positions flattened, new entries blocked.")) return;
@@ -2277,3 +2295,288 @@ document.addEventListener("DOMContentLoaded", async () => {
   setView(VIEWS[initial] ? initial : "dashboard");
   startTimers();
 });
+
+/* ------------------------------------------------------------------ Phase 24 — Challenge Math Lab */
+const CHALLENGE_PRESETS = {
+  "1k_40x": {
+    start_inr: 1000, start_usd: "", usd_inr: 90, target_usd: 1000000,
+    trades: 100, days: 5, leverage: 40, mmr: 0.0125, wr: 75,
+    risk_frac: 100, rr: 3.0, taker_bps: 4.5, maker_bps: 1.5, slip_bps: 1.0,
+    exec_mode: "taker_taker", mc_runs: 2000,
+  },
+  "5k_10d": {
+    start_inr: "", start_usd: 5000, usd_inr: 90, target_usd: 10000,
+    trades: 20, days: 10, leverage: 5, mmr: 0.05, wr: 55,
+    risk_frac: 25, rr: 1.6, taker_bps: 4.5, maker_bps: 1.5, slip_bps: 1.5,
+    exec_mode: "maker_taker", mc_runs: 2000,
+  },
+  "50000pct_5d": {
+    start_inr: "", start_usd: 100, usd_inr: 90, target_usd: 50100,
+    trades: 50, days: 5, leverage: 40, mmr: 0.0125, wr: 60,
+    risk_frac: 50, rr: 1.5, taker_bps: 4.5, maker_bps: 1.5, slip_bps: 3.0,
+    exec_mode: "taker_taker", mc_runs: 2000,
+  },
+};
+
+function applyChallengePreset(key) {
+  const p = CHALLENGE_PRESETS[key];
+  if (!p) return;
+  const setVal = (sel, v) => { const el = $(sel); if (el) el.value = v; };
+  setVal("#ch-start-inr", p.start_inr);
+  setVal("#ch-start-usd", p.start_usd);
+  setVal("#ch-usd-inr", p.usd_inr);
+  setVal("#ch-target-usd", p.target_usd);
+  setVal("#ch-trades", p.trades);
+  setVal("#ch-days", p.days);
+  setVal("#ch-leverage", p.leverage);
+  setVal("#ch-mmr", p.mmr);
+  setVal("#ch-wr", p.wr);
+  setVal("#ch-risk-frac", p.risk_frac);
+  setVal("#ch-rr", p.rr);
+  setVal("#ch-taker-bps", p.taker_bps);
+  setVal("#ch-maker-bps", p.maker_bps);
+  setVal("#ch-slip-bps", p.slip_bps);
+  setVal("#ch-exec-mode", p.exec_mode);
+  setVal("#ch-mc-runs", p.mc_runs);
+  analyzeChallengeLab();
+}
+
+function renderChallengeLab(r) {
+  const out = $("#ch-lab-out");
+  if (!out) return;
+  if (!r || !r.monte_carlo) {
+    out.innerHTML = '<div class="banner red">No analysis result returned.</div>';
+    return;
+  }
+  const mc = r.monte_carlo || {};
+  const v = String(r.verdict || "UNKNOWN");
+  const vKind = v.includes("HOSTILE") || v.includes("IMPOSSIBLE") || v.includes("EXTREME") ? "red"
+    : (v.includes("TAIL") ? "amber" : "cyan");
+  const flags = Array.isArray(r.risk_flags) && r.risk_flags.length
+    ? `<div style="margin-top:8px">${chips(r.risk_flags, "amber")}</div>` : "";
+  out.innerHTML = `
+    <div class="verdict-head">
+      ${badge(v, vKind)}
+      <span class="hint">${esc(r.verdict_explanation || "")}</span>
+    </div>
+    <div class="kpi-grid" style="margin-bottom:8px">
+      ${kpi("Target Hit %", `${fmt((mc.p_hit_target || 0) * 100, 2)}%`, `≥ ${fmt(r.equity_multiple, 1)}× (${mc.mc_runs || 0} runs)`, (mc.p_hit_target || 0) > 0.1 ? "warn" : "bad")}
+      ${kpi("Ruin / Liq %", `${fmt((mc.p_ruin || 0) * 100, 2)}%`, `any liq event: ${fmt((mc.p_any_liquidation_event || 0) * 100, 1)}%`, (mc.p_ruin || 0) > 0.05 ? "bad" : "")}
+      ${kpi("Fee Drag / RT", `${fmt(r.fee_drag_per_round_trip_pct_of_margin, 2)}%`, `total cost: ${fmt(r.total_cost_drag_per_round_trip_pct_of_margin, 2)}% of margin`, "warn")}
+      ${kpi("Liq Buffer", `${fmt(r.approx_adverse_move_to_liquidation_pct, 2)}%`, `after costs: ${fmt(r.effective_adverse_move_to_liquidation_after_costs_pct, 2)}%`, r.loss_hits_liquidation ? "bad" : "")}
+      ${kpi("Net Expectancy", `${fmt(r.net_expectancy_per_trade_pct_of_margin, 2)}%`, `of margin · BE WR ${fmt((r.break_even_win_rate_after_fees || 0) * 100, 1)}%`, (r.net_expectancy_per_trade_pct_of_margin || 0) >= 0 ? "accent" : "bad")}
+      ${kpi("Needed / Trade", `${fmt(r.per_trade_net_compounded_growth_pct, 3)}%`, `daily ${fmt(r.daily_compounded_return_pct, 1)}%`)}
+      ${kpi("Kelly / ¼ Kelly", `${fmt((r.kelly_fraction || 0) * 100, 1)}%`, `¼K: ${fmt((r.quarter_kelly_fraction || 0) * 100, 1)}%`)}
+      ${kpi("Median Final", fmtUsd(mc.median_final_equity, 2), `P10 ${fmtUsd(mc.p10_final_equity, 0)} · P90 ${fmtUsd(mc.p90_final_equity, 0)}`)}
+      ${kpi("Max DD (p95)", `${fmt((mc.max_drawdown_p95 || 0) * 100, 1)}%`, `median ${fmt((mc.max_drawdown_median || 0) * 100, 1)}%`, (mc.max_drawdown_p95 || 0) > 0.5 ? "bad" : "")}
+    </div>
+    ${flags}
+    <div class="hint" style="margin-top:8px">${esc(r.disclaimer || "Simulation only — not financial advice or a profit guarantee.")}</div>`;
+}
+
+async function analyzeChallengeLab() {
+  const statusEl = $("#ch-lab-status");
+  const btn = $("#ch-analyze-btn");
+  if (statusEl) statusEl.textContent = "Running Monte Carlo…";
+  if (btn) btn.disabled = true;
+  try {
+    const numOrNull = (sel) => {
+      const raw = (($(sel) || {}).value || "").trim();
+      if (!raw) return null;
+      const v = Number(raw);
+      return Number.isFinite(v) ? v : null;
+    };
+    const startUsd = numOrNull("#ch-start-usd");
+    const startInr = numOrNull("#ch-start-inr");
+    const body = {
+      starting_capital_usd: startUsd !== null && startUsd > 0 ? startUsd : null,
+      starting_inr: (startUsd === null || startUsd <= 0) ? (startInr || 1000) : null,
+      usd_inr: numOrNull("#ch-usd-inr") || 90,
+      target_capital_usd: numOrNull("#ch-target-usd") || 1000000,
+      num_trades: Math.max(1, Math.round(numOrNull("#ch-trades") || 100)),
+      num_days: numOrNull("#ch-days") || 5,
+      leverage: numOrNull("#ch-leverage") || 40,
+      maintenance_margin_rate: numOrNull("#ch-mmr") ?? 0.0125,
+      win_rate: Math.max(0, Math.min(1, (numOrNull("#ch-wr") ?? 55) / 100)),
+      risk_fraction_per_trade: Math.max(0.01, Math.min(1, (numOrNull("#ch-risk-frac") ?? 25) / 100)),
+      reward_to_risk: numOrNull("#ch-rr") || 1.5,
+      taker_fee_bps: numOrNull("#ch-taker-bps") ?? 4.5,
+      maker_fee_bps: numOrNull("#ch-maker-bps") ?? 1.5,
+      slippage_bps: numOrNull("#ch-slip-bps") ?? 0,
+      execution_mode: (($("#ch-exec-mode") || {}).value) || "taker_taker",
+      mc_runs: Math.max(100, Math.min(20000, Math.round(numOrNull("#ch-mc-runs") || 2000))),
+      seed: 42,
+    };
+    const r = await api("/api/challenge/analyze", { method: "POST", body });
+    S.challengeLab = r;
+    renderChallengeLab(r);
+    if (statusEl) statusEl.textContent = `Done · verdict: ${r.verdict || "OK"}`;
+  } catch (e) {
+    if (statusEl) statusEl.textContent = `Error: ${e.message}`;
+    const out = $("#ch-lab-out");
+    if (out) out.innerHTML = `<div class="banner red"><strong>Analysis failed:</strong> ${esc(e.message)}</div>`;
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+/* ------------------------------------------------------------------ Phase 24 — Top 15 L1/L2 Matrix & Signal v2 Catalog */
+async function loadWorldTop15(includeLive = false) {
+  const statusEl = $("#world-top15-status");
+  const tableEl = $("#world-top15-table");
+  const venuesEl = $("#world-top15-venues");
+  if (!tableEl) return null;
+  if (statusEl) statusEl.textContent = includeLive ? "Probing public no-key L1/L2 reference venues…" : "Loading Top 15 universe…";
+  try {
+    const r = await api(`/api/world/top15?include_live=${includeLive ? "true" : "false"}`);
+    S.worldTop15 = r;
+    const levels = r.venue_data_levels || {};
+    const vOrder = Object.keys(levels);
+    if (venuesEl) {
+      venuesEl.innerHTML = vOrder.map((vn) => {
+        const lvl = levels[vn] || "UNKNOWN";
+        const kind = lvl === "L2_AGGREGATED" ? "cyan" : "blue";
+        const vMeta = (r.venues && r.venues[vn]) || {};
+        const availTxt = (includeLive && vMeta.available_count !== undefined) ? ` (${vMeta.available_count}/${vMeta.total_symbols || r.count || 0})` : "";
+        return `<span class="chip ${kind}">${esc(vn)}: <strong>${esc(lvl)}</strong>${esc(availTxt)}</span>`;
+      }).join("") + `<span class="chip amber">L3: <strong>NOT AVAILABLE</strong></span>`;
+    }
+    const pairs = Array.isArray(r.pairs) ? r.pairs : [];
+    const liveSyms = r.live_fetched && r.symbols && !Array.isArray(r.symbols) ? r.symbols : {};
+    const rows = pairs.map((p) => {
+      const sym = p.symbol;
+      const live = liveSyms[sym] || {};
+      const hints = p.venues || {};
+      const venueStatus = vOrder.map((vn) => {
+        if (includeLive && live[vn]) {
+          const d = live[vn];
+          return d.available
+            ? `<span class="pos">${esc(vn)}</span>`
+            : `<span class="muted">${esc(vn)}:off</span>`;
+        }
+        return hints[vn] ? `<span class="mono">${esc(vn)}</span>` : `<span class="muted">${esc(vn)}:—</span>`;
+      }).join(" · ");
+      return [
+        `<strong>${esc(sym)}</strong>`,
+        p.default_enabled ? badge("ENABLED", "green") : badge("TIER 2", "gray"),
+        venueStatus,
+        live.microstructure && live.microstructure.available ? esc(live.microstructure.source || "L2") : (includeLive ? "—" : "offline meta"),
+      ];
+    });
+    tableEl.innerHTML = table(["Symbol", "Default", "Venue Coverage (L1 / L2_AGGREGATED only)", "Live Micro"], rows, "No pairs found.");
+    if (statusEl) statusEl.textContent = `${r.count || pairs.length} pairs · ${vOrder.length} venues · l3_available=${String(!!r.l3_available)} · ${r.live_fetched ? "live probe complete" : "offline universe"}`;
+    return r;
+  } catch (e) {
+    if (statusEl) statusEl.textContent = `Error: ${e.message}`;
+    tableEl.innerHTML = `<div class="banner red">Failed to load Top 15 matrix: ${esc(e.message)}</div>`;
+    return null;
+  }
+}
+
+async function loadSignalsV2Catalog() {
+  const tableEl = $("#signals-v2-table");
+  const metaEl = $("#signals-v2-meta");
+  if (!tableEl) return null;
+  try {
+    const r = await api("/api/signals/v2/catalog");
+    S.signalsV2 = r;
+    const fs = r.default_fee_schedule || {};
+    if (metaEl) {
+      metaEl.textContent = `Engine ${r.engine_version || "v2"} · ${r.execution_rule || "signal t -> fill t+1"} · Default fees (${fs.venue || "Hyperliquid"}): ${fs.taker_fee_bps ?? "?"} bps taker / ${fs.maker_fee_bps ?? "?"} bps maker · live_authorized=${String(r.live_authorized ?? "UNREACHABLE")}`;
+    }
+    const rows = (r.signals || []).map((s) => [
+      `#${esc(s.rank)}`,
+      `<strong>${esc(s.name || s.id)}</strong>`,
+      badge(s.data_level || "L1", s.data_level === "L2_AGGREGATED" ? "cyan" : "blue"),
+      `${esc(s.min_fee_hurdle_bps ?? "—")} / ${esc(s.maker_fee_hurdle_bps ?? "—")} bps`,
+      `<span class="mono" style="font-size:11px">${esc(s.formula || "—")}</span>`,
+    ]);
+    tableEl.innerHTML = table(["Rank", "Signal", "Data Level", "Fee Hurdle (taker/maker)", "Formula"], rows, "No signals in catalog.");
+    return r;
+  } catch (e) {
+    tableEl.innerHTML = `<div class="banner red">Failed to load signal catalog: ${esc(e.message)}</div>`;
+    return null;
+  }
+}
+
+/* ------------------------------------------------------------------ Phase 24 — Clean-Room Agent Tools */
+function updateHarnessToolArgsUI() {
+  const sel = $("#htool-select");
+  if (!sel) return;
+  const tool = sel.value;
+  const show = (id, on) => { const el = $(id); if (el) el.style.display = on ? "" : "none"; };
+  show("#htool-arg-subdir-wrap", tool === "list_repo_files");
+  show("#htool-arg-limit-wrap", tool === "list_repo_files");
+  show("#htool-arg-path-wrap", tool === "read_repo_file_safe");
+  show("#htool-arg-start-wrap", tool === "read_repo_file_safe");
+  show("#htool-arg-end-wrap", tool === "read_repo_file_safe");
+}
+
+async function loadHarnessTools() {
+  const sel = $("#htool-select");
+  const statusEl = $("#htool-status");
+  if (!sel) return null;
+  try {
+    const r = await api("/api/harness/tools");
+    const tools = (r && r.tools) || [];
+    S.harnessTools = tools;
+    const prev = sel.value;
+    sel.innerHTML = tools.map((t) => `<option value="${esc(t.name)}">${esc(t.name)}${t.approval_required ? " (BLOCKED · approval req)" : " (read-only)"}</option>`).join("");
+    if (prev && tools.some((t) => t.name === prev)) sel.value = prev;
+    updateHarnessToolArgsUI();
+    if (statusEl) statusEl.textContent = `${tools.length} tools · shell=${String(!!r.shell_execution_enabled)}`;
+    return r;
+  } catch (e) {
+    if (statusEl) statusEl.textContent = `Tools load failed: ${e.message}`;
+    return null;
+  }
+}
+
+async function runHarnessTool() {
+  const sel = $("#htool-select");
+  const outEl = $("#htool-output");
+  const statusEl = $("#htool-status");
+  if (!sel || !outEl) return;
+  const name = sel.value;
+  let args = {};
+  if (name === "list_repo_files") {
+    args = {
+      subdir: (($("#htool-subdir") || {}).value || "").trim(),
+      limit: parseInt((($("#htool-limit") || {}).value) || "50", 10) || 50,
+    };
+  } else if (name === "read_repo_file_safe") {
+    args = {
+      rel_path: (($("#htool-path") || {}).value || "").trim(),
+      start_line: parseInt((($("#htool-start") || {}).value) || "1", 10) || 1,
+      end_line: parseInt((($("#htool-end") || {}).value) || "80", 10) || 80,
+    };
+  }
+  if (statusEl) statusEl.textContent = `Running ${name}…`;
+  try {
+    const res = await fetch("/api/harness/tools/run", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name, args }),
+    });
+    const data = await res.json();
+    if (res.status === 403 || data.blocked) {
+      if (statusEl) statusEl.textContent = `BLOCKED (HTTP ${res.status})`;
+      outEl.textContent = `BLOCKED: ${data.error || "Tool blocked by clean-room sandbox."}`;
+      return;
+    }
+    if (!res.ok) {
+      if (statusEl) statusEl.textContent = `Error (HTTP ${res.status})`;
+      outEl.textContent = JSON.stringify(data, null, 2);
+      return;
+    }
+    if (statusEl) statusEl.textContent = `OK · read-only`;
+    if (name === "read_repo_file_safe" && typeof data.content === "string") {
+      outEl.textContent = `# ${data.path} (lines ${data.start_line}-${data.end_line} of ${data.total_lines}, redacted=${data.redacted_count || 0})\n${data.content}`;
+    } else {
+      outEl.textContent = JSON.stringify(data, null, 2);
+    }
+  } catch (e) {
+    if (statusEl) statusEl.textContent = `Error: ${e.message}`;
+    outEl.textContent = `Request error: ${e.message}`;
+  }
+}

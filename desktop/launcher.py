@@ -236,19 +236,78 @@ def stop_autopilot(url: str, timeout: float = 5.0) -> bool:
         return False
 
 
-def shutdown_backend(url: str, server, thread, stop_auto: bool = True) -> None:
-    """Stop the Auto-Pilot loop and the local uvicorn server so no zombie stays."""
+def _flush_std_streams() -> None:
+    """Safely flush stdout/stderr before interpreter shutdown."""
+    for stream in (sys.stdout, sys.stderr):
+        if stream is None:
+            continue
+        try:
+            stream.flush()
+        except Exception:
+            pass
+
+
+def _stop_service_scan_loop(timeout: float = 5.0) -> None:
+    """Ask QuantOS's background scan thread to stop and wait briefly for it."""
+    try:
+        from yq import api as yq_api
+        os_inst = getattr(yq_api, "_os_instance", None)
+    except Exception:
+        return
+    if os_inst is None:
+        return
+    try:
+        stop_ev = getattr(os_inst, "_stop", None)
+        if stop_ev is not None:
+            stop_ev.set()
+    except Exception:
+        pass
+    loop_thread = getattr(os_inst, "_loop_thread", None)
+    if loop_thread is not None and loop_thread.is_alive():
+        try:
+            loop_thread.join(timeout=timeout)
+        except Exception:
+            pass
+
+
+def _has_live_daemon_threads() -> bool:
+    """Return True if any daemon thread is still running after shutdown."""
+    for th in threading.enumerate():
+        if th is threading.current_thread():
+            continue
+        if th.daemon and th.is_alive():
+            return True
+    return False
+
+
+def shutdown_backend(url: str, server, thread, stop_auto: bool = True, join_timeout: float = 5.0) -> None:
+    """Stop the Auto-Pilot loop, uvicorn server, and scan loop cleanly before exit.
+
+    Waiting for both the uvicorn thread and QuantOS's ``yq-scan-loop`` prevents
+    Python 3.14 interpreter-shutdown stdout/stderr buffer-lock races caused by
+    daemon threads still logging.
+    """
     if stop_auto:
         try:
             stop_autopilot(url)
         except Exception:
             pass
     try:
-        server.should_exit = True
+        if server is not None:
+            server.should_exit = True
     except Exception:
         pass
     if thread is not None and thread.is_alive():
-        thread.join(timeout=15)
+        thread.join(timeout=join_timeout)
+        if thread.is_alive():
+            try:
+                if server is not None:
+                    server.force_exit = True
+            except Exception:
+                pass
+            thread.join(timeout=2.0)
+    _stop_service_scan_loop(timeout=join_timeout)
+    _flush_std_streams()
 
 
 def run_native_window(url: str) -> bool:
@@ -345,14 +404,19 @@ def main() -> None:
     if args.headless:
         print(f"YADUVEER QUANT OS backend running at {url} (headless).", flush=True)
         if args.no_wait:
-            shutdown_backend(url, server, thread)
+            shutdown_backend(url, server, thread, join_timeout=5.0)
+            _flush_std_streams()
+            if _has_live_daemon_threads():
+                os._exit(0)
             return
         try:
             while thread.is_alive():
                 thread.join(timeout=0.5)
         except KeyboardInterrupt:
             pass
-        shutdown_backend(url, server, thread)
+        shutdown_backend(url, server, thread, join_timeout=5.0)
+        if _has_live_daemon_threads():
+            os._exit(0)
         return
 
     if args.browser:

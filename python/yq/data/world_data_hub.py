@@ -593,7 +593,13 @@ def fetch_delta_india_data(symbols: List[str], timeout: float = 2.5) -> Dict[str
 
 def _fetch_venue_symbol(ex_name: str, cls: Any, sym: str) -> Dict[str, Any]:
     """Fetch one exchange/symbol pair with short timeouts (safe for offline tests)."""
-    empty = {"last": None, "bid_ask_spread_bps": None, "volume_24h": None, "funding_rate": None}
+    empty = {
+        "last": None,
+        "bid_ask_spread_bps": None,
+        "volume_24h": None,
+        "funding_rate": None,
+        "data_level": VENUE_DATA_LEVELS.get(ex_name, "L1"),
+    }
     try:
         ex = cls({"enableRateLimit": True, "timeout": 2500})
         t = _fetch_price_bid_ask(ex, sym, timeout=2.5)
@@ -603,9 +609,713 @@ def _fetch_venue_symbol(ex_name: str, cls: Any, sym: str) -> Dict[str, Any]:
             "bid_ask_spread_bps": t.get("bid_ask_spread_bps"),
             "volume_24h": t.get("volume_24h"),
             "funding_rate": fr,
+            "data_level": VENUE_DATA_LEVELS.get(ex_name, "L1"),
         }
     except Exception:
         return empty
+
+
+DEFAULT_SYMBOLS: tuple[str, ...] = (
+    "BTCUSDT",
+    "ETHUSDT",
+    "SOLUSDT",
+    "XRPUSDT",
+    "BNBUSDT",
+    "DOGEUSDT",
+)
+
+DEFAULT_TOP15_PATH = Path(__file__).resolve().parents[3] / "config" / "top15_universe.json"
+
+COINBASE_EXCHANGE_BOOK_URL = "https://api.exchange.coinbase.com/products/{pair}/book"
+DERIBIT_ORDER_BOOK_URL = "https://www.deribit.com/api/v2/public/get_order_book"
+KRAKEN_FUTURES_ORDER_BOOK_URL = "https://futures.kraken.com/derivatives/api/v3/orderbook"
+
+# Honest data-level taxonomy for every venue fetched by this module (never L3).
+VENUE_DATA_LEVELS: Dict[str, str] = {
+    "binance": "L1",
+    "bybit": "L1",
+    "delta_india": "L1",
+    "hyperliquid": "L2_AGGREGATED",
+    "coinbase": "L2_AGGREGATED",
+    "deribit": "L2_AGGREGATED",
+    "kraken_futures": "L2_AGGREGATED",
+}
+
+_ALLOWED_DATA_LEVELS = {"L1", "L2_AGGREGATED"}
+
+
+def _sanitize_data_level(level: Any, default: str = "L1") -> str:
+    val = str(level or "").strip().upper()
+    if val in _ALLOWED_DATA_LEVELS:
+        return val
+    return default if default in _ALLOWED_DATA_LEVELS else "L1"
+
+
+def _default_universe_fallback() -> Dict[str, Any]:
+    pairs: List[Dict[str, Any]] = []
+    for sym in DEFAULT_SYMBOLS:
+        base = sym[:-4] if sym.endswith("USDT") else sym
+        pairs.append({
+            "symbol": sym,
+            "base": base,
+            "quote": "USDT",
+            "default_enabled": True,
+            "tier": 1,
+            "venues": {
+                "binance": f"{base}/USDT:USDT",
+                "bybit": f"{base}/USDT:USDT",
+                "hyperliquid": base,
+                "delta_india": f"{base}USD",
+                "deribit": f"{base}-PERPETUAL" if base in ("BTC", "ETH") else f"{base}_USDC-PERPETUAL",
+                "coinbase": None if base == "BNB" else f"{base}-USD",
+                "kraken_futures": f"PF_{'XBT' if base == 'BTC' else base}USD",
+            },
+        })
+    venues = {
+        k: {
+            "name": k,
+            "role": "core" if k in ("binance", "bybit", "hyperliquid", "delta_india") else "reference",
+            "market_type": "SPOT_REFERENCE" if k == "coinbase" else "PERP",
+            "data_level": v,
+            "requires_key": False,
+        }
+        for k, v in VENUE_DATA_LEVELS.items()
+    }
+    syms = list(DEFAULT_SYMBOLS)
+    return {
+        "schema_version": "1.0",
+        "source": "default_6_fallback",
+        "fallback": True,
+        "l3_available": False,
+        "symbols": syms,
+        "default_symbols": list(syms),
+        "pairs": pairs,
+        "by_symbol": {p["symbol"]: p for p in pairs},
+        "venues": venues,
+        "venue_data_levels": dict(VENUE_DATA_LEVELS),
+        "count": len(pairs),
+    }
+
+
+def load_top15_universe(
+    path: Optional[str | Path] = None,
+    enabled_only: bool = False,
+) -> Dict[str, Any]:
+    """Load the Top 15 universe config, falling back safely to the default 6 symbols.
+
+    Every venue's ``data_level`` is validated to be strictly ``L1`` or ``L2_AGGREGATED``
+    (never ``L3``).
+    """
+    cfg_path = Path(path) if path is not None else DEFAULT_TOP15_PATH
+    try:
+        if not cfg_path.exists():
+            return _default_universe_fallback()
+        raw = json.loads(cfg_path.read_text(encoding="utf-8"))
+        if not isinstance(raw, dict):
+            return _default_universe_fallback()
+        raw_pairs = raw.get("pairs")
+        if not isinstance(raw_pairs, list) or not raw_pairs:
+            return _default_universe_fallback()
+
+        pairs: List[Dict[str, Any]] = []
+        seen: set[str] = set()
+        for item in raw_pairs:
+            if not isinstance(item, dict):
+                continue
+            sym = str(item.get("symbol") or "").upper().strip()
+            if not sym or sym in seen:
+                continue
+            seen.add(sym)
+            vmap = item.get("venues") if isinstance(item.get("venues"), dict) else {}
+            pairs.append({
+                "symbol": sym,
+                "base": str(item.get("base") or sym.replace("USDT", "")).upper(),
+                "quote": str(item.get("quote") or "USDT").upper(),
+                "default_enabled": bool(item.get("default_enabled", False)),
+                "tier": int(item.get("tier", 2) or 2),
+                "venues": {k: vmap.get(k) for k in VENUE_DATA_LEVELS},
+            })
+
+        if not pairs:
+            return _default_universe_fallback()
+
+        raw_venues = raw.get("venues") if isinstance(raw.get("venues"), dict) else {}
+        venues: Dict[str, Dict[str, Any]] = {}
+        venue_data_levels: Dict[str, str] = {}
+        for vname, default_lvl in VENUE_DATA_LEVELS.items():
+            vinfo = raw_venues.get(vname) if isinstance(raw_venues.get(vname), dict) else {}
+            lvl = _sanitize_data_level(vinfo.get("data_level"), default=default_lvl)
+            venue_data_levels[vname] = lvl
+            venues[vname] = {
+                "name": str(vinfo.get("name") or vname),
+                "role": str(vinfo.get("role") or ("core" if vname in ("binance", "bybit", "hyperliquid", "delta_india") else "reference")),
+                "market_type": str(vinfo.get("market_type") or ("SPOT_REFERENCE" if vname == "coinbase" else "PERP")),
+                "data_level": lvl,
+                "requires_key": False,
+                "endpoint": str(vinfo.get("endpoint") or ""),
+            }
+
+        default_syms = [p["symbol"] for p in pairs if p["default_enabled"]] or list(DEFAULT_SYMBOLS)
+        selected_pairs = [p for p in pairs if p["default_enabled"]] if enabled_only else pairs
+        selected_syms = [p["symbol"] for p in selected_pairs]
+
+        return {
+            "schema_version": str(raw.get("schema_version") or "1.0"),
+            "source": str(cfg_path.name) if path is not None else "config/top15_universe.json",
+            "fallback": False,
+            "l3_available": False,
+            "symbols_are_hints": bool(raw.get("symbols_are_hints", True)),
+            "symbols": selected_syms,
+            "default_symbols": default_syms,
+            "pairs": selected_pairs,
+            "by_symbol": {p["symbol"]: p for p in pairs},
+            "venues": venues,
+            "venue_data_levels": venue_data_levels,
+            "count": len(selected_pairs),
+        }
+    except Exception:
+        return _default_universe_fallback()
+
+
+def _get_venue_hint(symbol: str, venue: str, universe: Optional[Dict[str, Any]] = None) -> Optional[str]:
+    sym = (symbol or "").upper().strip()
+    if universe is None:
+        universe = load_top15_universe()
+    entry = (universe.get("by_symbol") or {}).get(sym)
+    if isinstance(entry, dict):
+        vmap = entry.get("venues") or {}
+        if venue in vmap:
+            hint = vmap.get(venue)
+            return str(hint).strip() if hint else None
+    base = sym[:-4] if sym.endswith("USDT") else sym
+    if not base:
+        return None
+    if venue == "coinbase":
+        return None if base == "BNB" else f"{base}-USD"
+    if venue == "deribit":
+        return f"{base}-PERPETUAL" if base in ("BTC", "ETH") else f"{base}_USDC-PERPETUAL"
+    if venue == "kraken_futures":
+        return f"PF_{'XBT' if base == 'BTC' else base}USD"
+    if venue == "hyperliquid":
+        return _hyperliquid_coin(sym)
+    return sym
+
+
+def _normalize_book_summary(bids: Any, asks: Any, depth: int = 20) -> Optional[Dict[str, Any]]:
+    """Normalize bids/asks into top-depth L2 summary with best bid/ask/mid/spread."""
+    d = max(1, int(depth))
+
+    def _norm(levels: Any, reverse: bool) -> List[List[float]]:
+        out: List[List[float]] = []
+        if not isinstance(levels, list):
+            return out
+        for lv in levels:
+            if isinstance(lv, (list, tuple)) and len(lv) >= 2:
+                px = safe_float(lv[0])
+                qty = safe_float(lv[1])
+            elif isinstance(lv, dict):
+                px = safe_float(lv.get("price", lv.get("px")))
+                qty = safe_float(lv.get("qty", lv.get("sz", lv.get("size"))))
+            else:
+                continue
+            if px is not None and qty is not None and px > 0.0 and qty >= 0.0:
+                out.append([px, qty])
+        out.sort(key=lambda x: x[0], reverse=reverse)
+        return out[:d]
+
+    norm_bids = _norm(bids, reverse=True)
+    norm_asks = _norm(asks, reverse=False)
+    if not norm_bids or not norm_asks:
+        return None
+    pb, qb = norm_bids[0]
+    pa, qa = norm_asks[0]
+    mid = (pb + pa) / 2.0
+    spread_bps = ((pa - pb) / mid * 10000.0) if mid > 0.0 and pa >= pb else 0.0
+    return {
+        "bids": norm_bids,
+        "asks": norm_asks,
+        "best_bid": pb,
+        "bid_qty": qb,
+        "best_ask": pa,
+        "ask_qty": qa,
+        "mid": mid,
+        "spread_bps": spread_bps,
+    }
+
+
+def _http_get_json(url: str, params: Optional[Dict[str, Any]] = None, timeout: float = 2.5) -> tuple[Any, Optional[str]]:
+    """Perform a short-timeout read-only public GET returning (json_or_none, error_or_none)."""
+    try:
+        r = httpx.get(url, params=params, timeout=timeout, headers={"User-Agent": "YADUVEER-QUANT-OS/2.4"})
+        if r.status_code == 200:
+            return r.json(), None
+        return None, f"http_{r.status_code}"
+    except Exception as exc:
+        return None, type(exc).__name__
+
+
+def parse_coinbase_l2_book(payload: Any, depth: int = 20) -> Optional[Dict[str, Any]]:
+    """Parse Coinbase Exchange ``/products/{pair}/book?level=2`` (L2_AGGREGATED)."""
+    if not isinstance(payload, dict):
+        return None
+    summary = _normalize_book_summary(payload.get("bids"), payload.get("asks"), depth=depth)
+    if summary is None:
+        return None
+    summary["sequence"] = payload.get("sequence")
+    summary["data_level"] = "L2_AGGREGATED"
+    return summary
+
+
+def fetch_coinbase_l2_data(
+    symbols: List[str],
+    timeout: float = 2.5,
+    depth: int = 20,
+    universe: Optional[Dict[str, Any]] = None,
+) -> Dict[str, Dict[str, Any]]:
+    """Fetch public no-key Coinbase Exchange spot L2 reference order books.
+
+    Honesty label: ``data_level = 'L2_AGGREGATED'`` and ``market_type = 'SPOT_REFERENCE'``.
+    """
+    uni = universe if universe is not None else load_top15_universe()
+
+    def _empty(instrument: Optional[str], error: Optional[str]) -> Dict[str, Any]:
+        return {
+            "available": False,
+            "instrument": instrument,
+            "market_type": "SPOT_REFERENCE",
+            "data_level": "L2_AGGREGATED",
+            "last": None,
+            "bid": None,
+            "ask": None,
+            "bid_qty": None,
+            "ask_qty": None,
+            "bid_ask_spread_bps": None,
+            "l2_levels": {"bids": [], "asks": []},
+            "source": "coinbase_exchange_public_l2",
+            "error": error,
+        }
+
+    out: Dict[str, Dict[str, Any]] = {}
+    targets: List[tuple[str, str]] = []
+    for sym in symbols:
+        hint = _get_venue_hint(sym, "coinbase", uni)
+        if not hint:
+            out[sym] = _empty(None, "symbol_not_listed")
+        else:
+            targets.append((sym, hint))
+
+    def _one(pair: str) -> Dict[str, Any]:
+        payload, err = _http_get_json(
+            COINBASE_EXCHANGE_BOOK_URL.format(pair=pair),
+            params={"level": 2},
+            timeout=timeout,
+        )
+        if err is not None:
+            return _empty(pair, err)
+        parsed = parse_coinbase_l2_book(payload, depth=depth)
+        if parsed is None:
+            return _empty(pair, "invalid_payload")
+        return {
+            "available": True,
+            "instrument": pair,
+            "market_type": "SPOT_REFERENCE",
+            "data_level": "L2_AGGREGATED",
+            "last": parsed["mid"],
+            "bid": parsed["best_bid"],
+            "ask": parsed["best_ask"],
+            "bid_qty": parsed["bid_qty"],
+            "ask_qty": parsed["ask_qty"],
+            "bid_ask_spread_bps": parsed["spread_bps"],
+            "l2_levels": {"bids": parsed["bids"], "asks": parsed["asks"]},
+            "sequence": parsed.get("sequence"),
+            "source": "coinbase_exchange_public_l2",
+            "error": None,
+        }
+
+    if targets:
+        try:
+            with ThreadPoolExecutor(max_workers=min(6, len(targets))) as pool:
+                futs = {pool.submit(_one, pair): (sym, pair) for sym, pair in targets}
+                for fut in as_completed(futs):
+                    sym, pair = futs[fut]
+                    try:
+                        out[sym] = fut.result(timeout=timeout + 1.0)
+                    except Exception as exc:
+                        out[sym] = _empty(pair, type(exc).__name__)
+        except Exception as exc:
+            for sym, pair in targets:
+                out.setdefault(sym, _empty(pair, type(exc).__name__))
+    return out
+
+
+def parse_deribit_order_book(payload: Any, depth: int = 20) -> Optional[Dict[str, Any]]:
+    """Parse Deribit ``/api/v2/public/get_order_book`` (L2_AGGREGATED)."""
+    if not isinstance(payload, dict):
+        return None
+    result = payload.get("result")
+    if not isinstance(result, dict):
+        return None
+    summary = _normalize_book_summary(result.get("bids"), result.get("asks"), depth=depth)
+    best_bid = safe_float(result.get("best_bid_price"))
+    best_ask = safe_float(result.get("best_ask_price"))
+    bid_qty = safe_float(result.get("best_bid_amount"))
+    ask_qty = safe_float(result.get("best_ask_amount"))
+    if summary is not None:
+        pb = best_bid if best_bid is not None and best_bid > 0 else summary["best_bid"]
+        pa = best_ask if best_ask is not None and best_ask > 0 else summary["best_ask"]
+        qb = bid_qty if bid_qty is not None else summary["bid_qty"]
+        qa = ask_qty if ask_qty is not None else summary["ask_qty"]
+        bids, asks = summary["bids"], summary["asks"]
+    elif best_bid is not None and best_ask is not None and best_bid > 0 and best_ask > 0:
+        pb, pa = best_bid, best_ask
+        qb, qa = bid_qty, ask_qty
+        bids, asks = [], []
+    else:
+        return None
+    mid = (pb + pa) / 2.0
+    spread_bps = ((pa - pb) / mid * 10000.0) if mid > 0.0 and pa >= pb else 0.0
+    stats = result.get("stats") if isinstance(result.get("stats"), dict) else {}
+    return {
+        "instrument": result.get("instrument_name"),
+        "bids": bids,
+        "asks": asks,
+        "best_bid": pb,
+        "bid_qty": qb,
+        "best_ask": pa,
+        "ask_qty": qa,
+        "mid": mid,
+        "last": safe_float(result.get("last_price")) or mid,
+        "spread_bps": spread_bps,
+        "mark_price": safe_float(result.get("mark_price")),
+        "index_price": safe_float(result.get("index_price")),
+        "funding_rate": safe_float(result.get("current_funding")),
+        "funding_8h": safe_float(result.get("funding_8h")),
+        "open_interest": safe_float(result.get("open_interest")),
+        "volume_24h": safe_float(stats.get("volume_usd") if stats.get("volume_usd") is not None else stats.get("volume")),
+        "ts_ms": result.get("timestamp"),
+        "data_level": "L2_AGGREGATED",
+    }
+
+
+def fetch_deribit_data(
+    symbols: List[str],
+    timeout: float = 2.5,
+    depth: int = 20,
+    universe: Optional[Dict[str, Any]] = None,
+) -> Dict[str, Dict[str, Any]]:
+    """Fetch public no-key Deribit perpetual ticker/order-book/funding snapshots.
+
+    Honesty label: ``data_level = 'L2_AGGREGATED'``.
+    """
+    uni = universe if universe is not None else load_top15_universe()
+
+    def _empty(instrument: Optional[str], error: Optional[str]) -> Dict[str, Any]:
+        return {
+            "available": False,
+            "instrument": instrument,
+            "market_type": "PERP",
+            "data_level": "L2_AGGREGATED",
+            "last": None,
+            "bid": None,
+            "ask": None,
+            "bid_qty": None,
+            "ask_qty": None,
+            "bid_ask_spread_bps": None,
+            "mark_price": None,
+            "index_price": None,
+            "funding_rate": None,
+            "funding_8h": None,
+            "open_interest": None,
+            "volume_24h": None,
+            "l2_levels": {"bids": [], "asks": []},
+            "ts_ms": None,
+            "source": "deribit_public_order_book",
+            "error": error,
+        }
+
+    out: Dict[str, Dict[str, Any]] = {}
+    targets: List[tuple[str, str]] = []
+    for sym in symbols:
+        hint = _get_venue_hint(sym, "deribit", uni)
+        if not hint:
+            out[sym] = _empty(None, "symbol_not_listed")
+        else:
+            targets.append((sym, hint))
+
+    def _one(instrument: str) -> Dict[str, Any]:
+        payload, err = _http_get_json(
+            DERIBIT_ORDER_BOOK_URL,
+            params={"instrument_name": instrument, "depth": max(1, int(depth))},
+            timeout=timeout,
+        )
+        if err is not None:
+            return _empty(instrument, err)
+        parsed = parse_deribit_order_book(payload, depth=depth)
+        if parsed is None:
+            return _empty(instrument, "invalid_payload")
+        return {
+            "available": True,
+            "instrument": parsed.get("instrument") or instrument,
+            "market_type": "PERP",
+            "data_level": "L2_AGGREGATED",
+            "last": parsed["last"],
+            "bid": parsed["best_bid"],
+            "ask": parsed["best_ask"],
+            "bid_qty": parsed["bid_qty"],
+            "ask_qty": parsed["ask_qty"],
+            "bid_ask_spread_bps": parsed["spread_bps"],
+            "mark_price": parsed["mark_price"],
+            "index_price": parsed["index_price"],
+            "funding_rate": parsed["funding_rate"],
+            "funding_8h": parsed["funding_8h"],
+            "open_interest": parsed["open_interest"],
+            "volume_24h": parsed["volume_24h"],
+            "l2_levels": {"bids": parsed["bids"], "asks": parsed["asks"]},
+            "ts_ms": parsed["ts_ms"],
+            "source": "deribit_public_order_book",
+            "error": None,
+        }
+
+    if targets:
+        try:
+            with ThreadPoolExecutor(max_workers=min(6, len(targets))) as pool:
+                futs = {pool.submit(_one, inst): (sym, inst) for sym, inst in targets}
+                for fut in as_completed(futs):
+                    sym, inst = futs[fut]
+                    try:
+                        out[sym] = fut.result(timeout=timeout + 1.0)
+                    except Exception as exc:
+                        out[sym] = _empty(inst, type(exc).__name__)
+        except Exception as exc:
+            for sym, inst in targets:
+                out.setdefault(sym, _empty(inst, type(exc).__name__))
+    return out
+
+
+def parse_kraken_futures_orderbook(payload: Any, depth: int = 20) -> Optional[Dict[str, Any]]:
+    """Parse Kraken Futures ``/derivatives/api/v3/orderbook`` (L2_AGGREGATED)."""
+    if not isinstance(payload, dict):
+        return None
+    if str(payload.get("result") or "").lower() not in ("success", ""):
+        return None
+    ob = payload.get("orderBook")
+    if not isinstance(ob, dict):
+        return None
+    summary = _normalize_book_summary(ob.get("bids"), ob.get("asks"), depth=depth)
+    if summary is None:
+        return None
+    summary["server_time"] = payload.get("serverTime")
+    summary["data_level"] = "L2_AGGREGATED"
+    return summary
+
+
+def fetch_kraken_futures_data(
+    symbols: List[str],
+    timeout: float = 2.5,
+    depth: int = 20,
+    universe: Optional[Dict[str, Any]] = None,
+) -> Dict[str, Dict[str, Any]]:
+    """Fetch public no-key Kraken Futures L2 aggregated reference order books.
+
+    Honesty label: ``data_level = 'L2_AGGREGATED'``.
+    """
+    uni = universe if universe is not None else load_top15_universe()
+
+    def _empty(instrument: Optional[str], error: Optional[str]) -> Dict[str, Any]:
+        return {
+            "available": False,
+            "instrument": instrument,
+            "market_type": "PERP",
+            "data_level": "L2_AGGREGATED",
+            "last": None,
+            "bid": None,
+            "ask": None,
+            "bid_qty": None,
+            "ask_qty": None,
+            "bid_ask_spread_bps": None,
+            "l2_levels": {"bids": [], "asks": []},
+            "server_time": None,
+            "source": "kraken_futures_public_l2",
+            "error": error,
+        }
+
+    out: Dict[str, Dict[str, Any]] = {}
+    targets: List[tuple[str, str]] = []
+    for sym in symbols:
+        hint = _get_venue_hint(sym, "kraken_futures", uni)
+        if not hint:
+            out[sym] = _empty(None, "symbol_not_listed")
+        else:
+            targets.append((sym, hint))
+
+    def _one(instrument: str) -> Dict[str, Any]:
+        payload, err = _http_get_json(
+            KRAKEN_FUTURES_ORDER_BOOK_URL,
+            params={"symbol": instrument},
+            timeout=timeout,
+        )
+        if err is not None:
+            return _empty(instrument, err)
+        parsed = parse_kraken_futures_orderbook(payload, depth=depth)
+        if parsed is None:
+            return _empty(instrument, "invalid_payload")
+        return {
+            "available": True,
+            "instrument": instrument,
+            "market_type": "PERP",
+            "data_level": "L2_AGGREGATED",
+            "last": parsed["mid"],
+            "bid": parsed["best_bid"],
+            "ask": parsed["best_ask"],
+            "bid_qty": parsed["bid_qty"],
+            "ask_qty": parsed["ask_qty"],
+            "bid_ask_spread_bps": parsed["spread_bps"],
+            "l2_levels": {"bids": parsed["bids"], "asks": parsed["asks"]},
+            "server_time": parsed.get("server_time"),
+            "source": "kraken_futures_public_l2",
+            "error": None,
+        }
+
+    if targets:
+        try:
+            with ThreadPoolExecutor(max_workers=min(6, len(targets))) as pool:
+                futs = {pool.submit(_one, inst): (sym, inst) for sym, inst in targets}
+                for fut in as_completed(futs):
+                    sym, inst = futs[fut]
+                    try:
+                        out[sym] = fut.result(timeout=timeout + 1.0)
+                    except Exception as exc:
+                        out[sym] = _empty(inst, type(exc).__name__)
+        except Exception as exc:
+            for sym, inst in targets:
+                out.setdefault(sym, _empty(inst, type(exc).__name__))
+    return out
+
+
+def fetch_reference_venues_data(
+    symbols: List[str],
+    timeout: float = 2.5,
+    depth: int = 20,
+    universe: Optional[Dict[str, Any]] = None,
+) -> Dict[str, Dict[str, Dict[str, Any]]]:
+    """Fetch Coinbase Exchange, Deribit, and Kraken Futures L2_AGGREGATED reference feeds."""
+    uni = universe if universe is not None else load_top15_universe()
+    results: Dict[str, Dict[str, Dict[str, Any]]] = {}
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        futs = {
+            pool.submit(fetch_coinbase_l2_data, list(symbols), timeout, depth, uni): "coinbase",
+            pool.submit(fetch_deribit_data, list(symbols), timeout, depth, uni): "deribit",
+            pool.submit(fetch_kraken_futures_data, list(symbols), timeout, depth, uni): "kraken_futures",
+        }
+        for fut in as_completed(futs):
+            vname = futs[fut]
+            try:
+                results[vname] = fut.result(timeout=timeout + 3.0)
+            except Exception:
+                results[vname] = {}
+    return results
+
+
+def build_top15_reference_snapshot(
+    symbols: Optional[List[str]] = None,
+    include_core_venues: bool = True,
+    timeout: float = 2.5,
+    depth: int = 20,
+    use_cache: bool = True,
+) -> Dict[str, Any]:
+    """Build a multi-venue L1/L2_AGGREGATED snapshot across the Top 15 universe.
+
+    Keeps ``build_unified_snapshot()`` unchanged for existing callers/tests.
+    Every venue is honestly labeled ``L1`` or ``L2_AGGREGATED`` (never ``L3``).
+    """
+    uni = load_top15_universe()
+    req_symbols = [str(s).upper().strip() for s in symbols] if symbols is not None else list(uni["symbols"])
+    cache_key = f"top15:{int(include_core_venues)}:{depth}:{','.join(sorted(req_symbols))}"
+    if use_cache:
+        cached = _get_cached(cache_key)
+        if cached is not None:
+            return cached
+
+    core_snap: Dict[str, Any] = {"symbols": {}, "global": {"ts": int(time.time())}}
+    if include_core_venues:
+        core_snap = build_unified_snapshot(symbols=req_symbols, use_cache=use_cache)
+
+    refs = fetch_reference_venues_data(req_symbols, timeout=timeout, depth=depth, universe=uni)
+    all_venue_names = ("binance", "bybit", "delta_india", "hyperliquid", "coinbase", "deribit", "kraken_futures")
+    out_symbols: Dict[str, Dict[str, Any]] = {}
+
+    for sym in req_symbols:
+        base_entry = dict((core_snap.get("symbols") or {}).get(sym) or {})
+        for vname in ("binance", "bybit", "delta_india", "hyperliquid"):
+            vdata = base_entry.get(vname)
+            if isinstance(vdata, dict):
+                vdata = dict(vdata)
+                vdata.setdefault("data_level", VENUE_DATA_LEVELS[vname])
+                base_entry[vname] = vdata
+        for vname in ("coinbase", "deribit", "kraken_futures"):
+            vdata = (refs.get(vname) or {}).get(sym)
+            base_entry[vname] = vdata if isinstance(vdata, dict) else {
+                "available": False,
+                "instrument": _get_venue_hint(sym, vname, uni),
+                "market_type": "SPOT_REFERENCE" if vname == "coinbase" else "PERP",
+                "data_level": VENUE_DATA_LEVELS[vname],
+                "last": None,
+                "bid": None,
+                "ask": None,
+                "bid_ask_spread_bps": None,
+                "l2_levels": {"bids": [], "asks": []},
+                "error": "unavailable",
+            }
+
+        basis: Dict[str, Optional[float]] = dict(base_entry.get("basis_bps") or {})
+        present = [n for n in all_venue_names if isinstance(base_entry.get(n), dict)]
+        for i in range(len(present)):
+            for j in range(i + 1, len(present)):
+                a, b = present[i], present[j]
+                key = f"{a}_vs_{b}"
+                if key in basis and basis[key] is not None:
+                    continue
+                la = base_entry[a].get("last")
+                lb = base_entry[b].get("last")
+                if la is not None and lb is not None and la > 0 and lb > 0:
+                    basis[key] = ((la - lb) / lb) * 10000.0
+                else:
+                    basis[key] = None
+        base_entry["basis_bps"] = basis
+        out_symbols[sym] = base_entry
+
+    venue_summary: Dict[str, Dict[str, Any]] = {}
+    for vname in all_venue_names:
+        vmeta = dict((uni.get("venues") or {}).get(vname) or {})
+        vmeta["data_level"] = VENUE_DATA_LEVELS[vname]
+        vmeta["available_count"] = sum(
+            1
+            for sym in req_symbols
+            if isinstance(out_symbols[sym].get(vname), dict)
+            and (
+                out_symbols[sym][vname].get("available")
+                if "available" in out_symbols[sym][vname]
+                else out_symbols[sym][vname].get("last") is not None
+            )
+        )
+        vmeta["total_symbols"] = len(req_symbols)
+        venue_summary[vname] = vmeta
+
+    result = {
+        "schema_version": uni.get("schema_version", "1.0"),
+        "source": uni.get("source", "config/top15_universe.json"),
+        "fallback": bool(uni.get("fallback", False)),
+        "l3_available": False,
+        "count": len(req_symbols),
+        "default_symbols": list(uni.get("default_symbols") or DEFAULT_SYMBOLS),
+        "venue_data_levels": dict(VENUE_DATA_LEVELS),
+        "venues": venue_summary,
+        "symbols": out_symbols,
+        "global": dict(core_snap.get("global") or {"ts": int(time.time())}),
+    }
+    if use_cache:
+        _set_cached(result, cache_key)
+    return result
 
 
 def build_unified_snapshot(symbols=None, use_cache=True):
@@ -647,17 +1357,22 @@ def build_unified_snapshot(symbols=None, use_cache=True):
     hyperliquid = fetch_hyperliquid_data(list(symbols), timeout=2.5)
     delta_india = fetch_delta_india_data(list(symbols), timeout=2.5)
     snapshot = {"symbols": {}, "global": {}}
-    empty_venue = {"last": None, "bid_ask_spread_bps": None, "volume_24h": None, "funding_rate": None}
+    empty_venue = {"last": None, "bid_ask_spread_bps": None, "volume_24h": None, "funding_rate": None, "data_level": "L1"}
     empty_delta = {"available": False, "last": None, "bid": None, "ask": None,
                    "bid_ask_spread_bps": None, "volume_24h": None, "funding_rate": None,
-                   "source": "delta_india_public"}
+                   "data_level": "L1", "source": "delta_india_public"}
 
     for sym in symbols:
         snapshot["symbols"][sym] = {}
         for ex_name in ("binance", "bybit"):
-            snapshot["symbols"][sym][ex_name] = venue_results.get((ex_name, sym)) or dict(empty_venue)
-        snapshot["symbols"][sym]["delta_india"] = delta_india.get(sym) or dict(empty_delta)
-        hl = hyperliquid.get(sym) or {}
+            vdata = dict(venue_results.get((ex_name, sym)) or empty_venue)
+            vdata.setdefault("data_level", VENUE_DATA_LEVELS.get(ex_name, "L1"))
+            snapshot["symbols"][sym][ex_name] = vdata
+        ddata = dict(delta_india.get(sym) or empty_delta)
+        ddata.setdefault("data_level", VENUE_DATA_LEVELS["delta_india"])
+        snapshot["symbols"][sym]["delta_india"] = ddata
+        hl = dict(hyperliquid.get(sym) or {})
+        hl.setdefault("data_level", VENUE_DATA_LEVELS["hyperliquid"])
         snapshot["symbols"][sym]["hyperliquid"] = hl
         hl_micro = hl.get("microstructure") or {}
         if hl_micro.get("available"):

@@ -9,7 +9,7 @@ from __future__ import annotations
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException, Query
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -790,3 +790,155 @@ def autopilot_tick():
     """Phase 18: trigger one immediate cycle."""
     ap = get_autopilot()
     return ap.run_once()
+
+
+# ---------------------------------------------------------------------------
+# Phase 24 — Top 15 L1/L2 Matrix, Signal Engine v2 Catalog, Challenge Math
+#            Lab, and Clean-Room Read-Only Agent Harness Tools (additive)
+# ---------------------------------------------------------------------------
+
+
+class ChallengeAnalyzeRequest(BaseModel):
+    starting_capital_usd: float | None = Field(default=None, gt=0.0, le=100_000_000.0)
+    starting_inr: float | None = Field(default=None, gt=0.0, le=10_000_000_000.0)
+    usd_inr: float = Field(default=90.0, gt=0.0, le=10_000.0)
+    target_capital_usd: float = Field(default=1_000_000.0, gt=0.0, le=1_000_000_000_000.0)
+    num_trades: int = Field(default=100, ge=1, le=5000)
+    num_days: float = Field(default=5.0, gt=0.0, le=3650.0)
+    leverage: float = Field(default=40.0, gt=0.0, le=200.0)
+    maintenance_margin_rate: float = Field(default=0.0125, ge=0.0, le=0.5)
+    win_rate: float = Field(default=0.55, ge=0.0, le=1.0)
+    risk_fraction_per_trade: float = Field(default=0.25, gt=0.0, le=1.0)
+    reward_to_risk: float | None = Field(default=1.5, gt=0.0, le=100.0)
+    avg_win_pct: float | None = Field(default=None, gt=0.0, le=1000.0)
+    avg_loss_pct: float | None = Field(default=None, gt=0.0, le=1000.0)
+    taker_fee_bps: float = Field(default=4.5, ge=0.0, le=500.0)
+    maker_fee_bps: float = Field(default=1.5, ge=0.0, le=500.0)
+    slippage_bps: float = Field(default=0.0, ge=0.0, le=500.0)
+    execution_mode: str = Field(default="taker_taker", min_length=1, max_length=32)
+    funding_bps_per_8h: float = Field(default=0.0, ge=-200.0, le=200.0)
+    holding_hours_per_trade: float | None = Field(default=None, ge=0.0, le=720.0)
+    mc_runs: int = Field(default=2000, ge=100, le=20000)
+    seed: int = 42
+
+
+class HarnessToolRunRequest(BaseModel):
+    name: str = Field(min_length=1, max_length=64)
+    args: dict = Field(default_factory=dict)
+
+
+@app.get("/api/world/top15")
+def world_top15(
+    enabled_only: bool = Query(default=False),
+    include_live: bool = Query(default=False),
+    include_core_venues: bool = Query(default=True),
+    timeout: float = Query(default=2.5, ge=0.5, le=10.0),
+    depth: int = Query(default=20, ge=1, le=100),
+):
+    """Phase 24: Top 15 universe + multi-venue L1/L2_AGGREGATED reference status (never L3)."""
+    from .data.world_data_hub import build_top15_reference_snapshot, load_top15_universe
+
+    universe = load_top15_universe(enabled_only=enabled_only)
+    if include_live:
+        snap = build_top15_reference_snapshot(
+            symbols=list(universe.get("symbols") or []),
+            include_core_venues=include_core_venues,
+            timeout=timeout,
+            depth=depth,
+            use_cache=True,
+        )
+        return json_safe({
+            **snap,
+            "l3_available": False,
+            "live_fetched": True,
+            "pairs": universe.get("pairs", []),
+            "venue_data_levels": universe.get("venue_data_levels", snap.get("venue_data_levels", {})),
+        })
+
+    return json_safe({
+        **universe,
+        "l3_available": False,
+        "live_fetched": False,
+        "live_note": "Universe metadata loaded offline. Pass include_live=true to probe public no-key L1/L2 reference venues.",
+    })
+
+
+@app.get("/api/signals/v2/catalog")
+def signals_v2_catalog():
+    """Phase 24: Rank #1-#4 microstructure signal specs, honest L1/L2 levels, and fee hurdles."""
+    from .research.quant_signals_v2 import get_signals_v2_catalog
+
+    return json_safe(get_signals_v2_catalog())
+
+
+@app.get("/api/challenge/scenarios")
+def challenge_scenarios(
+    mc_runs: int = Query(default=1000, ge=100, le=20000),
+    seed: int = Query(default=42),
+):
+    """Phase 24: Standard high-leverage challenge & risk-of-ruin scenarios."""
+    from .quant_math.challenge_analyzer import run_standard_scenarios
+
+    return json_safe(run_standard_scenarios(mc_runs=mc_runs, seed=seed))
+
+
+@app.post("/api/challenge/analyze")
+def challenge_analyze(req: ChallengeAnalyzeRequest):
+    """Phase 24: Interactive high-leverage challenge math + Monte Carlo ruin probability."""
+    from .quant_math.challenge_analyzer import analyze_challenge
+
+    if req.starting_capital_usd is None and req.starting_inr is None:
+        raise HTTPException(status_code=400, detail="Provide starting_capital_usd or starting_inr.")
+    try:
+        res = analyze_challenge(
+            starting_capital_usd=req.starting_capital_usd,
+            starting_inr=req.starting_inr,
+            usd_inr=req.usd_inr,
+            target_capital_usd=req.target_capital_usd,
+            num_trades=req.num_trades,
+            num_days=req.num_days,
+            leverage=req.leverage,
+            maintenance_margin_rate=req.maintenance_margin_rate,
+            win_rate=req.win_rate,
+            risk_fraction_per_trade=req.risk_fraction_per_trade,
+            reward_to_risk=req.reward_to_risk,
+            avg_win_pct=req.avg_win_pct,
+            avg_loss_pct=req.avg_loss_pct,
+            taker_fee_bps=req.taker_fee_bps,
+            maker_fee_bps=req.maker_fee_bps,
+            slippage_bps=req.slippage_bps,
+            execution_mode=req.execution_mode,
+            funding_bps_per_8h=req.funding_bps_per_8h,
+            holding_hours_per_trade=req.holding_hours_per_trade,
+            mc_runs=req.mc_runs,
+            seed=req.seed,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    return json_safe(res)
+
+
+@app.get("/api/harness/tools")
+def harness_tools_list():
+    """Phase 24: List sanctioned clean-room read-only agent harness tools."""
+    from .harness.clean_room_tools import list_available_tools
+
+    return {
+        "ok": True,
+        "read_only_only": True,
+        "shell_execution_enabled": False,
+        "tools": list_available_tools(),
+    }
+
+
+@app.post("/api/harness/tools/run")
+def harness_tools_run(req: HarnessToolRunRequest):
+    """Phase 24: Execute a strictly allowlisted clean-room read-only repo tool."""
+    from .harness.clean_room_tools import run_tool
+
+    result = json_safe(run_tool(req.name, req.args if isinstance(req.args, dict) else {}))
+    if result.get("blocked"):
+        return JSONResponse(status_code=403, content=result)
+    if not result.get("ok", False):
+        return JSONResponse(status_code=400, content=result)
+    return result

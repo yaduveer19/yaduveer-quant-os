@@ -19,7 +19,7 @@ from collections import deque
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-from ..core import DATA_DIR, now_ms, safe_float
+from ..core import DATA_DIR, PROJECT_ROOT, now_ms, safe_float
 
 log = logging.getLogger(__name__)
 from ..data.world_data_hub import (
@@ -30,6 +30,14 @@ from ..data.world_data_hub import (
     _compute_14bar_atr_bps,
 )
 from .trading_brain import TradingHarnessBrain
+from .sentiment_guard import (
+    ACTION_EMERGENCY_EXIT,
+    ACTION_TIGHTEN_SL,
+    SENTIMENT_REVERSAL_EXIT,
+    compute_dynamic_atr_sl_tp,
+    evaluate_position_health,
+    extract_funding_summary,
+)
 from ..execution.ccxt_executor import (
     UnifiedExecutionEngine,
     LiveExecutionBlockedError,
@@ -38,6 +46,53 @@ from ..execution.ccxt_executor import (
 
 
 CANONICAL_6 = ["BTCUSDT", "ETHUSDT", "SOLUSDT", "XRPUSDT", "BNBUSDT", "DOGEUSDT"]
+
+
+def load_autopilot_universe(
+    config_path: Optional[Path] = None,
+    *,
+    include_disabled: bool = False,
+) -> List[str]:
+    """Load configurable Top 15 symbol list from ``config/top15_universe.json``.
+
+    Falls back safely to ``CANONICAL_6`` if missing or invalid.
+    """
+    candidates = (
+        [Path(config_path)]
+        if config_path is not None
+        else [
+            PROJECT_ROOT / "config" / "top15_universe.json",
+            Path("config/top15_universe.json"),
+        ]
+    )
+    for path in candidates:
+        try:
+            if not path.exists():
+                continue
+            data = json.loads(path.read_text(encoding="utf-8"))
+            pairs = data.get("pairs")
+            if isinstance(pairs, list) and pairs:
+                out: List[str] = []
+                for item in pairs:
+                    if not isinstance(item, dict):
+                        continue
+                    sym = str(item.get("symbol") or "").upper().strip()
+                    if not sym:
+                        continue
+                    if not include_disabled and not item.get("default_enabled", True):
+                        continue
+                    if sym not in out:
+                        out.append(sym)
+                if out:
+                    return out
+            raw_syms = data.get("default_symbols") if not include_disabled else data.get("symbols")
+            if isinstance(raw_syms, list) and raw_syms:
+                cleaned = [str(s).upper().strip() for s in raw_syms if str(s).strip()]
+                if cleaned:
+                    return cleaned
+        except Exception as exc:
+            log.warning("failed loading universe config %s: %s", path, exc)
+    return list(CANONICAL_6)
 
 
 class HarnessAutopilotLoop:
@@ -52,10 +107,19 @@ class HarnessAutopilotLoop:
         trailing_stop_bps: float = 100.0,
         risk_per_trade_usd: float = 50.0,
         quantity: float = 0.001,
+        use_top15_universe: bool = False,
+        dynamic_atr_sl_tp: bool = True,
+        sentiment_guard_enabled: bool = True,
+        guard_config: Optional[Dict[str, float]] = None,
     ):
         self.interval_seconds = max(5, int(interval_seconds))
         self.min_confidence = float(min_confidence)
-        self.symbols = symbols or list(CANONICAL_6)
+        if symbols is not None:
+            self.symbols = list(symbols)
+        elif use_top15_universe:
+            self.symbols = load_autopilot_universe(include_disabled=True)
+        else:
+            self.symbols = load_autopilot_universe(include_disabled=False)
         root = Path(data_dir) if data_dir else DATA_DIR
         self.data_dir = root
         self.audit_dir = root / "harness_audit"
@@ -69,6 +133,11 @@ class HarnessAutopilotLoop:
         self.trailing_stop_bps = float(trailing_stop_bps)
         self.risk_per_trade_usd = float(risk_per_trade_usd)
         self.quantity = float(quantity)
+        self.dynamic_atr_sl_tp = bool(dynamic_atr_sl_tp)
+        self.sentiment_guard_enabled = bool(sentiment_guard_enabled)
+        self.guard_config = dict(guard_config) if guard_config else None
+        self._last_decisions: Dict[str, Dict[str, Any]] = {}
+        self._last_guard_verdicts: Dict[str, Dict[str, Any]] = {}
 
         # Phase 19: register best validated strategy from 365d validation report
         self.best_validated_strategy = self._load_best_validated_strategy()
@@ -151,6 +220,10 @@ class HarnessAutopilotLoop:
                 "cycle_count": self.cycle_count,
                 "last_tick_ts": self.last_tick_ts,
                 "open_positions": positions,
+                "symbols": list(self.symbols),
+                "sentiment_guard_enabled": self.sentiment_guard_enabled,
+                "dynamic_atr_sl_tp": self.dynamic_atr_sl_tp,
+                "last_guard_verdicts": dict(self._last_guard_verdicts),
                 "realized_pnl": round(self._realized_pnl, 4),
                 "unrealized_pnl": round(unrealized, 4),
                 "recent_events": list(self._events)[-20:],
@@ -217,10 +290,37 @@ class HarnessAutopilotLoop:
                     bars_1h=features[sym]["bars_1h"],
                     bars_4h=features[sym]["bars_4h"],
                 )
+                self._last_decisions[sym] = result
                 decision = result.get("llm_decision", {})
                 action = decision.get("action", "FLAT")
                 confidence = float(decision.get("confidence", 0.0))
                 scenario = decision.get("scenario", "")
+
+                # Phase 24: if already in position, run sentiment/critic guard on fresh decision too.
+                if self.sentiment_guard_enabled and sym in self._positions:
+                    verdict_dict = self._apply_sentiment_guard_for_symbol(
+                        sym,
+                        snap_sym,
+                        decision=result,
+                        events_out=events_this_cycle,
+                    )
+                    if verdict_dict and verdict_dict.get("action") == ACTION_EMERGENCY_EXIT:
+                        # Never re-enter immediately after an emergency guard exit in the same cycle.
+                        continue
+
+                # Defense-in-depth: never enter on a critic-vetoed decision.
+                critic_info = result.get("critic") or decision.get("critic") or {}
+                if isinstance(critic_info, dict) and (
+                    critic_info.get("approved") is False
+                    or str(critic_info.get("verdict") or "").upper() == "VETO"
+                ):
+                    events_this_cycle.append({
+                        "type": "skip",
+                        "symbol": sym,
+                        "reason": "CRITIC_VETO",
+                        "critic_reasons": list(critic_info.get("reasons") or []),
+                    })
+                    continue
 
                 if action in ("LONG", "SHORT") and confidence >= self.min_confidence:
                     # Pre-trade risk guards
@@ -237,13 +337,16 @@ class HarnessAutopilotLoop:
                     if mark is None or mark <= 0:
                         events_this_cycle.append({"type": "skip", "symbol": sym, "reason": "NO_MARK_PRICE"})
                         continue
-                    # Mandatory SL/TP
+                    # Mandatory SL/TP (with optional dynamic ATR scaling; never disables SL/TP)
                     sl_bps = float(decision.get("stop_loss_bps", 50.0))
                     tp_bps = float(decision.get("take_profit_bps", 150.0))
                     if sl_bps <= 0:
                         sl_bps = 50.0
                     if tp_bps <= 0:
                         tp_bps = 150.0
+                    atr_bps = safe_float((features.get(sym) or {}).get("atr_14_bps"))
+                    if self.dynamic_atr_sl_tp and atr_bps is not None and atr_bps > 0:
+                        sl_bps, tp_bps = compute_dynamic_atr_sl_tp(sl_bps, tp_bps, atr_bps)
                     if side == "BUY":
                         sl_price = mark * (1.0 - sl_bps / 10000.0)
                         tp_price = mark * (1.0 + tp_bps / 10000.0)
@@ -268,6 +371,7 @@ class HarnessAutopilotLoop:
 
                     if order_res.get("ok"):
                         fill_price = order_res.get("fill_price", mark)
+                        funding_summary = extract_funding_summary(snap_sym, sym)
                         self._positions[sym] = {
                             "symbol": sym,
                             "side": side,
@@ -276,6 +380,11 @@ class HarnessAutopilotLoop:
                             "entry_price": fill_price,
                             "stop_loss": sl_price,
                             "take_profit": tp_price,
+                            "sl_bps": sl_bps,
+                            "tp_bps": tp_bps,
+                            "atr_14_bps": atr_bps,
+                            "entry_fgi": safe_float((snap_sym.get("global") or {}).get("fear_greed_index")),
+                            "entry_funding_rate": funding_summary.get("avg"),
                             "trailing_stop": None,
                             "highest_mark": fill_price if side == "BUY" else None,
                             "lowest_mark": fill_price if side == "SELL" else None,
@@ -317,10 +426,75 @@ class HarnessAutopilotLoop:
         self._finalize_cycle(cycle_start, events_this_cycle, "ok")
         return {"ok": True, "cycle": self.cycle_count, "events": events_this_cycle}
 
+    def _apply_sentiment_guard_for_symbol(
+        self,
+        sym: str,
+        snapshot: Dict[str, Any],
+        *,
+        decision: Optional[Dict[str, Any]] = None,
+        events_out: Optional[List[Dict[str, Any]]] = None,
+    ) -> Optional[Dict[str, Any]]:
+        """Run sentiment/structure guard on one open position.
+
+        - ``EMERGENCY_EXIT`` closes cleanly via ``_close_position`` with reason ``SENTIMENT_REVERSAL_EXIT``.
+        - ``TIGHTEN_SL`` tightens ``stop_loss`` monotonically (never widens risk).
+        """
+        pos = self._positions.get(sym)
+        if not pos:
+            return None
+        verdict = evaluate_position_health(
+            pos,
+            snapshot,
+            decision=decision if decision is not None else self._last_decisions.get(sym),
+            cfg=self.guard_config,
+        )
+        verdict_dict = verdict.to_dict()
+        self._last_guard_verdicts[sym] = verdict_dict
+
+        if verdict.action == ACTION_EMERGENCY_EXIT:
+            mark = self._get_mark_price(snapshot, sym) or safe_float(verdict.metrics.get("mark")) or safe_float(pos.get("entry_price"))
+            if mark is not None and mark > 0:
+                if events_out is not None:
+                    events_out.append({
+                        "type": "guard_exit_trigger",
+                        "symbol": sym,
+                        "severity": verdict.severity,
+                        "reasons": list(verdict.reasons),
+                    })
+                self._close_position(sym, pos, mark, SENTIMENT_REVERSAL_EXIT, events_out if events_out is not None else [])
+        elif verdict.action == ACTION_TIGHTEN_SL and verdict.suggested_sl is not None:
+            side = str(pos.get("side") or "").upper()
+            cur_sl = safe_float(pos.get("stop_loss"))
+            cand = safe_float(verdict.suggested_sl)
+            tightened = False
+            if cand is not None:
+                if side == "BUY" and (cur_sl is None or cand > cur_sl):
+                    pos["stop_loss"] = cand
+                    tightened = True
+                elif side == "SELL" and (cur_sl is None or cand < cur_sl):
+                    pos["stop_loss"] = cand
+                    tightened = True
+            if tightened and events_out is not None:
+                events_out.append({
+                    "type": "guard_tighten_sl",
+                    "symbol": sym,
+                    "severity": verdict.severity,
+                    "old_stop_loss": cur_sl,
+                    "new_stop_loss": pos["stop_loss"],
+                    "reasons": list(verdict.reasons),
+                })
+        return verdict_dict
+
     def _manage_exits(self, snapshot, features, events_out, allow_entries=True):
-        """Manage SL/TP/trailing-stop exits on open positions."""
+        """Manage sentiment guard, SL/TP, and trailing-stop exits on open positions."""
         to_close = []
         for sym, pos in list(self._positions.items()):
+            # Phase 24: sentiment-reversal & structure-break guard runs every cycle.
+            if self.sentiment_guard_enabled:
+                self._apply_sentiment_guard_for_symbol(sym, snapshot, events_out=events_out)
+                if sym not in self._positions:
+                    continue
+
             mark = self._get_mark_price(snapshot, sym)
             if mark is None or mark <= 0:
                 continue
