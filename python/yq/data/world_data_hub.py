@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import time
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
@@ -18,24 +19,33 @@ import httpx
 
 from ..core import safe_float
 
-# Simple in-memory cache with 5-min TTL
-_cache = {"data": None, "ts": 0, "ttl": 300}
+# Simple in-memory cache with 5-min TTL, keyed by requested symbol set
+_cache = {"data": None, "ts": 0, "ttl": 300, "by_key": {}}
 
 # Cached last-good btc_dominance for fallback
 _last_good_btcd = {"value": None, "ts": 0}
 
 
-def _get_cached():
-    if _cache["data"] is not None and (time.time() - _cache["ts"]) < _cache["ttl"]:
-        return _cache["data"]
+def _get_cached(key=None):
+    now = time.time()
+    if key is None:
+        if _cache["data"] is not None and (now - _cache["ts"]) < _cache["ttl"]:
+            return _cache["data"]
+        return None
+    entry = _cache.get("by_key", {}).get(key)
+    if entry is not None and (now - entry["ts"]) < _cache["ttl"]:
+        return entry["data"]
     return None
 
 
-def _set_cached(data):
+def _set_cached(data, key=None):
+    now = time.time()
     _cache["data"] = data
-    _cache["ts"] = time.time()
+    _cache["ts"] = now
+    if key is not None:
+        _cache.setdefault("by_key", {})[key] = {"data": data, "ts": now}
 
-def _fetch_price_bid_ask(exchange, symbol, timeout=8.0):
+def _fetch_price_bid_ask(exchange, symbol, timeout=5.0):
     try:
         exchange.timeout = int(timeout * 1000)
         t = exchange.fetch_ticker(symbol)
@@ -46,10 +56,11 @@ def _fetch_price_bid_ask(exchange, symbol, timeout=8.0):
             spread_bps = None
             if bid and ask and bid > 0 and ask > 0:
                 spread_bps = ((ask - bid) / ((ask + bid) / 2.0) * 10000.0)
-            return {"last": last, "bid": bid, "ask": ask, "bid_ask_spread_bps": spread_bps}
+            return {"last": last, "bid": bid, "ask": ask, "bid_ask_spread_bps": spread_bps,
+                    "volume_24h": safe_float(t.get("baseVolume"))}
     except Exception:
         pass
-    return {"last": None, "bid": None, "ask": None, "bid_ask_spread_bps": None}
+    return {"last": None, "bid": None, "ask": None, "bid_ask_spread_bps": None, "volume_24h": None}
 
 
 def _fetch_24h_volume(exchange, symbol, timeout=8.0):
@@ -84,32 +95,76 @@ def _fetch_funding_rate(exchange, symbol, timeout=5.0):
 
 
 
-def _load_vision_bars_1h(symbol: str, root: Path | None = None) -> list[dict[str, Any]]:
-    """Load 1h OHLCV bars from local Binance Vision parquet cache."""
+def _normalize_vision_bars(bars: list[dict[str, Any]], limit: int | None = None) -> list[dict[str, Any]]:
+    """Normalize Vision records to the public OHLCV schema, newest ``limit`` bars."""
+    out: list[dict[str, Any]] = []
+    for b in bars or []:
+        if not isinstance(b, dict):
+            continue
+        ts = b.get("ts", b.get("open_time", b.get("timestamp")))
+        if ts is None:
+            continue
+        out.append({
+            "ts": ts,
+            "open": safe_float(b.get("open")),
+            "high": safe_float(b.get("high")),
+            "low": safe_float(b.get("low")),
+            "close": safe_float(b.get("close")),
+            "volume": safe_float(b.get("volume")),
+        })
+    out.sort(key=lambda x: x["ts"])
+    if limit is not None and limit > 0:
+        return out[-int(limit):]
+    return out
+
+
+def _load_vision_bars_1h(symbol: str, root: Path | None = None, limit: int | None = None) -> list[dict[str, Any]]:
+    """Load 1h OHLCV bars from Binance Vision, falling back to 5m if missing.
+
+    Uses ``binance_vision.VISION_ROOT`` by default and returns the most recent
+    ``limit`` chronological bars in ``{ts, open, high, low, close, volume}`` form.
+    """
     try:
         from . import binance_vision
-        bars = binance_vision.load_vision_bars(symbol, kind="klines_1h", root=root)
-        return bars
+        if root is not None:
+            roots = [root]
+        else:
+            # YQ_DATA_DIR is redirected in tests; also check the repo data cache.
+            roots = [None, binance_vision.VISION_ROOT, Path(binance_vision.paths.REPO_ROOT) / "data" / "vision_history"]
+        seen = set()
+        for r in roots:
+            key = str(r)
+            if key in seen:
+                continue
+            seen.add(key)
+            for kind in ("klines_1h", "klines_5m"):
+                try:
+                    bars = binance_vision.load_vision_bars(symbol, kind=kind, root=r)
+                except Exception:
+                    bars = []
+                if bars:
+                    return _normalize_vision_bars(bars, limit=limit)
+        return []
     except Exception:
         return []
 
 
-def _load_vision_bars_5m(symbol: str, root: Path | None = None) -> list[dict[str, Any]]:
+def _load_vision_bars_5m(symbol: str, root: Path | None = None, limit: int | None = None) -> list[dict[str, Any]]:
     """Load 5m OHLCV bars from local Binance Vision parquet cache."""
     try:
         from . import binance_vision
         bars = binance_vision.load_vision_bars(symbol, kind="klines_5m", root=root)
-        return bars
+        return _normalize_vision_bars(bars, limit=limit)
     except Exception:
         return []
 
 
-def _load_vision_bars_4h(symbol: str, root: Path | None = None) -> list[dict[str, Any]]:
+def _load_vision_bars_4h(symbol: str, root: Path | None = None, limit: int | None = None) -> list[dict[str, Any]]:
     """Load 4h OHLCV bars from local Binance Vision parquet cache."""
     try:
         from . import binance_vision
         bars = binance_vision.load_vision_bars(symbol, kind="klines_4h", root=root)
-        return bars
+        return _normalize_vision_bars(bars, limit=limit)
     except Exception:
         return []
 
@@ -180,15 +235,11 @@ def fetch_recent_ohlcv(
     except Exception:
         pass  # fall through to Vision fallback
 
-    # Fallback to local Vision parquet cache
+    # Fallback to local Vision parquet cache (offline-safe)
     if use_vision_fallback:
         try:
-            # Try klines_1h first, then klines_5m
-            bars = _load_vision_bars_1h(symbol)
-            if not bars:
-                bars = _load_vision_bars_5m(symbol)
+            bars = _load_vision_bars_1h(symbol, limit=limit)
             if bars:
-                # Return the most recent bars (bars[-limit:])
                 return bars[-limit:]
         except Exception:
             pass
@@ -333,13 +384,178 @@ def _fetch_fear_greed_cached(timeout: float = 5.0) -> Dict[str, Any]:
     return {"fear_greed_index": 50, "classification": "Neutral", "ts": time.time()}
 
 
-def build_unified_snapshot(symbols=None, use_cache=True):
-    if use_cache:
-        cached = _get_cached()
-        if cached is not None:
-            if symbols is None or set(symbols) == set(cached.get("symbols", {}).keys()):
-                return cached
+HYPERLIQUID_INFO_URL = "https://api.hyperliquid.xyz/info"
+HYPERLIQUID_SYMBOL_MAP = {
+    "BTCUSDT": "BTC",
+    "ETHUSDT": "ETH",
+    "SOLUSDT": "SOL",
+    "XRPUSDT": "XRP",
+    "BNBUSDT": "BNB",
+    "DOGEUSDT": "DOGE",
+}
+_hl_micro_tracker = None
 
+
+def _hyperliquid_coin(symbol: str) -> str:
+    s = (symbol or "").upper().strip()
+    return HYPERLIQUID_SYMBOL_MAP.get(s, s.replace("USDT", "").replace("/", "").replace(":", "") or s)
+
+
+def _hyperliquid_post(payload: dict, timeout: float = 3.0):
+    try:
+        r = httpx.post(HYPERLIQUID_INFO_URL, json=payload, timeout=timeout)
+        if r.status_code == 200:
+            return r.json()
+    except Exception:
+        pass
+    return None
+
+
+def parse_hyperliquid_l2_book(payload: Any, depth: int = 20) -> Optional[Dict[str, Any]]:
+    """Parse Hyperliquid l2Book response into normalized top-depth levels."""
+    if not isinstance(payload, dict):
+        return None
+    levels = payload.get("levels")
+    if not isinstance(levels, list) or len(levels) < 2:
+        return None
+    from ..research.microstructure_ofi import normalize_book_levels
+    book = normalize_book_levels(levels[0] or [], levels[1] or [], depth=depth)
+    if not book["bids"] or not book["asks"]:
+        return None
+    pb, qb = book["bids"][0]
+    pa, qa = book["asks"][0]
+    mid = (pb + pa) / 2.0
+    return {
+        "bids": book["bids"],
+        "asks": book["asks"],
+        "best_bid": pb,
+        "bid_qty": qb,
+        "best_ask": pa,
+        "ask_qty": qa,
+        "mid": mid,
+        "spread_bps": ((pa - pb) / mid * 10000.0) if mid > 0 and pa >= pb else 0.0,
+        "ts_ms": payload.get("time") or int(time.time() * 1000),
+    }
+
+
+def parse_hyperliquid_meta_and_ctxs(payload: Any) -> Dict[str, Dict[str, Any]]:
+    """Parse Hyperliquid metaAndAssetCtxs into per-coin funding/OI/mark data."""
+    if not isinstance(payload, list) or len(payload) < 2:
+        return {}
+    meta, ctxs = payload[0], payload[1]
+    universe = meta.get("universe") if isinstance(meta, dict) else None
+    if not isinstance(universe, list) or not isinstance(ctxs, list):
+        return {}
+    out: Dict[str, Dict[str, Any]] = {}
+    for item, ctx in zip(universe, ctxs):
+        if not isinstance(item, dict) or not isinstance(ctx, dict):
+            continue
+        coin = str(item.get("name") or "").upper()
+        if not coin:
+            continue
+        out[coin] = {
+            "funding_rate": safe_float(ctx.get("funding")),
+            "open_interest": safe_float(ctx.get("openInterest")),
+            "mark_price": safe_float(ctx.get("markPx")),
+            "oracle_price": safe_float(ctx.get("oraclePx")),
+            "volume_24h": safe_float(ctx.get("dayNtlVlm")),
+        }
+    return out
+
+
+def fetch_hyperliquid_data(symbols: list[str], timeout: float = 3.0) -> Dict[str, Dict[str, Any]]:
+    """Fetch public no-key Hyperliquid L2 books + funding/OI contexts.
+
+    Uses at most 2 short-timeout waves (meta + per-coin L2 in parallel) and
+    always returns a dict per requested symbol, even when the venue is offline.
+    """
+    global _hl_micro_tracker
+    coins = {sym: _hyperliquid_coin(sym) for sym in symbols}
+    meta_payload = None
+    l2_by_sym: Dict[str, Any] = {}
+    try:
+        with ThreadPoolExecutor(max_workers=min(6, len(symbols) + 1)) as pool:
+            futs = {pool.submit(_hyperliquid_post, {"type": "metaAndAssetCtxs"}, timeout): "__meta__"}
+            for sym, coin in coins.items():
+                futs[pool.submit(_hyperliquid_post, {"type": "l2Book", "coin": coin}, timeout)] = sym
+            for fut in as_completed(futs):
+                key = futs[fut]
+                try:
+                    val = fut.result(timeout=timeout + 1.0)
+                except Exception:
+                    val = None
+                if key == "__meta__":
+                    meta_payload = val
+                else:
+                    l2_by_sym[key] = val
+    except Exception:
+        pass
+
+    ctx_by_coin = parse_hyperliquid_meta_and_ctxs(meta_payload)
+    try:
+        from ..research import microstructure_ofi as ms
+        if _hl_micro_tracker is None:
+            _hl_micro_tracker = ms.MicrostructureTracker(window=20)
+    except Exception:
+        ms = None
+
+    out: Dict[str, Dict[str, Any]] = {}
+    for sym in symbols:
+        coin = coins[sym]
+        l2 = parse_hyperliquid_l2_book(l2_by_sym.get(sym), depth=20)
+        ctx = ctx_by_coin.get(coin, {})
+        micro: Dict[str, Any] = {"available": False, "source": "hyperliquid_l2", "microprice_skew_bps": 0.0, "queue_imbalance": 0.0, "ofi_zscore": 0.0, "trade_imbalance": 0.0, "combined_score": 0.0}
+        if l2 is not None and ms is not None:
+            try:
+                z_ofi = _hl_micro_tracker.update(sym, (l2["best_bid"], l2["bid_qty"], l2["best_ask"], l2["ask_qty"]))
+            except Exception:
+                z_ofi = 0.0
+            micro = ms.build_microstructure_snapshot(
+                l2["bids"], l2["asks"], z_ofi=z_ofi, z_ti=0.0, trade_imbalance=0.0,
+                depth=20, source="hyperliquid_l2", ts_ms=l2.get("ts_ms"),
+            )
+            micro["ofi_zscore"] = z_ofi
+        last = (l2.get("mid") if l2 else None) or ctx.get("mark_price") or ctx.get("oracle_price")
+        entry = {
+            "available": bool(l2 is not None or ctx),
+            "last": last,
+            "bid": l2.get("best_bid") if l2 else None,
+            "ask": l2.get("best_ask") if l2 else None,
+            "bid_qty": l2.get("bid_qty") if l2 else None,
+            "ask_qty": l2.get("ask_qty") if l2 else None,
+            "bid_ask_spread_bps": l2.get("spread_bps") if l2 else None,
+            "volume_24h": ctx.get("volume_24h"),
+            "funding_rate": ctx.get("funding_rate"),
+            "open_interest": ctx.get("open_interest"),
+            "mark_price": ctx.get("mark_price"),
+            "oracle_price": ctx.get("oracle_price"),
+            "source": "hyperliquid_public_info",
+            "l2_levels": {"bids": l2.get("bids", []) if l2 else [], "asks": l2.get("asks", []) if l2 else []},
+            "microstructure": micro,
+        }
+        out[sym] = entry
+    return out
+
+
+def _fetch_venue_symbol(ex_name: str, cls: Any, sym: str) -> Dict[str, Any]:
+    """Fetch one exchange/symbol pair with short timeouts (safe for offline tests)."""
+    empty = {"last": None, "bid_ask_spread_bps": None, "volume_24h": None, "funding_rate": None}
+    try:
+        ex = cls({"enableRateLimit": True, "timeout": 2500})
+        t = _fetch_price_bid_ask(ex, sym, timeout=2.5)
+        fr = _fetch_funding_rate(ex, sym, timeout=1.5)
+        return {
+            "last": t.get("last"),
+            "bid_ask_spread_bps": t.get("bid_ask_spread_bps"),
+            "volume_24h": t.get("volume_24h"),
+            "funding_rate": fr,
+        }
+    except Exception:
+        return empty
+
+
+def build_unified_snapshot(symbols=None, use_cache=True):
+    """Build a unified multi-venue snapshot: Binance + Bybit + Hyperliquid."""
     if symbols is None:
         symbols = [
             "BTCUSDT",
@@ -350,31 +566,56 @@ def build_unified_snapshot(symbols=None, use_cache=True):
             "DOGEUSDT",
         ]
 
-    exchanges = {}
-    for name, cls in [("binance", ccxt.binance), ("bybit", ccxt.bybit)]:
-        try:
-            ex = cls({"enableRateLimit": True, "timeout": 8000})
-            exchanges[name] = ex
-        except Exception:
-            pass
-    # OKX: skipped (unreachable from this network; graceful fallback)
+    cache_key = ",".join(sorted(symbols))
+    if use_cache:
+        cached = _get_cached(cache_key)
+        if cached is not None:
+            return cached
 
+    # OKX: skipped (unreachable from this network; graceful fallback)
+    venue_classes = [("binance", ccxt.binance), ("bybit", ccxt.bybit)]
+    venue_results: Dict[tuple[str, str], Dict[str, Any]] = {}
+    try:
+        with ThreadPoolExecutor(max_workers=6) as pool:
+            futs = {}
+            for ex_name, cls in venue_classes:
+                for sym in symbols:
+                    futs[pool.submit(_fetch_venue_symbol, ex_name, cls, sym)] = (ex_name, sym)
+            for fut in as_completed(futs):
+                key = futs[fut]
+                try:
+                    venue_results[key] = fut.result()
+                except Exception:
+                    venue_results[key] = None  # type: ignore[assignment]
+    except Exception:
+        pass
+
+    hyperliquid = fetch_hyperliquid_data(list(symbols), timeout=2.5)
     snapshot = {"symbols": {}, "global": {}}
+    empty_venue = {"last": None, "bid_ask_spread_bps": None, "volume_24h": None, "funding_rate": None}
 
     for sym in symbols:
         snapshot["symbols"][sym] = {}
-        for ex_name, ex in exchanges.items():
-            t = _fetch_price_bid_ask(ex, sym)
-            vol = _fetch_24h_volume(ex, sym)
-            fr = _fetch_funding_rate(ex, sym)
-            snapshot["symbols"][sym][ex_name] = {
-                "last": t["last"],
-                "bid_ask_spread_bps": t["bid_ask_spread_bps"],
-                "volume_24h": vol,
-                "funding_rate": fr,
+        for ex_name in ("binance", "bybit"):
+            snapshot["symbols"][sym][ex_name] = venue_results.get((ex_name, sym)) or dict(empty_venue)
+        hl = hyperliquid.get(sym) or {}
+        snapshot["symbols"][sym]["hyperliquid"] = hl
+        hl_micro = hl.get("microstructure") or {}
+        if hl_micro.get("available"):
+            # Publish the live L1/L2 microstructure block at symbol level.
+            snapshot["symbols"][sym]["microstructure"] = hl_micro
+        else:
+            snapshot["symbols"][sym]["microstructure"] = {
+                "available": False,
+                "microprice_skew_bps": 0.0,
+                "queue_imbalance": 0.0,
+                "ofi_zscore": 0.0,
+                "trade_imbalance": 0.0,
+                "combined_score": 0.0,
+                "source": "unavailable",
             }
         basis = {}
-        ex_names = list(exchanges.keys())
+        ex_names = [n for n in ("binance", "bybit", "hyperliquid") if isinstance(snapshot["symbols"][sym].get(n), dict)]
         for i in range(len(ex_names)):
             for j in range(i + 1, len(ex_names)):
                 a, b = ex_names[i], ex_names[j]
@@ -408,6 +649,6 @@ def build_unified_snapshot(symbols=None, use_cache=True):
     snapshot["global"]["ts"] = int(time.time())
 
     if use_cache:
-        _set_cached(snapshot)
+        _set_cached(snapshot, cache_key)
 
     return snapshot

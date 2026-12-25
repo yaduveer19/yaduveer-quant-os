@@ -8,6 +8,7 @@ secrets/
 credentials*
 config/local.json
 config/secrets*
+config/local_secrets.json
 
 # Runtime data (databases, parquet, paper state, caches)
 data/

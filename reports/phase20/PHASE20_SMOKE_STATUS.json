@@ -1,0 +1,239 @@
+{
+  "elapsed_seconds": null,
+  "exchanges": {
+    "per_symbol": {
+      "BNBUSDT": {
+        "basis_bps": {
+          "binance_vs_bybit": 4.282655246252433,
+          "binance_vs_hyperliquid": -1.0700909577316504,
+          "bybit_vs_hyperliquid": -5.350454788657036
+        },
+        "binance": {
+          "funding_rate": null,
+          "last": 467.2,
+          "ok": true,
+          "spread_bps": 2.140181915463301
+        },
+        "bybit": {
+          "funding_rate": -4.777e-05,
+          "last": 467.0,
+          "ok": true,
+          "spread_bps": 0.2141350549789806
+        },
+        "hyperliquid": {
+          "funding_rate": 1.25e-05,
+          "last": 467.25,
+          "ok": true,
+          "spread_bps": 0.42803638309217357
+        },
+        "microstructure_available": true
+      },
+      "BTCUSDT": {
+        "basis_bps": {
+          "binance_vs_bybit": 2.390873417209375,
+          "binance_vs_hyperliquid": 0.671432760660453,
+          "bybit_vs_hyperliquid": -1.7190296583175755
+        },
+        "binance": {
+          "funding_rate": null,
+          "last": 49449.82,
+          "ok": true,
+          "spread_bps": 0.002022252257574122
+        },
+        "bybit": {
+          "funding_rate": 4.301e-05,
+          "last": 49438.0,
+          "ok": true,
+          "spread_bps": 0.02022721227519624
+        },
+        "hyperliquid": {
+          "funding_rate": 1.25e-05,
+          "last": 49446.5,
+          "ok": true,
+          "spread_bps": 0.2022387833314795
+        },
+        "microstructure_available": true
+      },
+      "DOGEUSDT": {
+        "basis_bps": {
+          "binance_vs_bybit": 0.0,
+          "binance_vs_hyperliquid": -3.279242395636148,
+          "bybit_vs_hyperliquid": -3.279242395636148
+        },
+        "binance": {
+          "funding_rate": null,
+          "last": 0.0503,
+          "ok": true,
+          "spread_bps": 1.9878739687909872
+        },
+        "bybit": {
+          "funding_rate": 0.0001,
+          "last": 0.0503,
+          "ok": true,
+          "spread_bps": 1.9878739687909872
+        },
+        "hyperliquid": {
+          "funding_rate": 1.25e-05,
+          "last": 0.0503165,
+          "ok": true,
+          "spread_bps": 0.19874196337205488
+        },
+        "microstructure_available": true
+      },
+      "ETHUSDT": {
+        "basis_bps": {
+          "binance_vs_bybit": 1.9008997592190755,
+          "binance_vs_hyperliquid": 2.217786648923797,
+          "bybit_vs_hyperliquid": 0.3168266641317652
+        },
+        "binance": {
+          "funding_rate": null,
+          "last": 1578.5,
+          "ok": true,
+          "spread_bps": 0.06335027953305082
+        },
+        "bybit": {
+          "funding_rate": 3.748e-05,
+          "last": 1578.2,
+          "ok": true,
+          "spread_bps": 0.06336312456234079
+        },
+        "hyperliquid": {
+          "funding_rate": 9.9523e-06,
+          "last": 1578.15,
+          "ok": true,
+          "spread_bps": 0.6336533282649711
+        },
+        "microstructure_available": true
+      },
+      "SOLUSDT": {
+        "basis_bps": {
+          "binance_vs_bybit": -3.263707571802077,
+          "binance_vs_hyperliquid": -5.791616024015806,
+          "bybit_vs_hyperliquid": -2.528733756964696
+        },
+        "binance": {
+          "funding_rate": null,
+          "last": 61.26,
+          "ok": true,
+          "spread_bps": 1.632253325716986
+        },
+        "bybit": {
+          "funding_rate": 0.0001,
+          "last": 61.28,
+          "ok": true,
+          "spread_bps": 1.631720649424494
+        },
+        "hyperliquid": {
+          "funding_rate": 6.5499e-06,
+          "last": 61.295500000000004,
+          "ok": true,
+          "spread_bps": 0.16314411335214973
+        },
+        "microstructure_available": true
+      },
+      "XRPUSDT": {
+        "basis_bps": {
+          "binance_vs_bybit": 3.676020095576117,
+          "binance_vs_hyperliquid": 3.1244447984121106,
+          "bybit_vs_hyperliquid": -0.5513726114840101
+        },
+        "binance": {
+          "funding_rate": null,
+          "last": 0.8164,
+          "ok": true,
+          "spread_bps": 1.2248147467694164
+        },
+        "bybit": {
+          "funding_rate": 0.0001,
+          "last": 0.8161,
+          "ok": true,
+          "spread_bps": 1.225415109369524
+        },
+        "hyperliquid": {
+          "funding_rate": 1.25e-05,
+          "last": 0.816145,
+          "ok": true,
+          "spread_bps": 0.36758174098934004
+        },
+        "microstructure_available": true
+      }
+    },
+    "reached": [
+      "binance",
+      "bybit",
+      "hyperliquid"
+    ],
+    "reached_count": 3
+  },
+  "generated_at_utc": "2026-12-25T14:37:51.587457+00:00",
+  "llm_providers": {
+    "active_provider_default": "nvidia",
+    "agni_present": true,
+    "google_present": true,
+    "has_deepseek": true,
+    "has_glm": true,
+    "has_kimi": true,
+    "has_minimax": true,
+    "nvidia_index": 0,
+    "nvidia_models": [
+      "minimaxai/minimax-m2",
+      "moonshotai/kimi-k2-instruct",
+      "z-ai/glm4.7",
+      "deepseek-ai/deepseek-r1",
+      "meta/llama-3.3-70b-instruct"
+    ],
+    "ollama_present": true,
+    "opencode_present": true,
+    "order": [
+      "nvidia",
+      "google",
+      "opencode",
+      "agni",
+      "ollama"
+    ]
+  },
+  "ofi_microprice": {
+    "combined_score": 0.13404428101428187,
+    "computed": true,
+    "hyperliquid_l2_symbols": [
+      "BTCUSDT",
+      "ETHUSDT",
+      "SOLUSDT",
+      "XRPUSDT",
+      "BNBUSDT",
+      "DOGEUSDT"
+    ],
+    "ofi_zscore_sample": 1.414213562373095,
+    "source": "hyperliquid_l2_real_snapshot",
+    "stoikov": {
+      "microprice": 49446.835110702545,
+      "microprice_skew_bps": 0.06777238076398237,
+      "mid": 49446.5,
+      "queue_imbalance": 0.6702214050714093,
+      "spread_bps": 0.2022387833314795
+    },
+    "trade_imbalance_sample": 0.4
+  },
+  "ohlcv": {
+    "live_call_bars": 24,
+    "live_call_ok": true,
+    "offline_fallback_bars": 12,
+    "offline_fallback_schema": [
+      "close",
+      "high",
+      "low",
+      "open",
+      "ts",
+      "volume"
+    ],
+    "offline_fallback_verified": true,
+    "offline_forced_ccxt_failure": true
+  },
+  "peak_rss_mb": 215.05,
+  "phase": "phase20",
+  "safety": {
+    "live_trading_locked": true,
+    "mode": "SHADOW_DRY_RUN"
+  }
+}

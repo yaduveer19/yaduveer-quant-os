@@ -19,15 +19,25 @@ import httpx
 
 from ..core import now_ms, safe_float, log
 from ..data.world_data_hub import build_unified_snapshot
+from . import llm_providers
 
 
 def _recent_bars(os_instance, symbol, interval="1h", lookback=20):
+    """Recent bars via the offline-safe world data feed (ccxt -> Vision fallback)."""
     try:
-        bars = os_instance.market(symbol, interval, lookback * 2)
-        if isinstance(bars, dict) and bars.get("ok"):
-            return bars.get("bars", bars.get("candles", []))
+        from ..data.world_data_hub import fetch_recent_ohlcv
+        bars = fetch_recent_ohlcv(symbol, timeframe=interval, limit=lookback * 2)
+        if bars:
+            return bars
     except Exception:
         pass
+    if os_instance is not None:
+        try:
+            bars = os_instance.market(symbol, interval, lookback * 2)
+            if isinstance(bars, dict) and bars.get("ok"):
+                return bars.get("bars", bars.get("candles", []))
+        except Exception:
+            pass
     return []
 
 
@@ -161,20 +171,73 @@ def _score_risk_off_chop(snapshot, bars_1h, bars_4h):
     return {"scenario": "SCENARIO_RISK_OFF_CHOP", "score": round(score, 3), "rationale": rationale}
 
 
+def _get_microstructure(snapshot: Dict[str, Any], symbol: str = "BTCUSDT") -> Dict[str, Any]:
+    syms = snapshot.get("symbols") or {}
+    d = syms.get(symbol) or syms.get((symbol or "").upper()) or {}
+    micro = d.get("microstructure") if isinstance(d, dict) else None
+    if not isinstance(micro, dict):
+        micro = ((d.get("hyperliquid") or {}).get("microstructure") if isinstance(d, dict) else None) or {}
+    return micro if isinstance(micro, dict) else {}
+
+
+def _apply_microstructure_scores(scores: List[Dict[str, Any]], micro: Dict[str, Any]) -> List[Dict[str, Any]]:
+    """Tilt the 4 scenario scores with live L1/L2 Stoikov microprice + queue imbalance."""
+    if not micro or not micro.get("available"):
+        return scores
+    skew = safe_float(micro.get("microprice_skew_bps"), 0.0) or 0.0
+    qi = safe_float(micro.get("queue_imbalance"), 0.0) or 0.0
+    signal = max(-1.0, min(1.0, 0.6 * (skew / 2.0) + 0.4 * qi))
+    for s in scores:
+        name = s.get("scenario", "")
+        base = safe_float(s.get("score"), 0.0) or 0.0
+        adj = 0.0
+        if "TREND_BREAKOUT" in name:
+            adj = 0.12 * max(0.0, signal)
+        elif "MEAN_REVERSION" in name:
+            adj = 0.12 * max(0.0, -signal)
+        elif "CROWDED_SQUEEZE" in name:
+            adj = 0.08 * abs(signal)
+        if adj:
+            s["score"] = round(max(0.0, min(1.0, base + adj)), 3)
+            s["rationale"] = str(s.get("rationale", "")) + " | micro skew=%.2f bps, queue=%.2f" % (skew, qi)
+    return scores
+
+
 class LLMBrainClient:
     def __init__(self):
-        self.api_base = os.environ.get("YQ_LLM_API_BASE", "").rstrip("/")
-        self.api_key = os.environ.get("YQ_LLM_API_KEY", "").strip()
-        self.model = os.environ.get("YQ_LLM_MODEL", "gpt-4o-mini")
-        self.connected = bool(self.api_base and self.api_key)
-        if self.connected:
-            try:
-                r = httpx.get(self.api_base + "/models", headers={"Authorization": "Bearer " + self.api_key}, timeout=5.0)
-                self.connected = r.status_code < 500
-            except Exception:
-                self.connected = False
+        self.provider = llm_providers.DEFAULT_PROVIDER_ID
+        self.api_base = ""
+        self.api_key = ""
+        self.model = ""
+        self.requires_key = True
+        self.connected = False
+        self.reload()
+
+    def reload(self) -> Dict[str, Any]:
+        """Reload active provider/model/base_url/key from secrets + env vars."""
+        cfg = llm_providers.load_llm_config()
+        self.provider = cfg.get("provider") or llm_providers.DEFAULT_PROVIDER_ID
+        self.api_base = str(cfg.get("base_url") or "").rstrip("/")
+        self.api_key = str(cfg.get("api_key") or "").strip()
+        self.model = str(cfg.get("model") or "").strip()
+        self.requires_key = bool(cfg.get("requires_key", True))
+        # No network call on init: missing key => deterministic fallback immediately.
+        self.connected = bool(self.api_base and (self.api_key or not self.requires_key))
+        return self.status()
+
+    def status(self) -> Dict[str, Any]:
+        return {
+            "provider": self.provider,
+            "model": self.model,
+            "base_url": self.api_base,
+            "connected": self.connected,
+            "has_key": bool(self.api_key),
+            "key_masked": llm_providers.mask_api_key(self.api_key),
+            "mode": "LLM_CONNECTED" if self.connected else "QUANT_SYNTH_FALLBACK",
+        }
 
     def decide(self, snapshot, symbol, bars_1h, bars_4h):
+        self.reload()
         if self.connected:
             return self._llm_decide(snapshot, symbol, bars_1h, bars_4h)
         else:
@@ -182,7 +245,9 @@ class LLMBrainClient:
 
     def _llm_decide(self, snapshot, symbol, bars_1h, bars_4h):
         prompt = self._build_prompt(snapshot, symbol, bars_1h, bars_4h)
-        headers = {"Authorization": "Bearer " + self.api_key, "Content-Type": "application/json"}
+        headers = {"Content-Type": "application/json"}
+        if self.api_key:
+            headers["Authorization"] = "Bearer " + self.api_key
         payload = {"model": self.model, "messages": [{"role": "user", "content": prompt}], "temperature": 0.0, "response_format": {"type": "json_object"}}
         try:
             r = httpx.post(self.api_base + "/chat/completions", headers=headers, json=payload, timeout=15.0)
@@ -194,7 +259,15 @@ class LLMBrainClient:
         return self._quant_synth_decide(snapshot, symbol, bars_1h, bars_4h)
 
     def _build_prompt(self, snapshot, symbol, bars_1h, bars_4h):
-        return "You are a trading brain. Return JSON with keys: action, symbol, scenario, confidence, entry_type, stop_loss_bps, take_profit_bps, rationale."
+        micro = _get_microstructure(snapshot, symbol)
+        micro_text = ""
+        if micro.get("available"):
+            micro_text = " Live L2 microstructure: microprice_skew_bps=%.3f, queue_imbalance=%.3f, ofi_z=%.3f." % (
+                safe_float(micro.get("microprice_skew_bps"), 0.0) or 0.0,
+                safe_float(micro.get("queue_imbalance"), 0.0) or 0.0,
+                safe_float(micro.get("ofi_zscore"), 0.0) or 0.0,
+            )
+        return "You are a trading brain. Return strict JSON with keys: action, symbol, scenario, confidence, entry_type, stop_loss_bps, take_profit_bps, rationale." + micro_text
 
     @staticmethod
     def _parse_llm_output(raw):
@@ -224,6 +297,7 @@ class LLMBrainClient:
         scores.append(_score_crowded_squeeze(snapshot, bars_1h, bars_4h))
         scores.append(_score_mean_reversion(snapshot, bars_1h, bars_4h))
         scores.append(_score_risk_off_chop(snapshot, bars_1h, bars_4h))
+        scores = _apply_microstructure_scores(scores, _get_microstructure(snapshot, symbol))
         extreme_fear = snapshot.get("global", {}).get("fear_greed_index") is not None and snapshot["global"]["fear_greed_index"] <= 25
         risk_off = next((s for s in scores if s.get("scenario") == "SCENARIO_RISK_OFF_CHOP"), None)
         scored = sorted(scores, key=lambda s: s.get("score", 0.0), reverse=True)
@@ -266,25 +340,28 @@ class TradingHarnessBrain:
             pass
 
     def evaluate(self, snapshot, symbol="BTCUSDT", bars_1h=None, bars_4h=None):
-        if bars_1h is None or bars_4h is None:
-            from ..api import get_os
-            os_inst = get_os()
-            bars_1h = _recent_bars(os_inst, symbol, "1h", 20)
-            bars_4h = _recent_bars(os_inst, symbol, "4h", 20)
+        if bars_1h is None:
+            bars_1h = _recent_bars(None, symbol, "1h", 20)
+        if bars_4h is None:
+            bars_4h = _recent_bars(None, symbol, "4h", 20)
         scores = []
         scores.append(_score_trend_breakout(snapshot, bars_1h, bars_4h))
         scores.append(_score_crowded_squeeze(snapshot, bars_1h, bars_4h))
         scores.append(_score_mean_reversion(snapshot, bars_1h, bars_4h))
         scores.append(_score_risk_off_chop(snapshot, bars_1h, bars_4h))
+        micro = _get_microstructure(snapshot, symbol)
+        scores = _apply_microstructure_scores(scores, micro)
         decision = self.llm.decide(snapshot, symbol, bars_1h, bars_4h)
         result = {
             "timestamp": now_ms(),
             "symbol": symbol,
             "scenarios": {s["scenario"]: {"score": s["score"], "rationale": s["rationale"]} for s in scores},
             "llm_decision": {"action": decision["action"], "symbol": decision["symbol"], "scenario": decision["scenario"], "confidence": decision["confidence"], "entry_type": decision["entry_type"], "stop_loss_bps": decision["stop_loss_bps"], "take_profit_bps": decision["take_profit_bps"], "rationale": decision["rationale"]},
+            "microstructure": micro,
+            "llm_status": self.llm.status(),
             "extreme_fear": snapshot.get("global", {}).get("fear_greed_index") is not None and snapshot["global"]["fear_greed_index"] <= 25,
         }
-        audit_rec = {"timestamp": result["timestamp"], "symbol": symbol, "scenarios": {s["scenario"]: s for s in scores}, "llm_decision": result["llm_decision"]}
+        audit_rec = {"timestamp": result["timestamp"], "symbol": symbol, "scenarios": {s["scenario"]: s for s in scores}, "llm_decision": result["llm_decision"], "microstructure": micro}
         try:
             with open(self.harness_audit_path, "a", encoding="utf-8") as f:
                 f.write(json.dumps(audit_rec, default=str) + "\n")

@@ -81,6 +81,7 @@ const S = {
   reliability: null,
   leaderboards: null,
   validation365d: null,
+  llmSettings: null,
   timers: [],
 };
 
@@ -1463,15 +1464,20 @@ function renderWorld(w) {
     else {
       const rows = syms.map((s) => {
         const d = w.symbols[s] || {};
-        const exs = ["binance", "bybit", "okx"].map((ex) => {
+        const exs = ["binance", "bybit", "hyperliquid"].map((ex) => {
           const ed = d[ex] || {};
           return esc(ex) + ": " + esc(String(ed.last != null ? ed.last : "—")) +
             " (spread " + esc(String(ed.bid_ask_spread_bps != null ? ed.bid_ask_spread_bps : "—")) + " bps, " +
             "funding " + esc(String(ed.funding_rate != null ? ed.funding_rate : "—")) + ")";
         }).join(" · ");
-        return [esc(s), exs, esc(JSON.stringify(d.basis_bps || {}))];
+        const m = d.microstructure || {};
+        const micro = m.available
+          ? ("skew " + esc(fmt(m.microprice_skew_bps, 3)) + " bps · queue " + esc(fmt(m.queue_imbalance, 3)) +
+             " · OFI z " + esc(fmt(m.ofi_zscore, 2)) + " · " + esc(m.source || "l2"))
+          : '<span class="muted">L2 unavailable</span>';
+        return [esc(s), exs, esc(JSON.stringify(d.basis_bps || {})), micro];
       });
-      matrixEl.innerHTML = table(["Symbol", "Per-exchange (price / spread / funding)", "Basis (bps)"], rows, "No data.");
+      matrixEl.innerHTML = table(["Symbol", "Per-exchange (price / spread / funding)", "Basis (bps)", "Microprice Skew / Queue Imbalance"], rows, "No data.");
     }
   }
   const g = (w && w.global) || {};
@@ -1533,7 +1539,10 @@ function renderHarness(r) {
       '<span class="k">Entry type</span><span>' + esc(d.entry_type || "—") + '</span>' +
       '<span class="k">Stop loss bps</span><span>' + esc(String(d.stop_loss_bps != null ? d.stop_loss_bps : "—")) + '</span>' +
       '<span class="k">Take profit bps</span><span>' + esc(String(d.take_profit_bps != null ? d.take_profit_bps : "—")) + '</span>' +
-      '<span class="k">Rationale</span><span>' + esc(d.rationale || "") + '</span>';
+      '<span class="k">Rationale</span><span>' + esc(d.rationale || "") + '</span>' +
+      '<span class="k">Microprice skew bps</span><span>' + esc((r && r.microstructure && r.microstructure.available) ? fmt(r.microstructure.microprice_skew_bps, 3) : "—") + '</span>' +
+      '<span class="k">Queue imbalance</span><span>' + esc((r && r.microstructure && r.microstructure.available) ? fmt(r.microstructure.queue_imbalance, 3) : "—") + '</span>' +
+      '<span class="k">LLM mode</span><span>' + esc((r && r.llm_status && r.llm_status.mode) || "—") + '</span>';
   }
   renderHarnessHistory(S.harnessHistory);
 }
@@ -1549,6 +1558,114 @@ function renderHarnessHistory(h) {
             esc(ld.rationale || "")];
   });
   el.innerHTML = table(["Timestamp", "Symbol", "Action", "Scenario", "Confidence", "Rationale"], rows, "No decisions.");
+}
+
+/* ------------------------------------------------------------------ Phase 20 — LLM provider settings */
+function _llmProviderById(id) {
+  const providers = (S.llmSettings && S.llmSettings.providers) || [];
+  return providers.find((p) => p.id === id) || providers[0] || null;
+}
+
+function updateLLMModels(providerId, selectedModel) {
+  const sel = $("#llm-model");
+  const baseEl = $("#llm-base-url");
+  const p = _llmProviderById(providerId);
+  if (!sel || !p) return;
+  const presets = p.preset_models || [];
+  const want = selectedModel || "";
+  sel.innerHTML = presets.map((m) => `<option value="${esc(m.id)}">${esc(m.label || m.id)}</option>`).join("");
+  if (!presets.length) {
+    sel.innerHTML = '<option value="">Custom model ID</option>';
+  }
+  if (want && !presets.some((m) => m.id === want)) {
+    sel.innerHTML += `<option value="${esc(want)}">${esc(want)} (custom)</option>`;
+  }
+  if (want) sel.value = want;
+  else if (presets.length) sel.value = presets[0].id;
+  if (baseEl) baseEl.value = p.base_url || "";
+}
+
+function renderLLMSettings(cfg) {
+  if (!cfg) return;
+  const provEl = $("#llm-provider");
+  if (!provEl) return;
+  const providers = cfg.providers || [];
+  provEl.innerHTML = providers.map((p) => `<option value="${esc(p.id)}">${esc(p.label || p.name || p.id)}</option>`).join("");
+  provEl.value = cfg.active_provider || (providers[0] && providers[0].id) || "nvidia";
+  updateLLMModels(provEl.value, cfg.active_model || "");
+  const baseEl = $("#llm-base-url");
+  if (baseEl) baseEl.value = cfg.base_url || "";
+  const customEl = $("#llm-custom-model");
+  if (customEl) customEl.value = "";
+  const keyEl = $("#llm-api-key");
+  if (keyEl) keyEl.value = "";
+  const ks = $("#llm-key-status");
+  if (ks) {
+    ks.innerHTML = cfg.has_key
+      ? `Saved key: <span class="mono">${esc(cfg.key_masked || "****")}</span> · provider <strong>${esc(cfg.active_provider_name || cfg.active_provider)}</strong> · model <span class="mono">${esc(cfg.active_model || "—")}</span> · secret stored only in gitignored config/local_secrets.json`
+      : `No API key saved for <strong>${esc(cfg.active_provider_name || cfg.active_provider)}</strong>. The brain uses the deterministic Quant Synthesizer until a key is saved.`;
+  }
+}
+
+async function loadLLMSettings() {
+  try {
+    const r = await api("/api/settings/llm");
+    S.llmSettings = r;
+    renderLLMSettings(r);
+    return r;
+  } catch (e) {
+    return null;
+  }
+}
+
+async function saveLLMSettings() {
+  const statusEl = $("#llm-status");
+  const provider = ($("#llm-provider") || {}).value || "nvidia";
+  const customModel = (($("#llm-custom-model") || {}).value || "").trim();
+  const model = customModel || (($("#llm-model") || {}).value || "");
+  const baseUrl = (($("#llm-base-url") || {}).value || "").trim();
+  const apiKey = (($("#llm-api-key") || {}).value || "").trim();
+  if (statusEl) statusEl.textContent = "Saving…";
+  try {
+    const body = { provider, model, base_url: baseUrl };
+    if (apiKey) body.api_key = apiKey;
+    const r = await api("/api/settings/llm", { method: "POST", body });
+    S.llmSettings = r;
+    renderLLMSettings(r);
+    if (statusEl) statusEl.textContent = "Saved." + (r.has_key ? " Key saved (" + (r.key_masked || "****") + ")." : " No key set.");
+    showToast("LLM settings saved.", "ok");
+    return r;
+  } catch (e) {
+    if (statusEl) statusEl.textContent = "Save failed: " + e.message;
+    showToast("LLM save failed: " + e.message, "err");
+    return null;
+  }
+}
+
+async function testLLMSettings() {
+  const statusEl = $("#llm-status");
+  const provider = ($("#llm-provider") || {}).value || "nvidia";
+  const customModel = (($("#llm-custom-model") || {}).value || "").trim();
+  const model = customModel || (($("#llm-model") || {}).value || "");
+  const baseUrl = (($("#llm-base-url") || {}).value || "").trim();
+  const apiKey = (($("#llm-api-key") || {}).value || "").trim();
+  if (statusEl) statusEl.textContent = "Testing connection…";
+  try {
+    const body = { provider, model, base_url: baseUrl };
+    if (apiKey) body.api_key = apiKey;
+    const r = await api("/api/settings/llm/test", { method: "POST", body });
+    if (statusEl) {
+      statusEl.textContent = r.ok
+        ? `Connected · ${r.latency_ms} ms · ${r.model}${r.reply_preview ? " · reply: " + r.reply_preview : ""}`
+        : `Failed: ${r.error || "unknown error"}`;
+    }
+    showToast(r.ok ? "LLM connection OK" : ("LLM test failed: " + (r.error || "unknown")), r.ok ? "ok" : "err");
+    return r;
+  } catch (e) {
+    if (statusEl) statusEl.textContent = "Test failed: " + e.message;
+    showToast("LLM test failed: " + e.message, "err");
+    return null;
+  }
 }
 
 /* ------------------------------------------------------------------ autopilot control panel */
@@ -1684,7 +1801,7 @@ function setView(view) {
   if (view === "reliability") { if (S.reliability) renderReliability(S.reliability); loadReliability(); }
   if (view === "governance") { if (S.governance) renderGovernance(S.governance); if (S.leaderboards) renderLeaderboards(S.leaderboards); if (S.testnet) renderTestnet(S.testnet); loadGovernance(); loadLeaderboards(); loadValidation365d(); loadTestnetStatus(); }
   if (view === "world") { if (S.world) renderWorld(S.world); loadWorldSnapshot(); }
-  if (view === "harness") { if (S.harnessResult) renderHarness(S.harnessResult); loadHarnessHistory(); }
+  if (view === "harness") { if (S.harnessResult) renderHarness(S.harnessResult); loadHarnessHistory(); loadLLMSettings(); }
   if (view === "autopilot") { if (S.autopilotStatus) renderAutopilot(S.autopilotStatus); loadAutopilotStatus(); startAutopilotPolling(); }
   if (view === "terminal") { loadMarket(false); loadStream(); }
   if (view === "swarm") loadCached();
@@ -1839,6 +1956,22 @@ function bindEvents() {
     await runHarnessEvaluation();
   });
 
+  const llmProvider = $("#llm-provider");
+  if (llmProvider) llmProvider.addEventListener("change", () => {
+    updateLLMModels(llmProvider.value, "");
+    const ks = $("#llm-key-status");
+    if (ks) ks.textContent = "Provider changed. Save to keep this selection; paste a key if needed.";
+  });
+  const llmModel = $("#llm-model");
+  if (llmModel) llmModel.addEventListener("change", () => {
+    const c = $("#llm-custom-model");
+    if (c) c.value = "";
+  });
+  const llmSave = $("#llm-save");
+  if (llmSave) llmSave.addEventListener("click", async () => { await saveLLMSettings(); });
+  const llmTest = $("#llm-test");
+  if (llmTest) llmTest.addEventListener("click", async () => { await testLLMSettings(); });
+
   // Auto-Pilot Harness buttons
   const apStart = $("#autopilot-start");
   if (apStart) apStart.addEventListener("click", async () => {
@@ -1896,6 +2029,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   loadLeaderboards();
   loadTestnetStatus();
   loadWorldSnapshot();
+  loadLLMSettings();
   const initial = (location.hash || "#dashboard").slice(1);
   setView(VIEWS[initial] ? initial : "dashboard");
   startTimers();

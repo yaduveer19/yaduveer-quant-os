@@ -516,6 +516,82 @@ def unified_order(
         raise HTTPException(status_code=403, detail=str(e))
 
 
+# ---------------------------------------------------------------------------
+# Phase 20 — LLM provider settings (NVIDIA-first, masked keys)
+# ---------------------------------------------------------------------------
+
+
+class LLMSettingsRequest(BaseModel):
+    provider: str = "nvidia"
+    model: str | None = None
+    base_url: str | None = None
+    api_key: str | None = None
+
+
+class LLMTestRequest(BaseModel):
+    provider: str | None = None
+    model: str | None = None
+    base_url: str | None = None
+    api_key: str | None = None
+
+
+@app.get("/api/settings/llm")
+def settings_llm_get():
+    """Phase 20: ordered LLM providers (NVIDIA #1), active model, masked key status."""
+    from .harness import llm_providers
+    return llm_providers.public_llm_payload()
+
+
+@app.post("/api/settings/llm")
+def settings_llm_save(req: LLMSettingsRequest):
+    """Phase 20: save provider/model/base_url/key atomically to gitignored local_secrets.json."""
+    from .harness import llm_providers
+    try:
+        cfg = llm_providers.save_llm_config(
+            provider=req.provider, model=req.model, base_url=req.base_url, api_key=req.api_key,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    try:
+        if _harness_brain is not None:
+            _harness_brain.llm.reload()
+    except Exception:
+        pass
+    payload = llm_providers.public_llm_payload(config=cfg)
+    payload["ok"] = True
+    return payload
+
+
+@app.post("/api/settings/llm/test")
+def settings_llm_test(req: LLMTestRequest = None):
+    """Phase 20: tiny test prompt to the configured/selected provider (key never returned)."""
+    from .harness import llm_providers
+    cfg = llm_providers.load_llm_config()
+    if req is not None:
+        old_provider = cfg.get("provider")
+        provider_id = (req.provider or old_provider or llm_providers.DEFAULT_PROVIDER_ID).strip().lower()
+        p = llm_providers.get_provider(provider_id)
+        if p is None:
+            raise HTTPException(status_code=400, detail=f"Unknown LLM provider: {provider_id}")
+        cfg = dict(cfg)
+        cfg["provider"] = provider_id
+        cfg["provider_name"] = p.get("name", provider_id)
+        cfg["requires_key"] = bool(p.get("requires_key", True))
+        if req.model:
+            cfg["model"] = req.model.strip()
+        elif provider_id != old_provider:
+            cfg["model"] = llm_providers.default_model_for(provider_id)
+        if req.base_url and req.base_url.strip():
+            cfg["base_url"] = req.base_url.strip()
+        elif provider_id != old_provider:
+            cfg["base_url"] = str(p.get("base_url") or "").strip()
+        if req.api_key and req.api_key.strip():
+            cfg["api_key"] = req.api_key.strip()
+        elif provider_id != old_provider:
+            cfg["api_key"] = ""
+    return llm_providers.test_llm_connection(cfg, timeout=10.0)
+
+
 @app.get("/")
 def index():
     index_path = DESKTOP_DIR / "index.html"

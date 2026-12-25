@@ -29,6 +29,7 @@
       <button class="nav-item" data-view="governance"><i>⚖</i><span>Governance &amp; Testnet</span></button>
       <button class="nav-item" data-view="world"><i>🌍</i><span>World Data &amp; Harness</span></button>
       <button class="nav-item" data-view="autopilot"><i>🤖</i><span>Auto-Pilot Harness</span></button>
+      <button class="nav-item" data-view="harness"><i>🧠</i><span>LLM Trading Brain</span></button>
       <button class="nav-item" data-view="data"><i>⛁</i><span>Data &amp; Settings</span></button>
     </nav>
     <div class="side-foot">
@@ -290,6 +291,22 @@
         <div class="card"><div class="card-h"><h2>Scenario Scores</h2></div><div id="harness-scenarios" class="table-wrap"></div></div>
         <div class="card"><div class="card-h"><h2>Decision</h2></div><div id="harness-decision" class="kv"></div></div>
         <div class="card"><div class="card-h"><h2>Recent Decisions</h2></div><div id="harness-history" class="table-wrap small"></div></div>
+        <div class="card" id="llm-settings-card">
+          <div class="card-h"><h2>LLM Brain &amp; Provider Settings</h2><span class="hint">NVIDIA NIM is default · keys stay local and masked</span></div>
+          <div class="toolbar" style="flex-wrap:wrap;gap:12px">
+            <label>Provider <select id="llm-provider"></select></label>
+            <label>Model <select id="llm-model"></select></label>
+            <label>Custom model ID <input id="llm-custom-model" type="text" placeholder="optional custom model ID" style="min-width:220px"></label>
+            <label>Base URL <input id="llm-base-url" type="text" placeholder="https://..." style="min-width:260px"></label>
+          </div>
+          <div class="toolbar" style="flex-wrap:wrap;gap:12px;margin-top:10px">
+            <label>API Key <input id="llm-api-key" type="password" autocomplete="off" placeholder="Paste key · leave blank to keep saved key" style="min-width:300px"></label>
+            <button id="llm-save" class="btn primary">Save</button>
+            <button id="llm-test" class="btn">Test Connection</button>
+            <span id="llm-status" class="hint"></span>
+          </div>
+          <div id="llm-key-status" class="hint" style="margin-top:10px"></div>
+        </div>
       </section>
 
       <!-- ================= AUTOPILOT ================= -->
