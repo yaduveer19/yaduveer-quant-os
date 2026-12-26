@@ -27,6 +27,36 @@ const fmtCompact = (n) => {
 };
 const timeStr = (ms) => (isNum(ms) ? new Date(Number(ms)).toLocaleTimeString([], { hour12: false }) : "—");
 const dateTimeStr = (ms) => (isNum(ms) ? new Date(Number(ms)).toLocaleString([], { month: "short", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false }) : "—");
+const fmtEpoch = (ts) => {
+  if (ts === null || ts === undefined || ts === "") return "—";
+  if (typeof ts === "string" && !/^\d+(\.\d+)?$/.test(ts.trim())) {
+    const parsed = Date.parse(ts);
+    if (Number.isFinite(parsed)) ts = parsed;
+    else return ts;
+  }
+  const n = Number(ts);
+  if (!Number.isFinite(n) || n <= 0) return "—";
+  const ms = n < 1e12 ? n * 1000 : n;
+  const ageSec = Math.max(0, Math.round((Date.now() - ms) / 1000));
+  const ageStr = ageSec < 60 ? `${ageSec}s ago` : ageSec < 3600 ? `${Math.round(ageSec / 60)}m ago` : `${Math.round(ageSec / 3600)}h ago`;
+  return `${timeStr(ms)} (${ageStr})`;
+};
+const fmtBasis = (b) => {
+  if (!b || typeof b !== "object") return isNum(b) ? `${fmt(b, 2)} bps` : "—";
+  const entries = Object.entries(b).filter(([, v]) => isNum(v));
+  if (!entries.length) return "—";
+  return entries.map(([k, v]) => {
+    const lbl = k
+      .replace(/binance/gi, "bin")
+      .replace(/bybit/gi, "byb")
+      .replace(/hyperliquid/gi, "hl")
+      .replace(/delta_india/gi, "dlt")
+      .replace(/_bps$/i, "")
+      .replace(/_vs_/gi, "/")
+      .replace(/_/g, " ");
+    return `${lbl} ${Number(v) > 0 ? "+" : ""}${fmt(v, 2)} bps`;
+  }).join(" · ");
+};
 const hexA = (hex, a) => {
   const h = hex.replace("#", "");
   const n = parseInt(h.length === 3 ? h.split("").map((c) => c + c).join("") : h, 16);
@@ -63,7 +93,7 @@ const VIEWS = {
   governance: ["Governance & Testnet", "Phase 16: validated strategies, testnet execution controls and safety gates"],
   world: ["World Data & Harness", "Phase 17: multi-exchange ccxt snapshots + Fear & Greed + BTC dominance"],
   autopilot: ["Auto-Pilot Harness", "Phase 18: autonomous trading harness loop with live SL/TP/trailing-stop"],
-  harness: ["LLM Trading Harness", "Phase 17: 4-scenario multi-evaluation brain + decision history"],
+  harness: ["LLM Trading Brain", "Dual-Pass adversarial critic, provider hub, exchange/risk settings & clean-room tools"],
   data: ["Data & Settings", "WebSocket feed health, storage, sources, safety state and audit log"],
 };
 
@@ -97,11 +127,25 @@ function showToast(msg, kind = "") {
 }
 
 async function api(path, opts = {}) {
-  const res = await fetch(path, {
-    headers: { "Content-Type": "application/json" },
-    ...opts,
-    body: opts.body && typeof opts.body !== "string" ? JSON.stringify(opts.body) : opts.body,
-  });
+  const timeoutMs = Number(opts.timeoutMs || 25000);
+  const fetchOpts = { ...opts };
+  delete fetchOpts.timeoutMs;
+  const ctrl = (typeof AbortController !== "undefined" && !fetchOpts.signal) ? new AbortController() : null;
+  const timer = ctrl ? setTimeout(() => ctrl.abort(), timeoutMs) : null;
+  let res;
+  try {
+    res = await fetch(path, {
+      headers: { "Content-Type": "application/json" },
+      ...fetchOpts,
+      signal: fetchOpts.signal || (ctrl ? ctrl.signal : undefined),
+      body: fetchOpts.body && typeof fetchOpts.body !== "string" ? JSON.stringify(fetchOpts.body) : fetchOpts.body,
+    });
+  } catch (err) {
+    if (err && err.name === "AbortError") throw new Error(`Request timed out after ${Math.round(timeoutMs / 1000)}s`);
+    throw err;
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
   let data = null;
   try { data = await res.json(); } catch (e) { data = null; }
   if (!res.ok) {
@@ -261,7 +305,7 @@ function drawCandles(cv, candles, { height = 380, showBars = 200 } = {}) {
 function updateChrome() {
   const st = S.state;
   if (!st) return;
-  $("#side-version").textContent = `v${st.app.version}`;
+  $("#side-version").textContent = `v1.0 · Phase 25 (core ${st.app.version})`;
   const pill = $("#scan-pill");
   const sc = st.scan;
   const status = sc.running ? "scanning…" : sc.last_ts_ms ? `scan #${sc.count} · ${timeStr(sc.last_ts_ms)}` : "scan: waiting";
@@ -274,6 +318,7 @@ function updateChrome() {
   const [title, sub] = VIEWS[S.view] || VIEWS.dashboard;
   $("#view-title").textContent = title;
   $("#view-sub").textContent = sub;
+  updatePhase16Banner(S.governance);
 }
 
 function populateSymbols() {
@@ -606,14 +651,24 @@ async function loadMarket(showError = true) {
   const btn = $("#term-refresh");
   btn.disabled = true;
   try {
-    const a = await api(`/api/market?symbol=${encodeURIComponent(sym)}&interval=${encodeURIComponent(iv)}&bars=300`);
+    const a = await api(`/api/market?symbol=${encodeURIComponent(sym)}&interval=${encodeURIComponent(iv)}&bars=300`, { timeoutMs: 18000 });
     if (seq !== terminalAutoSeq) return;
     S.analysis = a;
     renderTerminal(a);
     loadStream();
     status.textContent = `updated ${timeStr(Date.now())} · ${fmt(a.latency_ms, 0)} ms${a.errors && a.errors.length ? ` · partial: ${a.errors.join(", ")}` : ""}`;
-    $("#term-narrative").textContent = "Rule-based summary (no LLM configured). The LLM hook is offline-only and never sends orders.";
+    $("#term-narrative").textContent = "Rule-based summary (LLM brain lives under LLM Trading Brain). Never sends real orders in SHADOW_DRY_RUN.";
   } catch (e) {
+    try {
+      const cached = await api(`/api/analysis?symbol=${encodeURIComponent(sym)}`, { timeoutMs: 6000 });
+      if (seq === terminalAutoSeq && cached && cached.ok) {
+        S.analysis = cached;
+        renderTerminal(cached);
+        loadStream();
+        status.textContent = `cached fallback (${timeStr(Date.now())}) · live fetch failed: ${e.message}`;
+        return;
+      }
+    } catch (_) { /* ignore fallback error */ }
     status.textContent = `error: ${e.message}`;
     if (showError) showToast(`Market load failed: ${e.message}`, "err");
   } finally {
@@ -1303,6 +1358,7 @@ async function loadReliability() {
   try {
     const r = await api("/api/reliability");
     S.reliability = r;
+    updatePhase16Banner(S.governance);
     if (S.view === "reliability") renderReliability(r);
     return r;
   } catch (e) {
@@ -1377,12 +1433,24 @@ function updatePhase16Banner(gov) {
     ksEl.textContent = ks === null ? "—" : (ks ? "ACTIVE" : "inactive");
   }
   const wsEl = $("#p16-ws");
-  if (wsEl && S.leaderboards && S.leaderboards.ws_health) {
-    const w = S.leaderboards.ws_health;
-    const ev = w.events_written != null ? w.events_written : "145.5k";
-    const dr = w.queue_drops != null ? w.queue_drops : 0;
-    const rss = w.process_rss_mb_peak != null ? w.process_rss_mb_peak : "165";
-    wsEl.textContent = ev + " events / " + dr + " drops / " + rss + " MB RSS";
+  if (wsEl) {
+    const rel = S.reliability || null;
+    const relLedger = (rel && rel.ledger) || (rel && rel.event_accounting) || null;
+    const relRes = (rel && rel.resources) || null;
+    const stStream = (S.state && S.state.stream) || S.stream || null;
+    if (relLedger && relLedger.received != null) {
+      const dr = relLedger.dropped != null ? relLedger.dropped : 0;
+      const rss = (relRes && relRes.process_rss_mb != null) ? ` / ${fmt(relRes.process_rss_mb, 0)} MB` : "";
+      wsEl.textContent = `${fmtCompact(relLedger.received)} ev / ${dr} drops${rss}`;
+    } else if (stStream && (stStream.running || stStream.overall_status)) {
+      const label = stStream.overall_status || (stStream.running ? "LIVE" : "OFF");
+      const dr = stStream.dropped_events != null ? stStream.dropped_events : 0;
+      const ev = stStream.events_received != null ? `${fmtCompact(stStream.events_received)} ev / `
+        : ((stStream.counts && stStream.counts.received != null) ? `${fmtCompact(stStream.counts.received)} ev / ` : "");
+      wsEl.textContent = `${label} · ${ev}${dr} drops`;
+    } else {
+      wsEl.textContent = "waiting for live stream…";
+    }
   }
 }
 
@@ -1424,7 +1492,7 @@ function renderLeaderboards(lb) {
   html += renderPhase("phase14_7", "Phase 14.7 (60d)");
   if (lb.ws_health) {
     const w = lb.ws_health;
-    html += '<div class="hint" style="margin-top:8px">WS health: ' + esc(String(w.events_written)) + ' events / ' + esc(String(w.queue_drops)) + ' drops / ' + esc(String(w.process_rss_mb_peak)) + ' MB RSS peak</div>';
+    html += '<div class="hint" style="margin-top:8px">Phase 14.7 2m WS baseline: ' + esc(String(w.events_written)) + ' events / ' + esc(String(w.queue_drops)) + ' drops / ' + esc(String(w.process_rss_mb_peak)) + ' MB RSS peak</div>';
   }
   el.innerHTML = html || '<div class="empty">No leaderboard rows.</div>';
 }
@@ -1466,18 +1534,19 @@ function renderWorld(w) {
     else {
       const rows = syms.map((s) => {
         const d = w.symbols[s] || {};
-        const exs = ["binance", "bybit", "hyperliquid"].map((ex) => {
+        const exs = ["binance", "bybit", "hyperliquid", "delta_india"].filter((ex) => d[ex]).map((ex) => {
           const ed = d[ex] || {};
-          return esc(ex) + ": " + esc(String(ed.last != null ? ed.last : "—")) +
-            " (spread " + esc(String(ed.bid_ask_spread_bps != null ? ed.bid_ask_spread_bps : "—")) + " bps, " +
-            "funding " + esc(String(ed.funding_rate != null ? ed.funding_rate : "—")) + ")";
+          const px = ed.last != null ? fmtPrice(ed.last) : "—";
+          const sp = ed.bid_ask_spread_bps != null ? `${fmt(ed.bid_ask_spread_bps, 2)} bps` : "—";
+          const fr = ed.funding_rate != null ? `${fmt(Number(ed.funding_rate) * 100, 4)}%` : "—";
+          return `<strong>${esc(ex)}</strong>: ${esc(px)} <span class="muted">(${esc(sp)} · f ${esc(fr)})</span>`;
         }).join(" · ");
         const m = d.microstructure || {};
         const micro = m.available
           ? ("skew " + esc(fmt(m.microprice_skew_bps, 3)) + " bps · queue " + esc(fmt(m.queue_imbalance, 3)) +
              " · OFI z " + esc(fmt(m.ofi_zscore, 2)) + " · " + esc(m.source || "l2"))
           : '<span class="muted">L2 unavailable</span>';
-        return [esc(s), exs, esc(JSON.stringify(d.basis_bps || {})), micro];
+        return [esc(s), exs || '<span class="muted">—</span>', `<span class="mono">${esc(fmtBasis(d.basis_bps))}</span>`, micro];
       });
       matrixEl.innerHTML = table(["Symbol", "Per-exchange (price / spread / funding)", "Basis (bps)", "Microprice Skew / Queue Imbalance"], rows, "No data.");
     }
@@ -1555,8 +1624,8 @@ function renderHarnessHistory(h) {
   if (!h || !Array.isArray(h.decisions) || !h.decisions.length) { el.innerHTML = '<div class="empty">No decisions yet.</div>'; return; }
   const rows = h.decisions.slice(-20).reverse().map((d) => {
     const ld = d.llm_decision || {};
-    return [esc(String(d.timestamp || "—")), esc(d.symbol || "—"), esc(ld.action || "—"),
-            esc(ld.scenario || "—"), esc(String(ld.confidence != null ? ld.confidence : "—")),
+    return [esc(fmtEpoch(d.timestamp)), esc(d.symbol || "—"), esc(ld.action || "—"),
+            esc(ld.scenario || "—"), esc(isNum(ld.confidence) ? fmt(ld.confidence, 2) : "—"),
             esc(ld.rationale || "")];
   });
   el.innerHTML = table(["Timestamp", "Symbol", "Action", "Scenario", "Confidence", "Rationale"], rows, "No decisions.");
@@ -1945,19 +2014,23 @@ async function autopilotTick() {
 }
 
 function renderAutopilot(r) {
+  const d = r || {};
+  const startBtn = $("#autopilot-start");
+  const stopBtn = $("#autopilot-stop");
+  if (startBtn) startBtn.disabled = Boolean(d.running);
+  if (stopBtn) stopBtn.disabled = !Boolean(d.running);
   const liveEl = $("#autopilot-live");
   if (liveEl) {
-    const d = r || {};
     liveEl.innerHTML =
-      '<span class="k">Running</span><span>' + (d.running ? "YES" : "NO") + '</span>' +
+      '<span class="k">Running</span><span>' + (d.running ? badge("RUNNING", "green") : badge("STOPPED", "gray")) + '</span>' +
       '<span class="k">Mode</span><span>' + esc(d.mode || "—") + '</span>' +
       '<span class="k">Interval (s)</span><span>' + esc(String(d.interval_seconds != null ? d.interval_seconds : "—")) + '</span>' +
       '<span class="k">Cycle count</span><span>' + esc(String(d.cycle_count != null ? d.cycle_count : "—")) + '</span>' +
-      '<span class="k">Min confidence</span><span>' + esc(String(d.min_confidence != null ? d.min_confidence : "—")) + '</span>' +
-      '<span class="k">Realized PnL</span><span>' + esc(String(d.realized_pnl != null ? d.realized_pnl : "—")) + '</span>' +
-      '<span class="k">Unrealized PnL</span><span>' + esc(String(d.unrealized_pnl != null ? d.unrealized_pnl : "—")) + '</span>' +
+      '<span class="k">Min confidence</span><span>' + esc(isNum(d.min_confidence) ? fmt(d.min_confidence, 2) : "—") + '</span>' +
+      '<span class="k">Realized PnL</span><span>' + esc(isNum(d.realized_pnl) ? fmtSignUsd(d.realized_pnl, 4) : "—") + '</span>' +
+      '<span class="k">Unrealized PnL</span><span>' + esc(isNum(d.unrealized_pnl) ? fmtSignUsd(d.unrealized_pnl, 4) : "—") + '</span>' +
       '<span class="k">Open positions</span><span>' + esc(String(Object.keys(d.open_positions || {}).length)) + '</span>' +
-      '<span class="k">Last tick</span><span>' + esc(String(d.last_tick_ts || "—")) + '</span>' +
+      '<span class="k">Last tick</span><span>' + esc(fmtEpoch(d.last_tick_ts)) + '</span>' +
       '<span class="k">Last error</span><span>' + esc(d.last_error || "—") + '</span>';
   }
   const posEl = $("#autopilot-positions");
@@ -1967,10 +2040,10 @@ function renderAutopilot(r) {
     const rows = Object.keys(positions).map((k) => {
       const p = positions[k] || {};
       return [esc(k), esc(p.side || "—"), esc(String(p.quantity != null ? p.quantity : "—")),
-              esc(String(p.entry_price != null ? p.entry_price : "—")),
-              esc(String(p.stop_loss != null ? p.stop_loss : "—")),
-              esc(String(p.take_profit != null ? p.take_profit : "—")),
-              esc(String(p.trailing_stop != null ? p.trailing_stop : "—"))];
+              esc(isNum(p.entry_price) ? fmtPrice(p.entry_price) : "—"),
+              esc(isNum(p.stop_loss) ? fmtPrice(p.stop_loss) : "—"),
+              esc(isNum(p.take_profit) ? fmtPrice(p.take_profit) : "—"),
+              esc(isNum(p.trailing_stop) ? fmtPrice(p.trailing_stop) : "—")];
     });
     if (posCount) posCount.textContent = Object.keys(positions).length + " open";
     posEl.innerHTML = table(["Symbol", "Side", "Qty", "Entry", "SL", "TP", "Trail"], rows, "No open positions.");
@@ -1979,9 +2052,9 @@ function renderAutopilot(r) {
   if (feedEl) {
     const events = (r && r.recent_events) || [];
     const rows = events.slice(-50).reverse().map((e) => {
-      return [esc(String(e.ts_ms || e.timestamp || "—")), esc(e.type || "—"), esc(e.symbol || "—"),
-              esc(e.side || e.action || "—"), esc(String(e.confidence != null ? e.confidence : "—")),
-              esc(e.reason || e.scenario || e.fill_price || "—")];
+      return [esc(fmtEpoch(e.ts_ms || e.timestamp)), esc(e.type || "—"), esc(e.symbol || "—"),
+              esc(e.side || e.action || "—"), esc(isNum(e.confidence) ? fmt(e.confidence, 2) : "—"),
+              esc(e.reason || e.scenario || (isNum(e.fill_price) ? fmtPrice(e.fill_price) : "—"))];
     });
     feedEl.innerHTML = table(["Time", "Type", "Symbol", "Side/Action", "Conf", "Detail"], rows, "No events yet.");
   }
@@ -2233,6 +2306,8 @@ function bindEvents() {
   if (chBtn) chBtn.addEventListener("click", () => analyzeChallengeLab());
   const chP1k = $("#ch-preset-1k");
   if (chP1k) chP1k.addEventListener("click", () => applyChallengePreset("1k_40x"));
+  const chP1kOpt = $("#ch-preset-1k-opt");
+  if (chP1kOpt) chP1kOpt.addEventListener("click", () => applyChallengePreset("1k_40x_opt"));
   const chP5k = $("#ch-preset-5k");
   if (chP5k) chP5k.addEventListener("click", () => applyChallengePreset("5k_10d"));
   const chP50k = $("#ch-preset-50k");
@@ -2296,25 +2371,35 @@ document.addEventListener("DOMContentLoaded", async () => {
   startTimers();
 });
 
-/* ------------------------------------------------------------------ Phase 24 — Challenge Math Lab */
+/* ------------------------------------------------------------------ Phase 24/25 — Challenge Math Lab */
 const CHALLENGE_PRESETS = {
   "1k_40x": {
     start_inr: 1000, start_usd: "", usd_inr: 90, target_usd: 1000000,
     trades: 100, days: 5, leverage: 40, mmr: 0.0125, wr: 75,
-    risk_frac: 100, rr: 3.0, taker_bps: 4.5, maker_bps: 1.5, slip_bps: 1.0,
-    exec_mode: "taker_taker", mc_runs: 2000,
+    risk_frac: 100, avg_win_pct: 1.0, avg_loss_pct: 1.5, rr: 0.67,
+    taker_bps: 4.5, maker_bps: 1.5, slip_bps: 5.0, funding_bps: 1.0,
+    exec_mode: "taker_taker", mc_runs: 5000,
+  },
+  "1k_40x_opt": {
+    start_inr: 1000, start_usd: "", usd_inr: 90, target_usd: 1000000,
+    trades: 100, days: 5, leverage: 40, mmr: 0.0125, wr: 75,
+    risk_frac: 100, avg_win_pct: 0.45, avg_loss_pct: 0.15, rr: 3.0,
+    taker_bps: 4.5, maker_bps: 1.5, slip_bps: 1.0, funding_bps: 1.0,
+    exec_mode: "taker_taker", mc_runs: 5000,
   },
   "5k_10d": {
     start_inr: "", start_usd: 5000, usd_inr: 90, target_usd: 10000,
     trades: 20, days: 10, leverage: 5, mmr: 0.05, wr: 55,
-    risk_frac: 25, rr: 1.6, taker_bps: 4.5, maker_bps: 1.5, slip_bps: 1.5,
-    exec_mode: "maker_taker", mc_runs: 2000,
+    risk_frac: 25, avg_win_pct: 2.0, avg_loss_pct: 1.25, rr: 1.6,
+    taker_bps: 4.5, maker_bps: 1.5, slip_bps: 1.5, funding_bps: 1.0,
+    exec_mode: "maker_taker", mc_runs: 5000,
   },
   "50000pct_5d": {
     start_inr: "", start_usd: 100, usd_inr: 90, target_usd: 50100,
     trades: 50, days: 5, leverage: 40, mmr: 0.0125, wr: 60,
-    risk_frac: 50, rr: 1.5, taker_bps: 4.5, maker_bps: 1.5, slip_bps: 3.0,
-    exec_mode: "taker_taker", mc_runs: 2000,
+    risk_frac: 50, avg_win_pct: 1.5, avg_loss_pct: 1.0, rr: 1.5,
+    taker_bps: 4.5, maker_bps: 1.5, slip_bps: 3.0, funding_bps: 1.0,
+    exec_mode: "taker_taker", mc_runs: 5000,
   },
 };
 
@@ -2332,10 +2417,13 @@ function applyChallengePreset(key) {
   setVal("#ch-mmr", p.mmr);
   setVal("#ch-wr", p.wr);
   setVal("#ch-risk-frac", p.risk_frac);
+  setVal("#ch-avg-win", p.avg_win_pct ?? "");
+  setVal("#ch-avg-loss", p.avg_loss_pct ?? "");
   setVal("#ch-rr", p.rr);
   setVal("#ch-taker-bps", p.taker_bps);
   setVal("#ch-maker-bps", p.maker_bps);
   setVal("#ch-slip-bps", p.slip_bps);
+  setVal("#ch-funding-bps", p.funding_bps ?? 1.0);
   setVal("#ch-exec-mode", p.exec_mode);
   setVal("#ch-mc-runs", p.mc_runs);
   analyzeChallengeLab();
@@ -2388,6 +2476,8 @@ async function analyzeChallengeLab() {
     };
     const startUsd = numOrNull("#ch-start-usd");
     const startInr = numOrNull("#ch-start-inr");
+    const avgWin = numOrNull("#ch-avg-win");
+    const avgLoss = numOrNull("#ch-avg-loss");
     const body = {
       starting_capital_usd: startUsd !== null && startUsd > 0 ? startUsd : null,
       starting_inr: (startUsd === null || startUsd <= 0) ? (startInr || 1000) : null,
@@ -2399,12 +2489,15 @@ async function analyzeChallengeLab() {
       maintenance_margin_rate: numOrNull("#ch-mmr") ?? 0.0125,
       win_rate: Math.max(0, Math.min(1, (numOrNull("#ch-wr") ?? 55) / 100)),
       risk_fraction_per_trade: Math.max(0.01, Math.min(1, (numOrNull("#ch-risk-frac") ?? 25) / 100)),
-      reward_to_risk: numOrNull("#ch-rr") || 1.5,
+      avg_win_pct: avgWin !== null && avgWin > 0 ? avgWin : null,
+      avg_loss_pct: avgLoss !== null && avgLoss > 0 ? avgLoss : null,
+      reward_to_risk: (avgWin !== null && avgWin > 0 && avgLoss !== null && avgLoss > 0) ? null : (numOrNull("#ch-rr") || 1.5),
       taker_fee_bps: numOrNull("#ch-taker-bps") ?? 4.5,
       maker_fee_bps: numOrNull("#ch-maker-bps") ?? 1.5,
       slippage_bps: numOrNull("#ch-slip-bps") ?? 0,
+      funding_bps_per_8h: numOrNull("#ch-funding-bps") ?? 0,
       execution_mode: (($("#ch-exec-mode") || {}).value) || "taker_taker",
-      mc_runs: Math.max(100, Math.min(20000, Math.round(numOrNull("#ch-mc-runs") || 2000))),
+      mc_runs: Math.max(100, Math.min(20000, Math.round(numOrNull("#ch-mc-runs") || 5000))),
       seed: 42,
     };
     const r = await api("/api/challenge/analyze", { method: "POST", body });

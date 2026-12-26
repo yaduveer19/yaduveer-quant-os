@@ -28,15 +28,15 @@
       <button class="nav-item" data-view="arena"><i>◎</i><span>Challenge Arena</span></button>
       <button class="nav-item" data-view="reliability"><i>⛨</i><span>Reliability</span></button>
       <button class="nav-item" data-view="governance"><i>⚖</i><span>Governance &amp; Testnet</span></button>
-      <button class="nav-item" data-view="world"><i>🌍</i><span>World Data &amp; Harness</span></button>
-      <button class="nav-item" data-view="autopilot"><i>🤖</i><span>Auto-Pilot Harness</span></button>
-      <button class="nav-item" data-view="harness"><i>🧠</i><span>LLM Trading Brain</span></button>
+      <button class="nav-item" data-view="world"><i>◎</i><span>World Data &amp; Harness</span></button>
+      <button class="nav-item" data-view="autopilot"><i>⊕</i><span>Auto-Pilot Harness</span></button>
+      <button class="nav-item" data-view="harness"><i>◉</i><span>LLM Trading Brain</span></button>
       <button class="nav-item" data-view="data"><i>⛁</i><span>Data &amp; Settings</span></button>
     </nav>
     <div class="side-foot">
       <div class="mode-pill">PAPER MODE</div>
       <div class="live-lock">LIVE TRADING LOCKED</div>
-      <div class="ver" id="side-version">v0.5.0-phase5</div>
+      <div class="ver" id="side-version">v1.0 · Phase 25</div>
     </div>
   </aside>
 
@@ -56,10 +56,10 @@
 
     <div id="phase16-banner" class="p16-banner">
       <span class="p16-badge p16-locked">LIVE_AUTHORIZED: UNREACHABLE</span>
-      <span class="p16-item">Testnet Mode: <strong id="p16-mode">—</strong></span>
-      <span class="p16-item">WS Health: <strong id="p16-ws">145.5k events / 0 drops / 165 MB RSS</strong></span>
+      <span class="p16-item">Mode: <strong id="p16-mode">SHADOW_DRY_RUN</strong></span>
+      <span class="p16-item">WS Health: <strong id="p16-ws">waiting for live stream…</strong></span>
       <span class="p16-item">Kill switch: <strong id="p16-ks">—</strong></span>
-      <button id="p16-kill" class="btn danger p16-kill">EMERGENCY KILL-SWITCH</button>
+      <button id="p16-kill" class="btn small danger p16-kill">Kill-Switch</button>
     </div>
 
     <div id="content">
@@ -227,7 +227,8 @@
             <span class="hint">exact closed-form math + seeded Monte Carlo · no profit promises</span>
           </div>
           <div class="toolbar" style="flex-wrap:wrap;gap:8px;margin-bottom:10px">
-            <button type="button" class="btn small" id="ch-preset-1k">₹1k → $1M @40x (100t)</button>
+            <button type="button" class="btn small" id="ch-preset-1k">₹1k → $1M @40x (Realistic Liq)</button>
+            <button type="button" class="btn small" id="ch-preset-1k-opt">₹1k → $1M @40x (Optimistic Stop)</button>
             <button type="button" class="btn small" id="ch-preset-5k">$5k → $10k (10d)</button>
             <button type="button" class="btn small" id="ch-preset-50k">50,000% (5d @40x)</button>
             <span class="hint" id="ch-lab-status"></span>
@@ -243,10 +244,13 @@
             <label>Maint. Margin <input id="ch-mmr" type="number" min="0" max="0.5" step="0.0025" value="0.0125" style="width:86px"></label>
             <label>Win Rate % <input id="ch-wr" type="number" min="0" max="100" step="1" value="75" style="width:76px"></label>
             <label>Risk Frac % <input id="ch-risk-frac" type="number" min="1" max="100" step="1" value="100" style="width:78px"></label>
+            <label>Avg Win % <input id="ch-avg-win" type="number" min="0.01" max="100" step="0.05" value="1.0" placeholder="opt" style="width:80px"></label>
+            <label>Avg Loss % <input id="ch-avg-loss" type="number" min="0.01" max="100" step="0.05" value="1.5" placeholder="opt" style="width:80px"></label>
             <label>R:R <input id="ch-rr" type="number" min="0.05" max="100" step="0.1" value="1.5" style="width:72px"></label>
             <label>Taker bps <input id="ch-taker-bps" type="number" min="0" max="500" step="0.5" value="4.5" style="width:76px"></label>
             <label>Maker bps <input id="ch-maker-bps" type="number" min="0" max="500" step="0.5" value="1.5" style="width:76px"></label>
-            <label>Slip bps <input id="ch-slip-bps" type="number" min="0" max="500" step="0.5" value="1" style="width:72px"></label>
+            <label>Slip bps <input id="ch-slip-bps" type="number" min="0" max="500" step="0.5" value="5" style="width:72px"></label>
+            <label>Funding/8h bps <input id="ch-funding-bps" type="number" min="-500" max="500" step="0.5" value="1" style="width:86px"></label>
             <label>Exec Mode
               <select id="ch-exec-mode">
                 <option value="taker_taker" selected>taker_taker</option>
@@ -468,12 +472,19 @@
 
       <!-- ================= AUTOPILOT ================= -->
       <section id="view-autopilot" class="view">
-        <div class="toolbar card">
-          <div class="card-h"><h2>Auto-Pilot Harness Control Panel</h2><span class="hint">Autonomous trading harness · SHADOW_DRY_RUN by default</span></div>
-          <button id="autopilot-start" class="btn primary">Start Auto-Pilot</button>
-          <button id="autopilot-stop" class="btn danger">Stop Auto-Pilot</button>
-          <button id="autopilot-tick" class="btn">Run Single Cycle</button>
-          <span id="autopilot-status" class="hint"></span>
+        <div class="card">
+          <div class="card-h" style="margin-bottom:0">
+            <div>
+              <h2>Auto-Pilot Harness Control Panel</h2>
+              <span class="hint">Autonomous trading harness · SHADOW_DRY_RUN by default · Sentiment-Reversal Guard active</span>
+            </div>
+            <div class="ap-controls">
+              <button id="autopilot-start" class="btn primary">Start Auto-Pilot</button>
+              <button id="autopilot-stop" class="btn danger">Stop Auto-Pilot</button>
+              <button id="autopilot-tick" class="btn">Run Single Cycle</button>
+            </div>
+          </div>
+          <div id="autopilot-status" class="hint" style="margin-top:6px"></div>
         </div>
         <div class="grid-2">
           <div class="card">

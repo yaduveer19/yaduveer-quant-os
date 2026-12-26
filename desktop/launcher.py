@@ -167,9 +167,15 @@ def pick_port(preferred: int) -> int:
     raise SystemExit("No free local port found.")
 
 
-def wait_health(url: str, timeout: float = 30.0) -> bool:
+def wait_health(url: str, timeout: float = 30.0, server=None, thread=None) -> bool:
+    """Wait until THIS launcher's uvicorn server is bound and /api/health returns 200."""
     deadline = time.time() + timeout
     while time.time() < deadline:
+        if thread is not None and not thread.is_alive():
+            return False
+        if server is not None and not getattr(server, "started", False):
+            time.sleep(0.15)
+            continue
         try:
             with urllib.request.urlopen(url + "/api/health", timeout=2) as r:
                 if r.status == 200:
@@ -393,9 +399,12 @@ def main() -> None:
     thread = threading.Thread(target=server.run, name="yq-api", daemon=True)
     thread.start()
 
-    if not wait_health(url, 40.0):
+    if not wait_health(url, 40.0, server=server, thread=thread):
         print("Backend did not become healthy in time.", file=sys.stderr)
         shutdown_backend(url, server, thread, stop_auto=False)
+        _flush_std_streams()
+        if _has_live_daemon_threads():
+            os._exit(1)
         sys.exit(1)
 
     if args.autopilot:
@@ -427,7 +436,9 @@ def main() -> None:
                 thread.join(timeout=0.5)
         except KeyboardInterrupt:
             pass
-        shutdown_backend(url, server, thread)
+        shutdown_backend(url, server, thread, join_timeout=5.0)
+        if _has_live_daemon_threads():
+            os._exit(0)
         return
 
     opened = False
@@ -442,7 +453,9 @@ def main() -> None:
             opened = True
     if not opened:
         print(f"No native window is available. Start the launcher with --browser to use the default browser ({url}).", flush=True)
-    shutdown_backend(url, server, thread)
+    shutdown_backend(url, server, thread, join_timeout=5.0)
+    if _has_live_daemon_threads():
+        os._exit(0)
 
 
 if __name__ == "__main__":
